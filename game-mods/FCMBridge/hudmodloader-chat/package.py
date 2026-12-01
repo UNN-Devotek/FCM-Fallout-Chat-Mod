@@ -120,9 +120,12 @@ def install_instructions(
 2. Extract the ZIP outside the game. Use only this provider's folder.
 3. Open {data_folder}/ and drag its contents into the game's Data folder.
    Do not copy the labeled folder itself. Skip existing INIs; keep edits.
-4. If the game's Data/hudmodloader.ini is missing, copy this folder's
-   {data_folder}/hudmodloader.ini (HUDModLoader defaults plus FCMChatWidget). Otherwise,
-   add FCMChatWidget once to the existing file and preserve all other lines.
+4. HUDModLoader 71 and newer already list FCMChatWidget in their default
+   Data/hudmodloader.ini; if yours has it, leave the file as it is. If the file is
+   missing, copy this folder's {data_folder}/hudmodloader.ini
+   (HUDModLoader defaults plus FCMChatWidget). On an older or edited file without it,
+   add FCMChatWidget once and preserve all other lines. A FCMServerBridge line is
+   harmless: a loader entry loads only when its BA2 is in the archive list.
 5. Manual BA2 install: append FCMChatWidget.ba2 once to the [Archive]
    sResourceArchive2List in your user profile's Documents/My Games/Fallout 76/
    Fallout76Custom.ini. This provider folder's root Fallout76Custom.ini is a
@@ -309,7 +312,8 @@ def build_package(
             "emojis use static artwork. Public feed\n"
             "image/GIF attachments are intentionally not relayed.\n\n"
             "If FCM is missing, confirm that FCMChatWidget appears exactly once in\n"
-            "Data/hudmodloader.ini, then restart Fallout 76.\n"
+            "Data/hudmodloader.ini (HUDModLoader 71+ lists it by default) and that\n"
+            "FCMChatWidget.ba2 is in sResourceArchive2List, then restart Fallout 76.\n"
         )
         readme_sections = (
             f"Fallout Chat Mod HUD {version} ({TARGETS[target]['label']})\n\n"

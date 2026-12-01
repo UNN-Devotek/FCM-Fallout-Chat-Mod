@@ -72,7 +72,7 @@ The separate HUD ZIP needs HUDModLoader and either ZFE or xScal. It does not nee
 [list=1]
 [*]Close Fallout 76. Install HUDModLoader and one extender. Extract the HUD ZIP outside the game and open the matching provider folder.[/*]
 [*]Open the selected [code]Data (drag the contents into data folder)/[/code] folder and drag its contents into the game's [code]Data/[/code] folder, not the labeled folder itself. Skip existing INIs; keep edits.[/*]
-[*]If the game's [code]Data/hudmodloader.ini[/code] is missing, copy the packaged file (HUDModLoader defaults plus FCMChatWidget). Otherwise add [code]FCMChatWidget[/code] once and preserve existing entries. For a manual BA2 install, append [code]FCMChatWidget.ba2[/code] once to [code]sResourceArchive2List[/code] in your Documents [code]Fallout76Custom.ini[/code].[/*]
+[*]HUDModLoader 71 and newer already list [code]FCMChatWidget[/code] in their default [code]Data/hudmodloader.ini[/code], so no edit is needed. If the file is missing, copy the packaged file (HUDModLoader defaults plus FCMChatWidget); on an older or edited file, add [code]FCMChatWidget[/code] once and preserve existing entries. For a manual BA2 install, append [code]FCMChatWidget.ba2[/code] once to [code]sResourceArchive2List[/code] in your Documents [code]Fallout76Custom.ini[/code].[/*]
 [*]For xScal, merge the packaged [code]xscal.ini[/code] [code][Chat][/code] keys into [code]xscal.ini[/code] beside [code]Fallout76.exe[/code]: [code]enabled=true[/code] and [code]relayEndpoint=wss://falloutchatmod.com/relay[/code]. ZFE uses the packaged fragment in its Data path.[/*]
 [*]Restart the game, open the F11 FCM menu, and enter the displayed link code at [url=https://falloutchatmod.com/link]falloutchatmod.com/link[/url].[/*]
 [/list]

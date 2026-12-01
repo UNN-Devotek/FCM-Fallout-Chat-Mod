@@ -5,6 +5,8 @@ CustomCrosshair
 CustomRadios
 DPSMeter
 EventNotifications
+FCMChatWidget
+FCMServerBridge
 FFHudMenu
 GlowPercent
 HudBarPercentWidgets
@@ -20,3 +22,4 @@ VendorLog
 VATSPriority
 KillStreakTimer
 DynamicPingAudio
+PickUpHistory

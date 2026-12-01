@@ -21,8 +21,10 @@ ZFE INSTALL
    only dxgi.dll at first; its feature-specific Data folders may not exist.
 2. Back up the files below, then copy Data/FCMServerBridge.ba2 into the game's
    Data directory.
-3. Add FCMServerBridge once to Data/hudmodloader.ini. Preserve every existing
-   entry; FCMServerBridge.hudmodloader.ini is a snippet, not a replacement.
+3. HUDModLoader 71 and newer already list FCMServerBridge in their default
+   Data/hudmodloader.ini; if yours has it, leave the file as it is. Otherwise add
+   FCMServerBridge once and preserve every existing entry;
+   FCMServerBridge.hudmodloader.ini is a snippet, not a replacement.
 4. Append FCMServerBridge.ba2 once to [Archive] sResourceArchive2List in the
    active Fallout76Custom.ini. Preserve HUDModLoader.ba2 and unrelated archives.
 5. For blue names, copy Provider-ZFE/Data/ZFE/TextChat/fragments/FCMServerBridge.ini
@@ -42,8 +44,10 @@ XSCAL INSTALL
    Native chat can remain disabled if you only want the existing Server bridge.
 3. Back up the files below, then copy Data/FCMServerBridge.ba2 into the game's
    Data directory.
-4. Add FCMServerBridge once to Data/hudmodloader.ini. Preserve every existing
-   entry; FCMServerBridge.hudmodloader.ini is a snippet, not a replacement.
+4. HUDModLoader 71 and newer already list FCMServerBridge in their default
+   Data/hudmodloader.ini; if yours has it, leave the file as it is. Otherwise add
+   FCMServerBridge once and preserve every existing entry;
+   FCMServerBridge.hudmodloader.ini is a snippet, not a replacement.
 5. Append FCMServerBridge.ba2 once to [Archive] sResourceArchive2List in the
    active Fallout76Custom.ini. Preserve HUDModLoader.ba2 and unrelated archives.
 6. Do not install ZFE or create ZFE folders or configuration files.
@@ -107,8 +111,9 @@ it silently remains unavailable on older providers. Do not link a bridge token.
 
 UPDATE / REMOVE
 With the game closed, replace only the BA2 with the tested same-environment
-candidate. To remove, remove only FCMServerBridge from the loader registry and
-FCMServerBridge.ba2 from the archive list, then remove that BA2. Keep backups,
+candidate. To remove, remove FCMServerBridge.ba2 from the archive list, then
+remove that BA2. The FCMServerBridge loader line can stay; HUDModLoader 71+
+lists it by default and it loads nothing without the BA2. Keep backups,
 unrelated mods, shared configs and native HUD credentials.
 
 Ruffle/automated checks are required before packaging/installing, but do not

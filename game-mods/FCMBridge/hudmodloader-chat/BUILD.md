@@ -1493,8 +1493,10 @@ customization, version, and provider metadata. Copy only the selected BA2 and mi
 INIs; merge shared INIs without replacing existing files. Updates replace only the BA2.
 Provider-specific ZIPs retain the single-provider root layout with a conventional `Data/` folder.
 The packaged `Data/hudmodloader.ini` contains the non-FCM entries from HUDModLoader's
-[upstream default file](https://github.com/GitCrazy-wc/hudmodloader/blob/71e2fde134933323777980b5e0fd0c6036c2408f/Config%20File/hudmodloader.ini)
-plus `FCMChatWidget`. The snapshot is tracked in `HUDMODLOADER-UPSTREAM-DEFAULTS.txt` and
+default file (snapshot of [Nexus version 71](https://www.nexusmods.com/fallout76/mods/3144?tab=files),
+2026-10-20, which itself lists `FCMChatWidget` and `FCMServerBridge`) plus one `FCMChatWidget`.
+Player install guides therefore tell HUDModLoader 71+ users to keep the default file as is.
+The snapshot is tracked in `HUDMODLOADER-UPSTREAM-DEFAULTS.txt` and
 checked by `test_package.py`. Existing player registries must still be merged, never replaced;
 the background `FCMServerBridge` belongs to its separate package. If future upstream defaults
 include either FCM child, including a `.swf` or case variant, the packager removes those entries

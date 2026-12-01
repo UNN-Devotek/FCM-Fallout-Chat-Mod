@@ -43,6 +43,8 @@ class BridgePackageTests(unittest.TestCase):
                         self.assertNotIn('xScal 0.2.17 or newer', install)
                         self.assertIn('ZFE INSTALL', install)
                         self.assertIn('XSCAL INSTALL', install)
+                        self.assertEqual(install.count('HUDModLoader 71 and newer already list FCMServerBridge'), 2)
+                        self.assertNotIn('remove only FCMServerBridge from the loader registry', install)
                         self.assertLess(install.index('ZFE INSTALL'), install.index('XSCAL INSTALL'))
                         self.assertIn('For blue names, merge Provider-xScal/xscal.ini', install)
                         self.assertIn('Native chat can remain disabled', install)

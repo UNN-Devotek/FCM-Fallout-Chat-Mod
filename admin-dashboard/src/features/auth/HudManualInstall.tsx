@@ -42,9 +42,13 @@ export default function HudManualInstall({ linkUrl, bodyStyle, stepStyle, noteSt
       </div>
       <div style={stepStyle}>STEP 3 — REGISTER WITH HUDMODLOADER</div>
       <div style={bodyStyle}>
-        If the game&apos;s <code>Data/hudmodloader.ini</code> is missing, copy the chosen folder&apos;s
-        {' '}file there; it includes HUDModLoader&apos;s defaults and FCMChatWidget. Otherwise add
-        {' '}<code>FCMChatWidget</code> once and preserve all existing entries.
+        HUDModLoader 71 and newer already list <code>FCMChatWidget</code> in their default
+        {' '}<code>Data/hudmodloader.ini</code>. If yours has it, there is nothing to change.
+        {' '}If the file is missing, copy the chosen folder&apos;s file there; it includes
+        {' '}HUDModLoader&apos;s defaults and FCMChatWidget. On an older or edited file without it,
+        {' '}add <code>FCMChatWidget</code> once and preserve all existing entries. An
+        {' '}<code>FCMServerBridge</code> line is harmless: it loads nothing unless its BA2 is
+        {' '}in the archive list.
       </div>
 
       <div style={stepStyle}>STEP 4 — REGISTER THE BA2</div>

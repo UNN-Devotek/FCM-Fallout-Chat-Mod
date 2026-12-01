@@ -297,6 +297,8 @@ def main() -> None:
                     guide = archive.read(prefix + "INSTALL.txt")
                     assert b"HUDModLoader defaults plus FCMChatWidget" in guide
                     assert b"preserve all other lines" in guide
+                    assert b"HUDModLoader 71 and newer already list FCMChatWidget" in guide
+                    assert b"leave the file as it is" in guide
                     assert f"import only {package.DATA_FOLDER_LABEL}/FCMChatWidget.ba2".encode() in guide
                     assert f"Open {package.DATA_FOLDER_LABEL}/ and drag its contents".encode() in guide
                     assert b"On updates replace only the BA2; keep edited INIs" in guide
