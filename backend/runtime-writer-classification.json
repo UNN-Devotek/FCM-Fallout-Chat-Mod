@@ -8545,7 +8545,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -8561,7 +8561,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -8592,7 +8592,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "<module>"
             },
-            "fingerprint": "5e3bcb47f633ebbf66075455e129384a59edb674e51a44fb05cdd27d7253dd97",
+            "fingerprint": "3370f75944570f498ef19d200e277fd50d4a32db32a1e8166a0f3509470723d3",
             "calls": []
           }
         ]
@@ -13167,7 +13167,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13183,7 +13183,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13243,7 +13243,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13259,7 +13259,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13318,7 +13318,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13334,7 +13334,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13396,7 +13396,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13413,7 +13413,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13629,7 +13629,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13645,7 +13645,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13705,7 +13705,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13721,7 +13721,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13781,7 +13781,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13797,7 +13797,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13857,7 +13857,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13873,7 +13873,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -13933,7 +13933,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -13949,7 +13949,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14009,7 +14009,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14025,7 +14025,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14084,7 +14084,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14100,7 +14100,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14161,7 +14161,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14177,7 +14177,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14237,7 +14237,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14253,7 +14253,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14314,7 +14314,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14331,7 +14331,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14441,7 +14441,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14458,7 +14458,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14518,7 +14518,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14535,7 +14535,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14594,7 +14594,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14610,7 +14610,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14762,7 +14762,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14780,7 +14780,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14838,7 +14838,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14856,7 +14856,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -14914,7 +14914,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -14932,7 +14932,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15117,7 +15117,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15135,7 +15135,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15224,7 +15224,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15242,7 +15242,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15580,7 +15580,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15596,7 +15596,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15656,7 +15656,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15672,7 +15672,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15732,7 +15732,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15748,7 +15748,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15808,7 +15808,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15824,7 +15824,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15884,7 +15884,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15900,7 +15900,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -15960,7 +15960,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -15976,7 +15976,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16036,7 +16036,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16052,7 +16052,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16112,7 +16112,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16128,7 +16128,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16188,7 +16188,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16204,7 +16204,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16264,7 +16264,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16280,7 +16280,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16340,7 +16340,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16356,7 +16356,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16416,7 +16416,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16432,7 +16432,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16492,7 +16492,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16508,7 +16508,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16568,7 +16568,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16584,7 +16584,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16644,7 +16644,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16660,7 +16660,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16720,7 +16720,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16736,7 +16736,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16796,7 +16796,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16812,7 +16812,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16872,7 +16872,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16888,7 +16888,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -16948,7 +16948,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -16964,7 +16964,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17024,7 +17024,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17040,7 +17040,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17100,7 +17100,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17116,7 +17116,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17176,7 +17176,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17192,7 +17192,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17252,7 +17252,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17268,7 +17268,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17328,7 +17328,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17344,7 +17344,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17404,7 +17404,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17420,7 +17420,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17480,7 +17480,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17496,7 +17496,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17556,7 +17556,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17572,7 +17572,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17632,7 +17632,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17648,7 +17648,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17708,7 +17708,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17724,7 +17724,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17784,7 +17784,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17800,7 +17800,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17891,7 +17891,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17907,7 +17907,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -17966,7 +17966,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -17984,7 +17984,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18042,7 +18042,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18060,7 +18060,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18118,7 +18118,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18136,7 +18136,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18195,7 +18195,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18211,7 +18211,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18319,7 +18319,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18337,7 +18337,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18395,7 +18395,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18413,7 +18413,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18491,7 +18491,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18509,7 +18509,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18567,7 +18567,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18585,7 +18585,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18643,7 +18643,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18661,7 +18661,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18719,7 +18719,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18737,7 +18737,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18795,7 +18795,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18813,7 +18813,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -18871,7 +18871,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -18889,7 +18889,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -19009,7 +19009,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -19027,7 +19027,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -19171,7 +19171,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -19189,7 +19189,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -19247,7 +19247,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -19265,7 +19265,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -19323,7 +19323,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -19341,7 +19341,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -19399,7 +19399,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -19417,7 +19417,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21116,7 +21116,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21134,7 +21134,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21192,7 +21192,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21210,7 +21210,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21268,7 +21268,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21286,7 +21286,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21344,7 +21344,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21362,7 +21362,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21420,7 +21420,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21438,7 +21438,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21496,7 +21496,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21514,7 +21514,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21572,7 +21572,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21590,7 +21590,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21648,7 +21648,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21666,7 +21666,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -21724,7 +21724,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -21742,7 +21742,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -23023,7 +23023,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -23041,7 +23041,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -23123,7 +23123,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -23139,7 +23139,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -23230,7 +23230,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -23246,7 +23246,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -23305,7 +23305,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -23323,7 +23323,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -23381,7 +23381,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -23399,7 +23399,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26445,7 +26445,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26461,7 +26461,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26521,7 +26521,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26537,7 +26537,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26596,7 +26596,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26614,7 +26614,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26672,7 +26672,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26690,7 +26690,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26748,7 +26748,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26764,7 +26764,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26825,7 +26825,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26841,7 +26841,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26921,7 +26921,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -26939,7 +26939,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -26997,7 +26997,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27015,7 +27015,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27073,7 +27073,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27091,7 +27091,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27181,7 +27181,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27197,7 +27197,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27278,7 +27278,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27294,7 +27294,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27353,7 +27353,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27371,7 +27371,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27429,7 +27429,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27447,7 +27447,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27505,7 +27505,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27523,7 +27523,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27603,7 +27603,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27619,7 +27619,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27763,7 +27763,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27781,7 +27781,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27839,7 +27839,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27855,7 +27855,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27916,7 +27916,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -27932,7 +27932,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -27991,7 +27991,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28009,7 +28009,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28067,7 +28067,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28085,7 +28085,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28145,7 +28145,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28163,7 +28163,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28222,7 +28222,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28238,7 +28238,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28300,7 +28300,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28316,7 +28316,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28376,7 +28376,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28392,7 +28392,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28451,7 +28451,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28469,7 +28469,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28527,7 +28527,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28545,7 +28545,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28603,7 +28603,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28621,7 +28621,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28680,7 +28680,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28696,7 +28696,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28757,7 +28757,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28775,7 +28775,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28833,7 +28833,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28851,7 +28851,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28910,7 +28910,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -28926,7 +28926,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -28986,7 +28986,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29002,7 +29002,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29061,7 +29061,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29079,7 +29079,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29199,7 +29199,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29217,7 +29217,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29275,7 +29275,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29293,7 +29293,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29351,7 +29351,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29369,7 +29369,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29427,7 +29427,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29445,7 +29445,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29504,7 +29504,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29520,7 +29520,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29580,7 +29580,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29596,7 +29596,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29655,7 +29655,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29673,7 +29673,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29731,7 +29731,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29749,7 +29749,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29807,7 +29807,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29825,7 +29825,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29883,7 +29883,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29901,7 +29901,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -29959,7 +29959,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -29977,7 +29977,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30035,7 +30035,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30053,7 +30053,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30111,7 +30111,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30129,7 +30129,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30187,7 +30187,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30205,7 +30205,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30263,7 +30263,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30281,7 +30281,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30339,7 +30339,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30357,7 +30357,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30415,7 +30415,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30433,7 +30433,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30491,7 +30491,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30509,7 +30509,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30567,7 +30567,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30585,7 +30585,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30643,7 +30643,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30661,7 +30661,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30719,7 +30719,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30735,7 +30735,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30795,7 +30795,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30811,7 +30811,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30871,7 +30871,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30887,7 +30887,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -30948,7 +30948,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -30964,7 +30964,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -31024,7 +31024,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -31040,7 +31040,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -35267,7 +35267,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -35283,7 +35283,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -35343,7 +35343,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -35359,7 +35359,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -35419,7 +35419,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -35435,7 +35435,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -35495,7 +35495,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -35511,7 +35511,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -35571,7 +35571,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -35587,7 +35587,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -35647,7 +35647,7 @@
             "file": "backend/src/runtime/discordClient.ts",
             "owner": "createRuntimeDiscordClient"
           },
-          "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runtime.required"
@@ -35663,7 +35663,7 @@
               "file": "backend/src/runtime/discordClient.ts",
               "owner": "createRuntimeDiscordClient"
             },
-            "fingerprint": "90df9065c28dcbd985f100d405866c8e9b356e260fe984960a9190e890a88be1",
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
             "calls": [
               "runtime.required",
               "accountDiscordEmitter",
@@ -36092,7 +36092,7 @@
         "file": "backend/src/runtime/discordClient.ts",
         "owner": "<module>"
       },
-      "fingerprint": "5e3bcb47f633ebbf66075455e129384a59edb674e51a44fb05cdd27d7253dd97",
+      "fingerprint": "3370f75944570f498ef19d200e277fd50d4a32db32a1e8166a0f3509470723d3",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
