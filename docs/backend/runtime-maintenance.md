@@ -270,7 +270,18 @@ inside an admitted scope. REST mutations retain their own required disposition, 
 unknown response swallowed by a feature catch. Feature gateway deliveries and REST response,
 debug and rate-limit callbacks enter independent scopes before application listeners run, so
 returned or detached callbacks and accepted responses arriving after freeze stay outstanding.
-No SDK prototype or queue is patched and no unresolved application promise is removed.
+Outbound gateway payloads (presence, bulk `guild.members.fetch()` member requests, voice
+state) use the private `@discordjs/ws` manager that discord.js assigns to `client.ws._ws` at
+login. The client intercepts that assignment, including re-logins, and initiates each `send`
+outside application ALS too: its per-shard send queue and rate-limit waits leave a promise
+pending in the caller's scope. Before this, every `discord-presence` and `supporter-reconcile`
+producer tick stayed in `active` forever (production held about 10,000 after six days), so a
+shutdown could never drain and always left the restart fence behind. A gateway payload has no
+completion to confirm. Construction throws if discord.js no longer exposes that slot, so an
+upgrade cannot silently restore the leak; `discordTransport.test.ts` drives both discord.js
+paths (`client.ws.broadcast` and `WebSocketShard.send`) through a leaking stand-in manager.
+No SDK prototype or queue is patched (only this client's gateway manager instance is wrapped)
+and no unresolved application promise is removed.
 The isolated scope uses an explicit empty ALS store. On Node 22, `exit()` disables the storage
 globally and a scoped SDK callback can re-enable the old login owner; an empty store preserves
 isolation across that callback reentry while still owning the application callback.

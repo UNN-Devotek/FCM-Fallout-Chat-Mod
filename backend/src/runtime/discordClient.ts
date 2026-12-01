@@ -34,11 +34,44 @@ export function createRuntimeDiscordClient(runtime: RuntimeCoordinator, options:
       : runtime.required(`discord-rest:${options.method}`, operation,
         { routeTemplate: safeDiscordRoute(options.fullRoute), stage: 'discord-rest-completion-unconfirmed' });
   };
+  accountGatewaySends(runtime, client);
   const destroy = client.destroy.bind(client);
   client.destroy = () => runtime.run('discord:close', async () => {
     await runtime.initializeSdkLifetime(() => destroy());
   }, true);
   return client;
+}
+
+type GatewaySender = { send: (shardId: number, payload: unknown) => Promise<void> };
+
+/** discord.js routes every gateway payload (presence, bulk member requests, voice
+ * state) through its private @discordjs/ws manager, created at login. That manager's
+ * per-shard send queue and rate-limit waits leave promises pending in the caller's
+ * async scope until later sends, so each presence or member-request tick stayed
+ * "active" forever and a clean shutdown could never drain. A gateway payload has no
+ * completion to confirm; run each send as an SDK lifetime, like REST queue internals.
+ * Throws if discord.js moves the manager, so an upgrade cannot silently restore the leak. */
+function accountGatewaySends(runtime: RuntimeCoordinator, client: Client): void {
+  const manager = (client as unknown as { ws?: { _ws: GatewaySender | null } }).ws;
+  if (!manager || typeof manager !== 'object') return; // test doubles without a gateway
+  if (!Object.prototype.hasOwnProperty.call(manager, '_ws')) {
+    throw new Error('discord.js gateway manager layout changed; review runtime gateway send accounting');
+  }
+  const wrapped = new WeakSet<object>();
+  const account = (value: GatewaySender | null): GatewaySender | null => {
+    if (value && typeof value.send === 'function' && !wrapped.has(value)) {
+      const send = value.send.bind(value);
+      value.send = (shardId, payload) => runtime.initializeSdkLifetime(() => send(shardId, payload));
+      wrapped.add(value);
+    }
+    return value;
+  };
+  let current = account(manager._ws);
+  Object.defineProperty(manager, '_ws', {
+    configurable: true, enumerable: true,
+    get: () => current,
+    set: (value: GatewaySender | null) => { current = account(value); },
+  });
 }
 
 /** Preserve the existing bounded initial login and background SDK reconnect
