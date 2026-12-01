@@ -16,7 +16,8 @@ describe('optional Server Bridge installation', () => {
     expect(text).toContain('Do not add a TextChat fragment');
     expect(text).toContain('FCMServerBridge.ba2');
     expect(text).toContain('Never install both');
-    expect(text).toContain('HUDModLoader 71 and newer already list FCMServerBridge');
+    expect(text).toContain('Required: install HUDModLoader 71 or newer');
+    expect(text).toContain('HUDModLoader 71 and newer already register FCMServerBridge');
     expect(text).toContain('a loader entry does nothing without its BA2');
   });
 });

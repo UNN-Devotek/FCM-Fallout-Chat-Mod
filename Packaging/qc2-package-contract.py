@@ -98,7 +98,7 @@ def validate_hud(archive: ZipFile) -> str:
         root = provider + "/"
         data = root + DATA + "/"
         paths = {root + "INSTALL.txt", root + "Fallout76Custom.ini",
-                 data + "FCMChatWidget.ba2", data + "FCMChat.ini", data + "hudmodloader.ini"}
+                 data + "FCMChatWidget.ba2", data + "FCMChat.ini"}
         if provider.startswith("ZFE"):
             paths.add(data + "ZFE/TextChat/fragments/FCMChatWidget.ini")
         else:
@@ -118,12 +118,11 @@ def validate_hud(archive: ZipFile) -> str:
         ba2 = read_limited(archive, data + "FCMChatWidget.ba2", HUD_BA2_LIMIT)
         require(ba2.startswith(b"BTDX") and version.encode("ascii") in ba2,
                 f"{provider} BA2 is invalid or has a stale version stamp")
-        loader_lines = [line.strip().casefold() for line in read_limited(
-            archive, data + "hudmodloader.ini", 100_000).decode("utf-8").splitlines()]
-        widget_entries = sum(line in {"fcmchatwidget", "fcmchatwidget.swf"} for line in loader_lines)
-        bridge_entries = sum(line in {"fcmserverbridge", "fcmserverbridge.swf"} for line in loader_lines)
-        require(widget_entries == 1 and bridge_entries == 0,
-                f"{provider} loader defaults must select the widget exactly once")
+        # HUDModLoader 71+ registers FCMChatWidget in its own default file. A packaged
+        # copy could replace a player's customized loader list, so it must be absent.
+        require(not any(name.startswith(root) and name.casefold().endswith("hudmodloader.ini")
+                        for name in names),
+                f"{provider} must not ship hudmodloader.ini; HUDModLoader 71+ registers the widget")
         if provider.startswith("ZFE"):
             read_limited(archive, data + "ZFE/TextChat/fragments/FCMChatWidget.ini", 100_000)
         else:

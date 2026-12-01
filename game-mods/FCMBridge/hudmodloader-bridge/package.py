@@ -85,7 +85,6 @@ def build(target: str, output: Path, diagnostic: bool = False, native_prototype:
         if nameplate_diagnostic: manifest["nameplateDiagnostic"] = True
         with ZipFile(output, "w", ZIP_DEFLATED) as package:
             package.write(archive, "Data/FCMServerBridge.ba2")
-            package.writestr("FCMServerBridge.hudmodloader.ini", "FCMServerBridge\n")
             package.writestr("Fallout76Custom.ini.example", "[Archive]\nsResourceArchive2List=HUDModLoader.ba2,FCMServerBridge.ba2\n")
             if not native_prototype:
                 package.writestr("Provider-ZFE/Data/ZFE/TextChat/fragments/FCMServerBridge.ini",

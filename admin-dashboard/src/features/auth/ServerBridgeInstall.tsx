@@ -24,11 +24,12 @@ export default function ServerBridgeInstall({ bodyStyle, stepStyle, noteStyle }:
 
       <div style={stepStyle}>SERVER BRIDGE — SHARED STEPS</div>
       <div style={bodyStyle}>
-        1. Close Fallout 76. Install HUDModLoader and either the latest ZFE or the latest xScal.<br />
+        1. Close Fallout 76. <strong>Required:</strong> install <a href="https://www.nexusmods.com/fallout76/mods/3144" target="_blank" rel="noopener noreferrer" style={{ color: '#C8A840' }}>HUDModLoader 71 or newer</a>; the bridge does not load
+        {' '}without it. Then install either the latest ZFE or the latest xScal.<br />
         2. Extract the overlay ZIP outside the game folder and open <code>Optional FCM Bridge</code>.<br />
         3. Copy <code>Data/FCMServerBridge.ba2</code> into the game&apos;s <code>Data</code> folder.<br />
-        4. HUDModLoader 71 and newer already list <code>FCMServerBridge</code> in{' '}
-        <code>Data/hudmodloader.ini</code>. If yours does not, add it once and preserve existing entries.<br />
+        4. No <code>hudmodloader.ini</code> edit: HUDModLoader 71 and newer already register{' '}
+        <code>FCMServerBridge</code>. Only if you edited that file and the line is missing, add it.<br />
         5. Add <code>FCMServerBridge.ba2</code> once to <code>sResourceArchive2List</code> in the active{' '}
         <code>Fallout76Custom.ini</code>. Preserve every existing archive.<br />
         6. Start Fallout Chat Mod, sign in, launch Fallout 76, and join a public world. The Server

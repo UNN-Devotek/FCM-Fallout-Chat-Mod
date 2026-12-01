@@ -26,8 +26,13 @@ describe('manual HUD setup', () => {
     expect(text).toContain('Let the manager deploy the BA2 and maintain its archive-list entry');
     expect(text).toContain('Copy only missing INIs or the ZFE fragment');
     expect(text).toContain('For a manual install, add FCMChatWidget.ba2 once');
-    expect(text).toContain('HUDModLoader 71 and newer already list FCMChatWidget');
-    expect(text).toContain('If yours has it, there is nothing to change');
+    expect(text).toContain('Required: install HUDModLoader 71 or newer');
+    expect(text).toContain('does not load without it');
+    expect(text).toContain('HUDModLoader 71 and newer already register FCMChatWidget');
+    expect(text).toContain('so the ZIP does not include one');
+    expect(text).not.toContain("chosen folder's file there");
+    expect(screen.getByRole('link', { name: 'HUDModLoader 71 or newer' }).getAttribute('href'))
+      .toBe('https://www.nexusmods.com/fallout76/mods/3144');
     expect(text).toContain('xScal ships with chat disabled');
     expect(text).toContain('The selected ZFE (Install for ZFE only)/Data (drag the contents into data folder)/ folder already contains the complete fragment');
     expect(text).toContain('No separate zfe.ini is included or required');

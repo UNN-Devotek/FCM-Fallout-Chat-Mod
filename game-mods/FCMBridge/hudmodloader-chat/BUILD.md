@@ -1485,22 +1485,16 @@ setup helper; the main ZIP and Nexus variants contain manual xScal instructions 
 ## Configuration and install layout
 
 The main ZIP has `ZFE (Install for ZFE only)/` and `xScal (Install for xScal only)/` folders. Each has
-`Data (drag the contents into data folder)/FCMChatWidget.ba2`, editable `FCMChat.ini`, and
-`hudmodloader.ini` inside the labeled folder, with the
-loader defaults and FCM line, and root `Fallout76Custom.ini` as an archive-list
+`Data (drag the contents into data folder)/FCMChatWidget.ba2` and editable `FCMChat.ini`
+inside the labeled folder, and root `Fallout76Custom.ini` as an archive-list
 merge template. `README.txt` at ZIP root combines setup, release notes, menu, keybinds,
 customization, version, and provider metadata. Copy only the selected BA2 and missing FCM/ZFE
 INIs; merge shared INIs without replacing existing files. Updates replace only the BA2.
 Provider-specific ZIPs retain the single-provider root layout with a conventional `Data/` folder.
-The packaged `Data/hudmodloader.ini` contains the non-FCM entries from HUDModLoader's
-default file (snapshot of [Nexus version 71](https://www.nexusmods.com/fallout76/mods/3144?tab=files),
-2026-10-20, which itself lists `FCMChatWidget` and `FCMServerBridge`) plus one `FCMChatWidget`.
-Player install guides therefore tell HUDModLoader 71+ users to keep the default file as is.
-The snapshot is tracked in `HUDMODLOADER-UPSTREAM-DEFAULTS.txt` and
-checked by `test_package.py`. Existing player registries must still be merged, never replaced;
-the background `FCMServerBridge` belongs to its separate package. If future upstream defaults
-include either FCM child, including a `.swf` or case variant, the packager removes those entries
-from the template before appending one `FCMChatWidget` entry.
+No package contains `hudmodloader.ini`. HUDModLoader 71 or newer is a required prerequisite and
+its default file ([Nexus version 71](https://www.nexusmods.com/fallout76/mods/3144?tab=files),
+2026-10-20) already lists `FCMChatWidget` and `FCMServerBridge`; a shipped copy could only
+overwrite a player's customized loader list. `test_package.py` and the QC2 contract reject one.
 
 | Provider package | Configuration |
 | --- | --- |

@@ -200,16 +200,6 @@ def main() -> None:
         "star alignment must translate the per-row author bounds, not global feed indices"
     )
     widget_artifact = (ROOT / "FCMChatWidget.ba2").read_bytes()
-    upstream_loader_defaults = (ROOT / "HUDMODLOADER-UPSTREAM-DEFAULTS.txt").read_text(encoding="utf-8").splitlines()
-    assert upstream_loader_defaults
-    fcm_names = {"fcmchatwidget", "fcmchatwidget.swf", "fcmserverbridge", "fcmserverbridge.swf"}
-    other_defaults = [line.strip() for line in upstream_loader_defaults
-                      if line.strip() and line.strip().casefold() not in fcm_names]
-    expected_loader = ("\n".join(other_defaults + ["FCMChatWidget"]) + "\n").encode()
-    assert package.hudmodloader_config().encode() == expected_loader
-    future_defaults = ("OtherHUD\nFCMChatWidget\nFCMServerBridge\nOtherHUD\n"
-                       "FCMChatWidget.swf\nfcmserverbridge.SWF\nFCMChatWidget\n")
-    assert package.hudmodloader_config(future_defaults) == "OtherHUD\nOtherHUD\nFCMChatWidget\n"
     widget_version = version_match.group(1).encode("ascii")
     assert widget_version in widget_artifact, "FCMChatWidget.ba2 embeds the current VERSION"
     assert b"awaiting authoritative live echo" in widget_artifact, (
@@ -263,6 +253,8 @@ def main() -> None:
                 assert b"switchTabOnChannelSend" not in readme
                 assert b"PROVIDER KEYBIND CONTRACT" in readme
                 assert b"CUSTOMIZATION" in readme
+                assert b"HUDModLoader 71 or newer is\nREQUIRED" in readme
+                assert not any(name.lower().endswith("hudmodloader.ini") for name in names)
                 assert b"Reset all settings" in readme
                 assert b"inputBgColor=#080705" in readme
                 assert b"Twemoji v17.0.3" in archive.read("licenses/emoji/NOTICE.txt")
@@ -283,7 +275,7 @@ def main() -> None:
                     prefix = folder + "/"
                     data_prefix = prefix + package.DATA_FOLDER_LABEL + "/"
                     assert archive.read(data_prefix + "FCMChatWidget.ba2") == widget_artifact
-                    assert archive.read(data_prefix + "hudmodloader.ini") == expected_loader
+                    assert data_prefix + "hudmodloader.ini" not in names
                     assert prefix + "Fallout76Custom.ini" in names
                     assert not any(name.startswith(prefix + "Documents/") for name in names)
                     assert archive.read(prefix + "Fallout76Custom.ini") == (
@@ -295,10 +287,11 @@ def main() -> None:
                     for key, value in HUD_KEY_DEFAULTS.items():
                         assert active_ini_value(chat, key) == value
                     guide = archive.read(prefix + "INSTALL.txt")
-                    assert b"HUDModLoader defaults plus FCMChatWidget" in guide
-                    assert b"preserve all other lines" in guide
-                    assert b"HUDModLoader 71 and newer already list FCMChatWidget" in guide
-                    assert b"leave the file as it is" in guide
+                    assert b"REQUIRED: install HUDModLoader 71 or newer" in guide
+                    assert package.HUDMODLOADER_URL.encode() in guide
+                    assert b"This package has no hudmodloader.ini" in guide
+                    assert b"HUDModLoader defaults plus FCMChatWidget" not in guide
+                    assert b"register FCMChatWidget in their own Data/hudmodloader.ini" in guide
                     assert f"import only {package.DATA_FOLDER_LABEL}/FCMChatWidget.ba2".encode() in guide
                     assert f"Open {package.DATA_FOLDER_LABEL}/ and drag its contents".encode() in guide
                     assert b"On updates replace only the BA2; keep edited INIs" in guide
@@ -357,7 +350,7 @@ def main() -> None:
                     assert "Data/FCMChat.ini" in names
                     assert active_ini_value(archive.read("Data/FCMChat.ini").decode(),
                                             "xscalInputMode") == "native"
-                    assert archive.read("Data/hudmodloader.ini") == expected_loader
+                    assert not any(name.lower().endswith("hudmodloader.ini") for name in names)
                     assert "Fallout76Custom.ini" in names
                     assert not any(name.startswith("Documents/") for name in names)
                     assert archive.read("Fallout76Custom.ini") == (

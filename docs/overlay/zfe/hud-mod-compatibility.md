@@ -42,11 +42,11 @@ does not merge two HUDMenu implementations.
 ## Safe manual setup
 
 1. Exit the game before changing a BA2 or native extender config.
-2. Install HUDModLoader and one selected native chat provider following their authors' instructions.
+2. Install HUDModLoader 71 or newer (required) and one selected native chat provider following their authors' instructions.
 3. Use the target/provider-specific package's `INSTALL.txt`.
 4. HUDModLoader 71 and newer list `FCMChatWidget` and `FCMServerBridge` in their default
-   `Data/hudmodloader.ini`. Keep that file; on an older or edited file, append the supplied FCM
-   loader line exactly once. Only the archive list decides which FCM child loads.
+   `Data/hudmodloader.ini`, so packages ship no loader file. Keep it; only on an edited file
+   missing the line, add it once. Only the archive list decides which FCM child loads.
 5. Append `FCMChatWidget.ba2` to the existing `[Archive] sResourceArchive2List`; preserve other entries.
 6. Merge only the chosen provider's configuration. ZFE's global `[TextChat]` override can win over
    `FCMChatWidget.ini`; xScal uses its own `[Chat]` section beside the executable.
