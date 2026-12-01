@@ -126,3 +126,57 @@ for (const mode of ['created', 'lost-response', 'server-error', '429-success', '
     await scenario(mode);
   });
 }
+
+/** Stands in for the private @discordjs/ws manager discord.js assigns at login. Like
+ * its per-shard send queue, each send leaves a promise pending in the caller's scope. */
+function leakingGateway(sent: unknown[]) {
+  return { send: async (shardId: number, payload: unknown) => {
+    sent.push([shardId, payload]);
+    await new Promise<void>(() => {});
+  } };
+}
+
+test('gateway sends do not keep finished producer work active', { timeout: 5000 }, async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'fcm-discord-gateway-'));
+  const runtime = new RuntimeCoordinator(directory);
+  const client = createRuntimeDiscordClient(runtime, { intents: [] });
+  const ws = client.ws as unknown as { _ws: unknown; shards: Map<number, unknown> };
+  const { WebSocketShard } = requireSdk('discord.js') as { WebSocketShard: new (manager: unknown, id: number) => { send: (data: unknown) => void } };
+  try {
+    // Control: without the client wrapper the stand-in does leak one owner per tick.
+    const controlSent: unknown[] = [];
+    const raw = leakingGateway(controlSent);
+    await runtime.required('control-presence', async () => { void raw.send(0, { op: 3 }); });
+    await pause(10);
+    assert.deepEqual(runtime.snapshot().active.map(owner => owner.label), ['control-presence']);
+    runtime.disposeForTests();
+
+    const accounted = new RuntimeCoordinator(mkdtempSync(path.join(tmpdir(), 'fcm-discord-gateway-')));
+    const accountedClient = createRuntimeDiscordClient(accounted, { intents: [] });
+    const manager = accountedClient.ws as unknown as { _ws: unknown; shards: Map<number, unknown>; broadcast: (packet: unknown) => void };
+    const sent: unknown[] = [];
+    manager._ws = leakingGateway(sent); // what discord.js does at login
+    manager.shards.set(0, new WebSocketShard(accountedClient.ws, 0));
+    for (let tick = 0; tick < 3; tick++) {
+      // setPresence -> client.ws.broadcast; guild.members.fetch() -> guild.shard.send.
+      await accounted.required('discord-presence', async () => { manager.broadcast({ op: 3, d: {} }); });
+      await accounted.required('supporter-reconcile', async () => {
+        new WebSocketShard(accountedClient.ws, 0).send({ op: 8, d: { guild_id: '1', query: '', limit: 0 } });
+      });
+    }
+    // A re-login assigns a new manager; it is accounted the same way.
+    manager._ws = null; manager._ws = leakingGateway(sent);
+    await accounted.required('discord-presence', async () => { manager.broadcast({ op: 3, d: {} }); });
+    await pause(10);
+    assert.equal(sent.length, 7);
+    assert.deepEqual(accounted.snapshot().active, []);
+    manager._ws = null;
+    const result = await accounted.drain({ timeoutMs: 300, close: true });
+    assert.deepEqual(result.active, []);
+    assert.deepEqual(result.failures, []);
+    accounted.disposeForTests();
+  } finally {
+    ws._ws = null;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
