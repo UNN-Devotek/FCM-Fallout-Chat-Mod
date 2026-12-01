@@ -342,7 +342,7 @@ Produces (in `cross-platform-overlay/dist-electron/`):
   `game-mods/FCMBridge/hudmodloader-chat/package.py` from the current `FCMChatWidget.hx`
   version. Its `ZFE (Install for ZFE only)/` and `xScal (Install for xScal only)/` folders each contain the BA2,
   editable UI INI, provider configuration, a labeled `Data (drag the contents into data folder)/`
-  folder (no `hudmodloader.ini`: HUDModLoader 71+, a required prerequisite, already registers
+  folder (no `hudmodloader.ini`: HUDModLoader 72+, a required prerequisite, already registers
   `FCMChatWidget`), root `Fallout76Custom.ini` merge template, and provider `INSTALL.txt`.
   One root `README.txt` combines the setup, version, release, menu, keybind, and customization notes.
   The [UNN-Devotek Quick Configuration 2 fork](qc2-package-contract.md) imports the complete

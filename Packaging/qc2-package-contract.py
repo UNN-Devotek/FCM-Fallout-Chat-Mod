@@ -118,11 +118,11 @@ def validate_hud(archive: ZipFile) -> str:
         ba2 = read_limited(archive, data + "FCMChatWidget.ba2", HUD_BA2_LIMIT)
         require(ba2.startswith(b"BTDX") and version.encode("ascii") in ba2,
                 f"{provider} BA2 is invalid or has a stale version stamp")
-        # HUDModLoader 71+ registers FCMChatWidget in its own default file. A packaged
+        # HUDModLoader 72+ registers FCMChatWidget in its own default file. A packaged
         # copy could replace a player's customized loader list, so it must be absent.
         require(not any(name.startswith(root) and name.casefold().endswith("hudmodloader.ini")
                         for name in names),
-                f"{provider} must not ship hudmodloader.ini; HUDModLoader 71+ registers the widget")
+                f"{provider} must not ship hudmodloader.ini; HUDModLoader 72+ registers the widget")
         if provider.startswith("ZFE"):
             read_limited(archive, data + "ZFE/TextChat/fragments/FCMChatWidget.ini", 100_000)
         else:

@@ -460,7 +460,7 @@ active artifacts and tails only fresh xScal/ZFE diagnostics; it never owns or st
 | `FcmRenderGeneration.hx`, `FcmFeedText.hx`, `FcmEmoji*.hx` | Delayed rendering, styled text, bundled emoji |
 | `FcmFeedPlan.hx`, `FcmRenderCoalescer.hx`, `TestFcmFeedPlan.hx` | Pure render planning (coalescing, prefix reuse, slice budget) + tests |
 | `FcmPerfWindow.hx`, `TestFcmPerfWindow.hx` | Once-a-minute timing summary (polls, render turns, frame gaps) + tests |
-| `FCMChat.ini`, `FCMChatWidget.ini` | Package configuration templates (no loader file; HUDModLoader 71+ registers the widget) |
+| `FCMChat.ini`, `FCMChatWidget.ini` | Package configuration templates (no loader file; HUDModLoader 72+ registers the widget) |
 | `build.hxml`, `normalize_swf.py`, `emoji/` | Haxe build, FWS normalization, bundled sprite data/licenses |
 | `package.py`, `test_package.py`, `test-*.hxml` | Target/provider/distribution packaging and checks |
 | `FCMChatWidget.swf`, `FCMChatWidget.ba2` | Generated local artifacts; verify decoded payload equality |

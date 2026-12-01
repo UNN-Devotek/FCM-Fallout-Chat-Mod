@@ -31,7 +31,7 @@ The `.deb` ships inside the Linux ZIP so apt users can `sudo apt install ./'Fall
 
 **Note:** The ZIPs are for website/Nexus human downloads only. There are no `latest*.yml` feed files — `build.publish` was removed for Nexus Mods ToS compliance.
 
-The HUD ZIP is a separate, explicit opt-in install for the in-game HUD track. HUDModLoader 71
+The HUD ZIP is a separate, explicit opt-in install for the in-game HUD track. HUDModLoader 72
 or newer is a required prerequisite; its own `Data/hudmodloader.ini` already registers
 `FCMChatWidget`, so the HUD and bridge ZIPs ship no loader file. `package.py` reads the widget version from
 `FCMChatWidget.hx` and refuses to package a stale BA2 or a `FCMChat.ini` without exactly one

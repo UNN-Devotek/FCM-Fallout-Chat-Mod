@@ -116,13 +116,14 @@ def install_instructions(
     )
     return f"""Fallout Chat Mod HUD {widget_version()} — {provider_name} ({config['label']})
 
-1. Close Fallout 76. REQUIRED: install HUDModLoader 71 or newer
+1. Close Fallout 76. REQUIRED: install HUDModLoader 72 or newer
    ({HUDMODLOADER_URL}) and {provider_name}.
-   FCM chat is a HUDModLoader child and does not load without it.
+   FCM chat is a HUDModLoader child and does not load without it. Older
+   HUDModLoader versions crash on world load with the current game.
 2. Extract the ZIP outside the game. Use only this provider's folder.
 3. Open {data_folder}/ and drag its contents into the game's Data folder.
    Do not copy the labeled folder itself. Skip existing INIs; keep edits.
-4. This package has no hudmodloader.ini. HUDModLoader 71 and newer already
+4. This package has no hudmodloader.ini. HUDModLoader 72 and newer already
    register FCMChatWidget in their own Data/hudmodloader.ini; leave that file as
    it is. Only if you edited it and FCMChatWidget is missing, add that one line.
    A FCMServerBridge line is harmless: a loader entry loads only when its BA2 is
@@ -147,15 +148,16 @@ def unified_install_instructions(target: str) -> str:
     config = TARGETS[target]
     return f"""Fallout Chat Mod HUD {widget_version()} ({config['label']})
 
-REQUIRED: HUDModLoader 71 or newer ({HUDMODLOADER_URL}). FCM chat is a
-HUDModLoader child and does not load without it. With Fallout 76 closed,
+REQUIRED: HUDModLoader 72 or newer ({HUDMODLOADER_URL}). FCM chat is a
+HUDModLoader child and does not load without it; older HUDModLoader versions
+crash on world load with the current game. With Fallout 76 closed,
 install HUDModLoader and exactly one extender (ZFE or xScal). Extract
 this ZIP outside the game. Open {ZFE_FOLDER}/INSTALL.txt or
 {XSCAL_FOLDER}/INSTALL.txt and follow only that provider's steps.
 Open its {DATA_FOLDER_LABEL}/ folder and drag its contents into the game's
 Data folder. Skip existing INIs; do not copy the labeled folder itself.
 Merge, never replace, existing Fallout76Custom.ini or xscal.ini. There is no
-hudmodloader.ini or separate zfe.ini in this package: HUDModLoader 71+ already
+hudmodloader.ini or separate zfe.ini in this package: HUDModLoader 72+ already
 registers FCMChatWidget in its own hudmodloader.ini.
 
 UNN-Devotek Quick Configuration 2 fork: import this complete ZIP through
@@ -303,7 +305,7 @@ def build_package(
             "emojis use static artwork. Public feed\n"
             "image/GIF attachments are intentionally not relayed.\n\n"
             "If FCM is missing, confirm that FCMChatWidget appears exactly once in\n"
-            "Data/hudmodloader.ini (HUDModLoader 71+ lists it by default) and that\n"
+            "Data/hudmodloader.ini (HUDModLoader 72+ lists it by default) and that\n"
             "FCMChatWidget.ba2 is in sResourceArchive2List, then restart Fallout 76.\n"
         )
         readme_sections = (
@@ -311,7 +313,7 @@ def build_package(
             + layout_intro
             + (f"Open the chosen {DATA_FOLDER_LABEL if provider == 'unified' else 'Data'}/ folder; "
                "drag its contents into the game Data folder, not the folder itself.\n"
-               "Skip existing INIs and merge shared settings. HUDModLoader 71 or newer is\n"
+               "Skip existing INIs and merge shared settings. HUDModLoader 72 or newer is\n"
                "REQUIRED; its own hudmodloader.ini already registers FCMChatWidget, so this\n"
                "ZIP does not include one. The UNN-Devotek Quick\n"
                "Configuration 2 fork imports this complete ZIP; upstream Quick Configuration 2\n"

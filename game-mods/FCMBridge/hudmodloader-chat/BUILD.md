@@ -1491,9 +1491,9 @@ merge template. `README.txt` at ZIP root combines setup, release notes, menu, ke
 customization, version, and provider metadata. Copy only the selected BA2 and missing FCM/ZFE
 INIs; merge shared INIs without replacing existing files. Updates replace only the BA2.
 Provider-specific ZIPs retain the single-provider root layout with a conventional `Data/` folder.
-No package contains `hudmodloader.ini`. HUDModLoader 71 or newer is a required prerequisite and
-its default file ([Nexus version 71](https://www.nexusmods.com/fallout76/mods/3144?tab=files),
-2026-10-20) already lists `FCMChatWidget` and `FCMServerBridge`; a shipped copy could only
+No package contains `hudmodloader.ini`. HUDModLoader 72 or newer is a required prerequisite and
+its default file ([Nexus version 72](https://www.nexusmods.com/fallout76/mods/3144?tab=files),
+2026-12-01, rebuilt for game 1.7.28.11) already lists `FCMChatWidget` and `FCMServerBridge`; a shipped copy could only
 overwrite a player's customized loader list. `test_package.py` and the QC2 contract reject one.
 
 | Provider package | Configuration |

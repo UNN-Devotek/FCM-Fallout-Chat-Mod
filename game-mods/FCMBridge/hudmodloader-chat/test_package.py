@@ -253,7 +253,7 @@ def main() -> None:
                 assert b"switchTabOnChannelSend" not in readme
                 assert b"PROVIDER KEYBIND CONTRACT" in readme
                 assert b"CUSTOMIZATION" in readme
-                assert b"HUDModLoader 71 or newer is\nREQUIRED" in readme
+                assert b"HUDModLoader 72 or newer is\nREQUIRED" in readme
                 assert not any(name.lower().endswith("hudmodloader.ini") for name in names)
                 assert b"Reset all settings" in readme
                 assert b"inputBgColor=#080705" in readme
@@ -287,7 +287,8 @@ def main() -> None:
                     for key, value in HUD_KEY_DEFAULTS.items():
                         assert active_ini_value(chat, key) == value
                     guide = archive.read(prefix + "INSTALL.txt")
-                    assert b"REQUIRED: install HUDModLoader 71 or newer" in guide
+                    assert b"REQUIRED: install HUDModLoader 72 or newer" in guide
+                    assert b"HUDModLoader versions crash on world load with the current game" in guide
                     assert package.HUDMODLOADER_URL.encode() in guide
                     assert b"This package has no hudmodloader.ini" in guide
                     assert b"HUDModLoader defaults plus FCMChatWidget" not in guide

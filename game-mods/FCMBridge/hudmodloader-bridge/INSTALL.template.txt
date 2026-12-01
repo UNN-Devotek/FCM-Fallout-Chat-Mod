@@ -6,8 +6,9 @@ bridge has no separate login or pairing code. It can also color nearby FCM users
 existing overhead name labels blue while current desktop presence is confirmed.
 
 PREREQUISITES
-REQUIRED: HUDModLoader 71 or newer (https://www.nexusmods.com/fallout76/mods/3144).
-The bridge is a HUDModLoader child and does not load without it. Also install
+REQUIRED: HUDModLoader 72 or newer (https://www.nexusmods.com/fallout76/mods/3144).
+The bridge is a HUDModLoader child and does not load without it. Older
+HUDModLoader versions crash on world load with the current game. Also install
 exactly one extender: the latest ZFE or the latest xScal.
 These are separate downloads. Do not install the visible FCM HUD or the old
 FCMBridge with this Server Bridge. Fallout Chat Mod does not install it for you.
@@ -19,13 +20,13 @@ below; do not extract the entire archive into the game folder.
 
 ZFE INSTALL
 -----------
-1. Install HUDModLoader 71 or newer (required) and the latest ZFE. A normal
+1. Install HUDModLoader 72 or newer (required) and the latest ZFE. A normal
    ZFE install may contain only dxgi.dll at first; its feature-specific Data
    folders may not exist.
 2. Back up the files below, then copy Data/FCMServerBridge.ba2 into the game's
    Data directory.
 3. No hudmodloader.ini edit is needed and this ZIP does not include one:
-   HUDModLoader 71 and newer register FCMServerBridge in their own
+   HUDModLoader 72 and newer register FCMServerBridge in their own
    Data/hudmodloader.ini. Only if you edited that file and FCMServerBridge is
    missing, add that one line.
 4. Append FCMServerBridge.ba2 once to [Archive] sResourceArchive2List in the
@@ -40,7 +41,7 @@ ZFE INSTALL
 
 XSCAL INSTALL
 -------------
-1. Install HUDModLoader 71 or newer (required) and the latest xScal.
+1. Install HUDModLoader 72 or newer (required) and the latest xScal.
 2. For blue names, merge Provider-xScal/xscal.ini [Chat] into xscal.ini beside
    Fallout76.exe: enabled=true and the packaged relayEndpoint. Keep all other
    sections. This is a cosmetic receiver; it does not add a chat UI or login.
@@ -48,7 +49,7 @@ XSCAL INSTALL
 3. Back up the files below, then copy Data/FCMServerBridge.ba2 into the game's
    Data directory.
 4. No hudmodloader.ini edit is needed and this ZIP does not include one:
-   HUDModLoader 71 and newer register FCMServerBridge in their own
+   HUDModLoader 72 and newer register FCMServerBridge in their own
    Data/hudmodloader.ini. Only if you edited that file and FCMServerBridge is
    missing, add that one line.
 5. Append FCMServerBridge.ba2 once to [Archive] sResourceArchive2List in the
@@ -115,7 +116,7 @@ it silently remains unavailable on older providers. Do not link a bridge token.
 UPDATE / REMOVE
 With the game closed, replace only the BA2 with the tested same-environment
 candidate. To remove, remove FCMServerBridge.ba2 from the archive list, then
-remove that BA2. The FCMServerBridge loader line can stay; HUDModLoader 71+
+remove that BA2. The FCMServerBridge loader line can stay; HUDModLoader 72+
 lists it by default and it loads nothing without the BA2. Keep backups,
 unrelated mods, shared configs and native HUD credentials.
 
