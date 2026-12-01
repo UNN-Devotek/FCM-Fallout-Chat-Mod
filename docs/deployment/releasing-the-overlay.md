@@ -342,16 +342,16 @@ Produces (in `cross-platform-overlay/dist-electron/`):
   `game-mods/FCMBridge/hudmodloader-chat/package.py` from the current `FCMChatWidget.hx`
   version. Its `ZFE (Install for ZFE only)/` and `xScal (Install for xScal only)/` folders each contain the BA2,
   editable UI INI, provider configuration, a labeled `Data (drag the contents into data folder)/`
-  folder with `hudmodloader.ini` (upstream defaults plus FCM),
-  root `Fallout76Custom.ini` merge template, and provider `INSTALL.txt`.
+  folder (no `hudmodloader.ini`: HUDModLoader 72+, a required prerequisite, already registers
+  `FCMChatWidget`), root `Fallout76Custom.ini` merge template, and provider `INSTALL.txt`.
   One root `README.txt` combines the setup, version, release, menu, keybind, and customization notes.
   The [UNN-Devotek Quick Configuration 2 fork](qc2-package-contract.md) imports the complete
   production ZIP, selects the provider, and merges the applicable INIs. Upstream Quick
   Configuration 2 and NukaMods users extract the ZIP, import only the chosen provider's
   `Data (drag the contents into data folder)/FCMChatWidget.ba2`, and manually merge the
-  provider's INIs and HUDModLoader entry. Verify a single deployed BA2 and archive-list entry;
+  provider's INIs. Verify a single deployed BA2 and archive-list entry;
   keep edited INIs on updates.
-  It never replaces the user's `Data/hudmodloader.ini`.
+  It never ships or replaces the user's `Data/hudmodloader.ini`.
 
 The overlay ZIPs go to the website and Nexus Mods. The HUD ZIP goes to the website, the
 environment's Discord Updates announcement, and its separate Nexus Main file group. It is

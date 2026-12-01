@@ -62,17 +62,17 @@ The Windows release installer is digitally signed. Release builds must pass laun
 [/list]To update, download the latest package and run the installer or install the newer Linux package. Your existing user settings are stored separately from the application files. 
 
 [b][size=4]Optional In-Game HUD Mod[/size][/b]
-The separate HUD ZIP needs HUDModLoader and either ZFE or xScal. It does not need the desktop overlay. The ZIP root [code]README.txt[/code] explains the two folders; choose only the extender you installed.
+[b]Required:[/b] the separate HUD ZIP needs [url=https://www.nexusmods.com/fallout76/mods/3144]HUDModLoader 72 or newer[/url] (FCM chat does not load without it; older versions crash on world load with the current game) and either ZFE or xScal. It does not need the desktop overlay. The ZIP root [code]README.txt[/code] explains the two folders; choose only the extender you installed.
 [list]
-[*][code]ZFE (Install for ZFE only)/[/code]: [code]Data (drag the contents into data folder)/[/code] holds the BA2, FCM INI, loader INI, and ZFE fragment.[/*]
+[*][code]ZFE (Install for ZFE only)/[/code]: [code]Data (drag the contents into data folder)/[/code] holds the BA2, FCM INI, and ZFE fragment.[/*]
 [*][code]xScal (Install for xScal only)/[/code]: the same labeled Data folder, plus [code]xscal.ini[/code] beside it.[/*]
-[/list]Each folder also has [code]INSTALL.txt[/code] and a root [code]Fallout76Custom.ini[/code] merge template. The loader file includes HUDModLoader's default entries plus FCMChatWidget. [b]Merge shared INIs; never overwrite an existing one.[/b] No separate [code]zfe.ini[/code] is required.
+[/list]Each folder also has [code]INSTALL.txt[/code] and a root [code]Fallout76Custom.ini[/code] merge template. There is no loader INI: HUDModLoader 72+ already registers FCMChatWidget in its own [code]hudmodloader.ini[/code]. [b]Merge shared INIs; never overwrite an existing one.[/b] No separate [code]zfe.ini[/code] is required.
 
 [b]Install[/b]
 [list=1]
-[*]Close Fallout 76. Install HUDModLoader and one extender. Extract the HUD ZIP outside the game and open the matching provider folder.[/*]
+[*]Close Fallout 76. Install HUDModLoader 72 or newer (required) and one extender. Extract the HUD ZIP outside the game and open the matching provider folder.[/*]
 [*]Open the selected [code]Data (drag the contents into data folder)/[/code] folder and drag its contents into the game's [code]Data/[/code] folder, not the labeled folder itself. Skip existing INIs; keep edits.[/*]
-[*]If the game's [code]Data/hudmodloader.ini[/code] is missing, copy the packaged file (HUDModLoader defaults plus FCMChatWidget). Otherwise add [code]FCMChatWidget[/code] once and preserve existing entries. For a manual BA2 install, append [code]FCMChatWidget.ba2[/code] once to [code]sResourceArchive2List[/code] in your Documents [code]Fallout76Custom.ini[/code].[/*]
+[*]Leave [code]Data/hudmodloader.ini[/code] as it is: HUDModLoader 72 and newer already register [code]FCMChatWidget[/code]. Only if you edited that file and the line is missing, add [code]FCMChatWidget[/code]. For a manual BA2 install, append [code]FCMChatWidget.ba2[/code] once to [code]sResourceArchive2List[/code] in your Documents [code]Fallout76Custom.ini[/code].[/*]
 [*]For xScal, merge the packaged [code]xscal.ini[/code] [code][Chat][/code] keys into [code]xscal.ini[/code] beside [code]Fallout76.exe[/code]: [code]enabled=true[/code] and [code]relayEndpoint=wss://falloutchatmod.com/relay[/code]. ZFE uses the packaged fragment in its Data path.[/*]
 [*]Restart the game, open the F11 FCM menu, and enter the displayed link code at [url=https://falloutchatmod.com/link]falloutchatmod.com/link[/url].[/*]
 [/list]

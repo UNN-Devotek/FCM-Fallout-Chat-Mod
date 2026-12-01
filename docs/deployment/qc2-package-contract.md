@@ -17,8 +17,8 @@ repository. Update both sides and their tests before intentionally changing this
 
 | Package | Required paths and metadata |
 | --- | --- |
-| HUD ZIP | Root `README.txt`; `ZFE (Install for ZFE only)/` and `xScal (Install for xScal only)/`. Each has `INSTALL.txt` with `PRODUCTION` and the semantic version on its first line, `Fallout76Custom.ini`, and `Data (drag the contents into data folder)/` with `FCMChatWidget.ba2`, `FCMChat.ini`, and `hudmodloader.ini`. Each `FCMChat.ini` must contain exactly one `xscalInputMode=native`. The ZFE Data folder has `ZFE/TextChat/fragments/FCMChatWidget.ini`; the xScal folder has `xscal.ini` at its provider root. Both BA2s must be identical, begin with `BTDX`, and contain the stated version. |
-| Standalone bridge ZIP | `BUILD.json` with semantic `version`, `target: "prod"`, and `ba2Sha256`; `Data/FCMServerBridge.ba2` must begin with `BTDX` and match that SHA-256. The manual guide and loader fragment remain part of the human package. |
+| HUD ZIP | Root `README.txt`; `ZFE (Install for ZFE only)/` and `xScal (Install for xScal only)/`. Each has `INSTALL.txt` with `PRODUCTION` and the semantic version on its first line, `Fallout76Custom.ini`, and `Data (drag the contents into data folder)/` with `FCMChatWidget.ba2` and `FCMChat.ini`. No provider folder may contain `hudmodloader.ini`: HUDModLoader 72+ is a required prerequisite and already registers `FCMChatWidget`. Each `FCMChat.ini` must contain exactly one `xscalInputMode=native`. The ZFE Data folder has `ZFE/TextChat/fragments/FCMChatWidget.ini`; the xScal folder has `xscal.ini` at its provider root. Both BA2s must be identical, begin with `BTDX`, and contain the stated version. |
+| Standalone bridge ZIP | `BUILD.json` with semantic `version`, `target: "prod"`, and `ba2Sha256`; `Data/FCMServerBridge.ba2` must begin with `BTDX` and match that SHA-256. The manual guide remains part of the human package; it ships no loader fragment. |
 | Desktop overlay ZIP | Exactly one `Optional FCM Bridge/BUILD.json` and matching `Data/FCMServerBridge.ba2` under that folder, possibly inside one portable wrapper folder. The bridge must satisfy the standalone bridge metadata checks. The overlay never installs it by default. |
 
 The finished HUD ZIP must contain only its two provider BA2 paths, and a bridge or overlay ZIP
@@ -42,7 +42,7 @@ if a legitimate future package needs a higher limit.
 ## INI and ownership rules
 
 - The package INIs are merge inputs, not replacements for existing user files. Preserve custom
-  `FCMChat.ini` values, unrelated `hudmodloader.ini` lines, archive entries, and provider settings.
+  `FCMChat.ini` values, the player's `hudmodloader.ini` (never shipped or written), archive entries, and provider settings.
   Existing `FCMChat.ini` and ZFE fragments receive newly packaged keys without changing their
   existing values or comments. If a release needs to change the meaning or required value of an existing key,
   define and test an explicit migration in the fork before publishing it; adding a new version

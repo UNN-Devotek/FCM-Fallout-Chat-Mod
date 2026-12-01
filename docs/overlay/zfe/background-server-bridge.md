@@ -78,7 +78,10 @@ See the [overlay channel customization and bridge safety review](../subtab-custo
 for the current local review, residual roster trust limitation, and pending native
 performance acceptance. Channel visibility/default controls affect only the overlay.
 
-Install the bridge BA2 through normal HUDModLoader archive/registry configuration,
+Install the bridge BA2 through normal HUDModLoader archive/registry configuration
+(HUDModLoader 72 or newer is required and already lists `FCMServerBridge` in its default
+registry, so the package ships no loader file; the archive list alone decides whether the
+bridge or the visible widget loads),
 then sign into the matching desktop overlay only. No bridge login, linking code,
 pairing operation, helper process or extra service. Follow the package
 [INSTALL template](../../../game-mods/FCMBridge/hudmodloader-bridge/INSTALL.template.txt).

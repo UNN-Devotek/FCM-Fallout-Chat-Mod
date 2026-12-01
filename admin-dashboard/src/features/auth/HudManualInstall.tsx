@@ -19,7 +19,10 @@ export default function HudManualInstall({ linkUrl, bodyStyle, stepStyle, noteSt
 
       <div style={stepStyle}>STEP 1 — PREPARE</div>
       <div style={bodyStyle}>
-        Close Fallout 76. Install HUDModLoader and exactly one extender: the latest ZFE or the latest xScal.
+        Close Fallout 76. <strong>Required:</strong> install <a href="https://www.nexusmods.com/fallout76/mods/3144" target="_blank" rel="noopener noreferrer" style={{ color: '#C8A840' }}>HUDModLoader 72 or newer</a>.
+        {' '}FCM chat is a HUDModLoader child and does not load without it, and older versions crash
+        {' '}on world load with the current game. Then install exactly one
+        {' '}extender: the latest ZFE or the latest xScal.
         Do not install <code>FCMServerBridge.ba2</code> with the visible HUD.
       </div>
 
@@ -42,9 +45,11 @@ export default function HudManualInstall({ linkUrl, bodyStyle, stepStyle, noteSt
       </div>
       <div style={stepStyle}>STEP 3 — REGISTER WITH HUDMODLOADER</div>
       <div style={bodyStyle}>
-        If the game&apos;s <code>Data/hudmodloader.ini</code> is missing, copy the chosen folder&apos;s
-        {' '}file there; it includes HUDModLoader&apos;s defaults and FCMChatWidget. Otherwise add
-        {' '}<code>FCMChatWidget</code> once and preserve all existing entries.
+        Nothing to do. HUDModLoader 72 and newer already register <code>FCMChatWidget</code> in
+        {' '}their own <code>Data/hudmodloader.ini</code>, so the ZIP does not include one. Leave that
+        {' '}file as it is. Only if you edited it and <code>FCMChatWidget</code> is missing, add that one
+        {' '}line. An <code>FCMServerBridge</code> line is harmless: it loads nothing unless its BA2 is
+        {' '}in the archive list.
       </div>
 
       <div style={stepStyle}>STEP 4 — REGISTER THE BA2</div>

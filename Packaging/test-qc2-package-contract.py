@@ -34,8 +34,7 @@ def hud_entries():
         entries.update({root + "INSTALL.txt": b"Fallout Chat Mod HUD 2.10.134 (PRODUCTION)",
                         root + "Fallout76Custom.ini": b"[Archive]\n",
                         data + "FCMChatWidget.ba2": b"BTDX 2.10.134",
-                        data + "FCMChat.ini": b"[FCMChat]\nxscalInputMode=native\n",
-                        data + "hudmodloader.ini": b"FCMChatWidget\n"})
+                        data + "FCMChat.ini": b"[FCMChat]\nxscalInputMode=native\n"})
         if provider.startswith("ZFE"):
             entries[data + "ZFE/TextChat/fragments/FCMChatWidget.ini"] = b"[TextChat]\n"
         else:
@@ -68,18 +67,12 @@ class ContractTests(unittest.TestCase):
         entries["ZFE (Install for ZFE only)/" + contract.DATA + "/FCMChatWidget.ba2"] = b"BTDX old"
         with self.assertRaisesRegex(ValueError, "stale version"):
             self.check(entries, "hud")
-        entries = hud_entries()
-        entries["ZFE (Install for ZFE only)/" + contract.DATA + "/hudmodloader.ini"] = b"FCMChatWidget\nFCMChatWidget\n"
-        with self.assertRaisesRegex(ValueError, "exactly once"):
-            self.check(entries, "hud")
-        entries = hud_entries()
-        entries["ZFE (Install for ZFE only)/" + contract.DATA + "/hudmodloader.ini"] = b"FCMChatWidget.swf\nFCMChatWidget\n"
-        with self.assertRaisesRegex(ValueError, "exactly once"):
-            self.check(entries, "hud")
-        entries = hud_entries()
-        entries["ZFE (Install for ZFE only)/" + contract.DATA + "/hudmodloader.ini"] = b"FCMServerBridge.swf\nFCMChatWidget\n"
-        with self.assertRaisesRegex(ValueError, "exactly once"):
-            self.check(entries, "hud")
+        for loader in ("ZFE (Install for ZFE only)/" + contract.DATA + "/hudmodloader.ini",
+                       "xScal (Install for xScal only)/" + contract.DATA + "/HUDModLoader.ini"):
+            entries = hud_entries()
+            entries[loader] = b"FCMChatWidget\n"
+            with self.assertRaisesRegex(ValueError, "must not ship hudmodloader.ini"):
+                self.check(entries, "hud")
         entries = hud_entries()
         entries["ZFE (Install for ZFE only)/INSTALL.txt"] = b"Fallout Chat Mod HUD 2.10.134.5 (PRODUCTION)"
         with self.assertRaisesRegex(ValueError, "no valid version"):
