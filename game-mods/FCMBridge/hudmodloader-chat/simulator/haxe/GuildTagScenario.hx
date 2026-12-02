@@ -23,10 +23,14 @@ class GuildTagScenario {
         throw "missing record " + messageId;
     }
 
+    /** Build the row through the production renderer; the live feed stages rows in slices. */
     static function rowText(widget:FCMChatWidget, body:String):flash.text.TextField {
-        for (row in widget._feedRows)
-            if (row.textField != null && row.textField.text.indexOf(body) >= 0) return row.textField;
-        throw "missing rendered row " + body;
+        for (rec in widget._records) if (rec.body == body) {
+            var row = widget.buildFeedMessageRow(rec, 900);
+            if (row == null || row.textField == null) throw "row build failed " + body;
+            return row.textField;
+        }
+        throw "missing record " + body;
     }
 
     static function colorAt(tf:flash.text.TextField, index:Int):Int {
@@ -62,7 +66,6 @@ class GuildTagScenario {
                 var invalid = record(widget, "guild-invalid");
                 check("invalid guild rejected", invalid.guildTag == null || invalid.guildTag == "");
 
-                widget.renderRecords();
                 var onTf = rowText(widget, "guild row");
                 var guildAt = onTf.text.indexOf("[ABC] ");
                 var tagAt = onTf.text.indexOf("[VIP] ");
@@ -102,7 +105,6 @@ class GuildTagScenario {
                     widget._outboxIdentity, "", flash.Lib.getTimer()));
                 widget.addOptimisticEcho("global", "own second", "", own.tag, own.supporterStar, own.starColor,
                     "sim-linked-user", secondLocal, own.guildTag, own.guildColor);
-                widget.renderRecords();
                 var echoTf = rowText(widget, "own second");
                 var echoAt = echoTf.text.indexOf("[XYZ9] ");
                 check("optimistic echo shows own guild", echoAt >= 0 && colorAt(echoTf, echoAt) == 0xFF8800);
