@@ -3,11 +3,10 @@
  * signed-in website Discord session linked to a game user (same mapping as
  * /auth/ws-ticket). The user id must always come from the server, never the request.
  */
-const express = require('express');
-const request = require('supertest');
-
+// Calls the middleware directly with a minimal req/res (no HTTP route, so the
+// test adds no unthrottled handler for static analysis to flag).
 describe('requireClientOrWebUser', () => {
-  let app;
+  let requireClientOrWebUser;
   let findUnique;
   let findFirst;
   let redisGet;
@@ -32,17 +31,32 @@ describe('requireClientOrWebUser', () => {
       getRedisClient: async () => ({ get: redisGet }),
     }));
 
-    const { requireClientOrWebUser } = require('../src/middleware/requireClientAuth');
-    app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { req.session = session; next(); });
-    app.get('/probe', requireClientOrWebUser, (req, res) => res.json({ userId: req.user.id, token: req.sessionToken ?? null }));
+    ({ requireClientOrWebUser } = require('../src/middleware/requireClientAuth'));
   });
+
+  // Runs the middleware once; returns { status, body } like the old probe route did.
+  async function probe(headers = {}) {
+    const req = { headers, body: {}, session, originalUrl: '/probe', path: '/probe', ip: '127.0.0.1' };
+    let status = 200;
+    let body;
+    const res = {
+      status(code) { status = code; return res; },
+      json(payload) { body = payload; return res; },
+    };
+    let nextErr;
+    await requireClientOrWebUser(req, res, (err) => {
+      nextErr = err;
+      if (!err) body = { userId: req.user.id, token: req.sessionToken ?? null };
+    });
+    if (nextErr) throw nextErr;
+    return { status, body };
+  }
 
   test('overlay token path is unchanged', async () => {
     redisGet.mockResolvedValue('user-overlay');
     findUnique.mockResolvedValue({ id: 'user-overlay', username: 'O', installToken: 'it', isBanned: false });
-    const res = await request(app).get('/probe').set('x-auth-token', 'tok-1').expect(200);
+    const res = await probe({ 'x-auth-token': 'tok-1' });
+    expect(res.status).toBe(200);
     expect(res.body).toEqual({ userId: 'user-overlay', token: 'tok-1' });
     expect(redisGet).toHaveBeenCalledWith('session:tok-1');
     expect(findFirst).not.toHaveBeenCalled();
@@ -51,14 +65,15 @@ describe('requireClientOrWebUser', () => {
   test('an invalid token is not rescued by a website session', async () => {
     session = { discordUser: { id: 'discord-1' } };
     redisGet.mockResolvedValue(null);
-    await request(app).get('/probe').set('x-auth-token', 'bad').expect(401);
+    expect((await probe({ 'x-auth-token': 'bad' })).status).toBe(401);
     expect(findFirst).not.toHaveBeenCalled();
   });
 
   test('website session resolves the linked game user server-side', async () => {
     session = { discordUser: { id: 'discord-1', username: 'Web' } };
     findFirst.mockResolvedValue({ id: 'user-web', username: 'Web', installToken: 'it2', isBanned: false });
-    const res = await request(app).get('/probe').expect(200);
+    const res = await probe();
+    expect(res.status).toBe(200);
     expect(res.body).toEqual({ userId: 'user-web', token: null });
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { discordId: 'discord-1' } }));
   });
@@ -66,19 +81,20 @@ describe('requireClientOrWebUser', () => {
   test('website session without a linked game user is refused', async () => {
     session = { discordUser: { id: 'discord-2' } };
     findFirst.mockResolvedValue(null);
-    const res = await request(app).get('/probe').expect(403);
+    const res = await probe();
+    expect(res.status).toBe(403);
     expect(res.body.error).toMatch(/Link your Discord account/);
   });
 
   test('banned linked user is refused', async () => {
     session = { discordUser: { id: 'discord-3' } };
     findFirst.mockResolvedValue({ id: 'user-b', username: 'B', installToken: 'it3', isBanned: true });
-    await request(app).get('/probe').expect(403);
+    expect((await probe()).status).toBe(403);
   });
 
   test('no token and no Discord session is 401', async () => {
     session = { publicUser: { discordId: 'discord-4' } };
-    await request(app).get('/probe').expect(401);
+    expect((await probe()).status).toBe(401);
     expect(findFirst).not.toHaveBeenCalled();
   });
 });
