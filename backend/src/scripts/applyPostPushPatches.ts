@@ -189,6 +189,18 @@ VALUES ('/sts', 'Announce Surface to Air', 'Surface to Air event on this server.
   '00000000-0000-0000-0000-000000000001', 30, true, false, true, NOW(), NOW())
 ON CONFLICT (trigger) DO NOTHING;`,
   },
+  {
+    // Guilds replaced parties and nothing is migrated. Party tables stay until a
+    // later release drops them, but every row is removed. No party writer exists
+    // any more, so after the first run this is a no-op on empty tables.
+    name: 'retire-parties-wipe',
+    sql: `DO $$ BEGIN
+  IF to_regclass('party_messages') IS NOT NULL THEN DELETE FROM "party_messages"; END IF;
+  IF to_regclass('party_invites') IS NOT NULL THEN DELETE FROM "party_invites"; END IF;
+  IF to_regclass('party_members') IS NOT NULL THEN DELETE FROM "party_members"; END IF;
+  IF to_regclass('parties') IS NOT NULL THEN DELETE FROM "parties"; END IF;
+END $$;`,
+  },
 ] as const;
 
 export async function applyPostPushPatches(client: PostPushPatchClient): Promise<void> {

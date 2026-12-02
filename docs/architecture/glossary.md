@@ -43,9 +43,18 @@ When a user selects a **main** channel tab (e.g. General), the overlay displays 
 
 ---
 
-## party
+## guild
 
-A small private chat room created in-game by a user. Parties are stored in the `parties` table and their messages in `party_messages`. They are **not** Discord-bridged. Parties can be public (`isPrivate=false`) or private. The public website's overlay shows only public parties in read-only mode.
+A persistent player group with a Guild Master, Officers and Members, its own private chat and an
+optional 2-5 character tag shown next to members' names in chat. A user belongs to at most one
+guild. Stored in `guilds`, `guild_members`, `guild_invites`, `guild_applications` and
+`guild_messages`; guild chat is **not** Discord-bridged. The public website shows only the guild
+directory, never rosters or chat. See [docs/product/guilds.md](../product/guilds.md).
+
+## party (retired)
+
+The ephemeral chat rooms that guilds replaced. The `party*` tables remain empty until a later
+release drops them; `party:*` socket frames get a "Parties have been replaced by guilds." error.
 
 ---
 

@@ -38,6 +38,9 @@ or hide the overlay. See `docs/TERMS.md` §1.1.
 
 - **Messages you send through the Service**, including the channel, timestamp, and
   author.
+- **Guild membership** if you join or create a guild: the guild, your rank, when you joined,
+  invites and applications you send or receive, and guild chat messages (members-only, never
+  posted to Discord). Staff can read guild chat for moderation.
 - **Moderation records** where applicable: reports you file or receive, and any mute,
   kick, or ban applied to your account, with the reason and issuing moderator.
 
@@ -95,7 +98,9 @@ Data may also be disclosed where required by law.
 
 ## 4. Retention
 
-- **Chat messages: up to 90 days**, then automatically purged.
+- **Chat messages, including guild chat: up to 90 days**, then automatically purged.
+- **Guild membership, invites and applications:** while the membership exists; invites and
+  applications expire after 7 days.
 - **Audit and moderation records:** retained while needed for community safety.
 - **Account, cosmetic, and subscription records:** retained while your account exists.
 - **Server logs:** short-lived, retained for operational and security purposes.

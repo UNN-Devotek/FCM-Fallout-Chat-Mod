@@ -7,6 +7,7 @@ import { createError } from '../middleware/errorHandler';
 import { ingestMessage } from '../services/ingestMessage';
 import prisma from '../config/prisma';
 import logger from '../config/logger';
+import { summarizeGuilds } from '../services/guilds/guildService';
 
 const router = express.Router();
 
@@ -107,16 +108,10 @@ router.get('/messages', async (req, res, next) => {
   }
 });
 
-// GET /api/mcp/parties
-router.get('/parties', async (_req, res, next) => {
+// GET /api/mcp/guilds (replaced /parties when guilds replaced parties)
+router.get('/guilds', async (_req, res, next) => {
   try {
-    const parties = await prisma.party.findMany({
-      where: { isDeleted: false },
-      select: { id: true, name: true, color: true, isPrivate: true, category: true, description: true, maxMembers: true, lastMessageAt: true, createdAt: true },
-      orderBy: { lastMessageAt: 'desc' },
-      take: 100,
-    });
-    res.json({ data: parties });
+    res.json({ data: await summarizeGuilds(100) });
   } catch (err) {
     next(err);
   }

@@ -65,7 +65,7 @@ export const LEGACY_ACTIONS: readonly LegacyAction[] = [
   read('users.search', 'Search users.', z.object({ q: z.string().trim().min(1).max(64) }).strict()),
   read('messages.list', 'List recent channel messages.', z.object({ channelId: uuid, limit: limit100 }).strict()),
   read('messages.search', 'Search message content.', z.object({ q: z.string().trim().min(1).max(200), channelId: uuid.optional(), limit: limit100 }).strict()),
-  read('parties.list', 'List active parties.'),
+  read('guilds.list', 'List live guilds in directory order.'),
   read('releases.list', 'List recent overlay releases.'),
   read('audit.list', 'List audit records.', z.object({ actor: uuid.optional(), action: z.string().max(100).optional(), from: z.iso.datetime().optional(), to: z.iso.datetime().optional(), limit: z.number().int().min(1).max(200).optional() }).strict()),
   read('reports.list', 'List player reports.', z.object({ status: z.enum(['open', 'resolved', 'dismissed']).optional(), limit: limit100 }).strict()),

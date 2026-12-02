@@ -12,10 +12,10 @@ const {
   pick,
   generateFakeUsers,
   generateFakeMessage,
-  generateFakeParty,
+  generateFakeGuild,
   roleNameToEnvKey,
   formatRoleEnvLines,
-  PARTY_CATEGORIES,
+  FAKE_GUILD_RECRUITMENT,
 } = require('../src/utils/devSeedHelpers');
 
 describe('SIM_NAMES', () => {
@@ -103,15 +103,22 @@ describe('generateFakeMessage', () => {
   });
 });
 
-describe('generateFakeParty', () => {
-  test('returns a valid category and a two-word name', () => {
+describe('generateFakeGuild', () => {
+  test('returns a unique name, a valid tag and a recruitment mode', () => {
     const rng = makeRng(3);
+    const names = new Set();
+    const tags = new Set();
     for (let i = 0; i < 20; i++) {
-      const p = generateFakeParty(rng);
-      expect(PARTY_CATEGORIES).toContain(p.category);
-      expect(p.name.split(' ')).toHaveLength(2);
-      expect(typeof p.isPrivate).toBe('boolean');
+      const g = generateFakeGuild(rng, i);
+      expect(FAKE_GUILD_RECRUITMENT).toContain(g.recruitment);
+      expect(g.tag).toMatch(/^[A-Z0-9]{2,5}$/);
+      expect(g.name.length).toBeGreaterThanOrEqual(3);
+      expect(g.name.length).toBeLessThanOrEqual(24);
+      names.add(g.name.toLowerCase());
+      tags.add(g.tag);
     }
+    expect(names.size).toBe(20);
+    expect(tags.size).toBe(20);
   });
 });
 

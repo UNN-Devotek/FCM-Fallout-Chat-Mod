@@ -63,8 +63,9 @@ text-only, so it cannot render images or an overlay inside the picker itself.
 searches linked FCM, Discord, and Steam identities before filing a player report.
 
 `/help` is an ephemeral copy of the complete overlay command reference, including
-all built-in and enabled dynamic commands that apply in Discord. Party-only shortcuts
-are omitted because they are overlay-local. The response is one Discord embed when it
+all built-in and enabled dynamic commands that apply in Discord. The guild `/c` shortcut is
+listed only while guilds are enabled; from Discord it posts to the caller's guild chat and
+confirms privately (guild chat is never bridged). The response is one Discord embed when it
 fits (with private continuation embeds only if future command growth requires them).
 `/appearance` explains
 the private `/name` and `/cosmetics` controls. `/events` without an option lists

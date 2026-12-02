@@ -6,7 +6,7 @@ import { SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js"
 import * as devChannels from "../dev/tools/channels.js";
 import * as devHealth from "../dev/tools/health.js";
 import * as devMessages from "../dev/tools/messages.js";
-import * as devParties from "../dev/tools/parties.js";
+import * as devGuilds from "../dev/tools/guilds.js";
 import * as devReleases from "../dev/tools/releases.js";
 import * as devSim from "../dev/tools/sim.js";
 import * as devWiki from "../dev/tools/wiki.js";
@@ -49,7 +49,7 @@ const devDefinitions = definitions({
   ...devChannels,
   ...devHealth,
   ...devMessages,
-  ...devParties,
+  ...devGuilds,
   ...devReleases,
   ...devSim,
   ...devWiki,
@@ -61,10 +61,10 @@ test("legacy development tool names remain stable", () => {
     "fcm_camp_search",
     "fcm_channels_list",
     "fcm_commands_list",
+    "fcm_guilds_list",
     "fcm_health_get",
     "fcm_messages_list",
     "fcm_messages_send",
-    "fcm_parties_list",
     "fcm_releases_list",
     "fcm_sim_stream_start",
     "fcm_sim_users_create",
@@ -127,7 +127,7 @@ test("legacy production mutation names and confirmation schemas remain stable", 
 
 test("every legacy development input schema remains stable", () => {
   assert.deepEqual(schemaDigests(devDefinitions), [
-    ["fcm_camp_search", "7316a9e2450de63e958144828c903daac08088d1bc74a6a7aa3dda9c434ccc09"], ["fcm_channels_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_commands_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_health_get", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_messages_list", "1fd4e9297c51c31787b9c6a4d771c0f613d0238ce72fc5b859722f95db1c5842"], ["fcm_messages_send", "2fae9a344e174eec3ad149731d76f0ce796d26dc1d7b49e3154b785e29641d7a"], ["fcm_parties_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_releases_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_sim_stream_start", "326736297ff3f9252b0a16ed058fa7555dd76497028211dd3fcc974f464998d8"], ["fcm_sim_users_create", "ceed4af80175c4e6657105d217e2165bed1bb2f64d751dcfe120178cef94ce42"], ["fcm_users_search", "7316a9e2450de63e958144828c903daac08088d1bc74a6a7aa3dda9c434ccc09"], ["fcm_version_get", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_wiki_search", "7316a9e2450de63e958144828c903daac08088d1bc74a6a7aa3dda9c434ccc09"], ["fcm_ws_count", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_ws_snapshot", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"],
+    ["fcm_camp_search", "7316a9e2450de63e958144828c903daac08088d1bc74a6a7aa3dda9c434ccc09"], ["fcm_channels_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_commands_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_guilds_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_health_get", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_messages_list", "1fd4e9297c51c31787b9c6a4d771c0f613d0238ce72fc5b859722f95db1c5842"], ["fcm_messages_send", "2fae9a344e174eec3ad149731d76f0ce796d26dc1d7b49e3154b785e29641d7a"], ["fcm_releases_list", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_sim_stream_start", "326736297ff3f9252b0a16ed058fa7555dd76497028211dd3fcc974f464998d8"], ["fcm_sim_users_create", "ceed4af80175c4e6657105d217e2165bed1bb2f64d751dcfe120178cef94ce42"], ["fcm_users_search", "7316a9e2450de63e958144828c903daac08088d1bc74a6a7aa3dda9c434ccc09"], ["fcm_version_get", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_wiki_search", "7316a9e2450de63e958144828c903daac08088d1bc74a6a7aa3dda9c434ccc09"], ["fcm_ws_count", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"], ["fcm_ws_snapshot", "c8a1ac469a826ea3547ac220c7bbfdcd6b58080d4ec596ff2a0149c5ccb9b699"],
   ]);
 });
 

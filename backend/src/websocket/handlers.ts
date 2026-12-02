@@ -57,6 +57,12 @@ import {
 } from '../services/privateMessagingService';
 import { emojifyShortcodes } from '../utils/emoji';
 import { editOwnedMessage, MessageEditError } from '../services/messageEditService';
+import { guildsEnabled } from '../config/features';
+import { loadGuildHistory, sendGuildMessage } from '../services/guilds/guildChatService';
+import { getMembership, touchGuildActivity } from '../services/guilds/guildService';
+
+/** Reply to retired party frames from old clients. */
+export const PARTIES_REPLACED_MESSAGE = 'Parties have been replaced by guilds.';
 import { evaluateBuildGate } from '../services/buildLock';
 import { getActiveQaVersion } from '../services/activeQaVersion';
 import env from '../config/environment';
@@ -258,12 +264,12 @@ interface ClientEntry {
   blockedIds: Set<string>;
   // True when the client has reported that Fallout 76 is currently running.
   // Defaults false. A user whose overlay is connected but whose game isn't
-  // running is OFFLINE for presence purposes (party online counts, member dots).
+  // running is OFFLINE for presence purposes (guild roster online dots).
   inGame: boolean;
   /** Local bridge authority is per socket, unlike account-wide presence above. */
   bridgeInGame?: boolean;
   // Effective moderation role, resolved at connect-time via getEffectiveRole().
-  // Stored so party:send mod-observer fan-out can walk the clients map without
+  // Stored so guild chat mod-observer fan-out can walk the clients map without
   // an async role lookup per message. Defaults to 'user' — fail-safe.
   role: import('../services/userRoleService').EffectiveRole;
 }
@@ -424,7 +430,8 @@ export function refreshClientIdentity(
  */
 export function refreshClientCosmetics(
   userId: string,
-  cosmetics: { nameColor?: string | null; effectId?: string | null; tag?: string | null; badges?: string[]; starColor?: string | null },
+  cosmetics: { nameColor?: string | null; effectId?: string | null; tag?: string | null; badges?: string[]; starColor?: string | null;
+    guildTag?: string | null; guildColor?: string | null },
 ): void {
   try {
     if (typeof broadcast !== 'function') return;
@@ -437,6 +444,8 @@ export function refreshClientCosmetics(
         tag: cosmetics.tag ?? null,
         badges: cosmetics.badges ?? [],
         starColor: cosmetics.starColor ?? null,
+        guildTag: cosmetics.guildTag ?? null,
+        guildColor: cosmetics.guildColor ?? null,
       },
     });
   } catch (err) {
@@ -765,15 +774,17 @@ async function initPubSub(): Promise<void> {
         const envelope = JSON.parse(message);
         // Skip messages that originated from this instance
         if (envelope.instanceId === INSTANCE_ID) return;
-        // Party-scoped broadcasts: deliver only to the listed member userIds.
-        // Also fan-out to local privileged non-member clients (mod observers).
-        if (envelope.scope === 'party' && Array.isArray(envelope.memberUserIds)) {
+        // Guild-scoped broadcasts: deliver only to the listed member userIds.
+        // Chat frames also fan out to local privileged non-member clients (mod observers).
+        if (envelope.scope === 'guild' && Array.isArray(envelope.memberUserIds)) {
           const memberSet = new Set<string>(envelope.memberUserIds);
           const data = JSON.stringify(envelope.payload);
           let isPrivilegedRoleFn: ((r: string) => boolean) | null = null;
-          try {
-            isPrivilegedRoleFn = (require('../services/userRoleService') as { isPrivilegedRole: (r: string) => boolean }).isPrivilegedRole;
-          } catch { /* non-fatal */ }
+          if (isGuildChatFrame(envelope.payload)) {
+            try {
+              isPrivilegedRoleFn = (require('../services/userRoleService') as { isPrivilegedRole: (r: string) => boolean }).isPrivilegedRole;
+            } catch { /* non-fatal */ }
+          }
           const observerPayload = { ...envelope.payload, payload: { ...envelope.payload?.payload, _modObserver: true } };
           const observerData = JSON.stringify(observerPayload);
           for (const [, client] of clients) {
@@ -781,7 +792,7 @@ async function initPubSub(): Promise<void> {
             if (memberSet.has(client.userId)) {
               // Member path: normal delivery with block check
               if (recipientHasBlockedSender(envelope.payload, client)) continue;
-              try { safeSend(client.ws, data, `pubsub:party:${client.userId}`); } catch { /* non-fatal */ }
+              try { safeSend(client.ws, data, `pubsub:guild:${client.userId}`); } catch { /* non-fatal */ }
             } else if (isPrivilegedRoleFn && isPrivilegedRoleFn(client.role)) {
               // Privileged non-member: observer path (no block suppression)
               try { safeSend(client.ws, observerData, `pubsub:observer:${client.userId}`); } catch { /* non-fatal */ }
@@ -918,9 +929,9 @@ async function handleAdminObserver(ws: WebSocket, identity: AdminIdentity = {}):
               sendWsError(ws, 'Invalid conversationId.');
               break;
             }
-          } else if (source === 'party') {
+          } else if (source === 'guild') {
             if (typeof channelId !== 'string' || !UUID_RE.test(channelId)) {
-              sendWsError(ws, 'Invalid partyId.');
+              sendWsError(ws, 'Invalid guildId.');
               break;
             }
           } else if (typeof channelId !== 'string' || !UUID_RE.test(channelId)) {
@@ -973,12 +984,12 @@ async function handleAdminObserver(ws: WebSocket, identity: AdminIdentity = {}):
             });
             const payload = { ...edited };
 
-            if (edited.source === 'party' && edited.channelId) {
-              const members = await runRequiredLookup('publication', 'admin-party-edit:member-discovery', () => prisma.partyMember.findMany({
-                where: { partyId: edited.channelId },
+            if (edited.source === 'guild' && edited.channelId) {
+              const members = await runRequiredLookup('publication', 'admin-guild-edit:member-discovery', () => prisma.guildMember.findMany({
+                where: { guildId: edited.channelId },
                 select: { userId: true },
               }), 'required');
-              await broadcastToPartyMembers({ type: 'chat:edit', payload }, members.map(m => m.userId));
+              await broadcastToGuildMembers({ type: 'chat:edit', payload }, members.map(m => m.userId));
               ws.send(JSON.stringify({ type: 'chat:edit', payload }));
             } else if (edited.source === 'pm' && edited.recipientId) {
               await broadcastToUsers({ type: 'chat:edit', payload }, [gameUser.id, edited.recipientId]);
@@ -987,7 +998,7 @@ async function handleAdminObserver(ws: WebSocket, identity: AdminIdentity = {}):
               broadcast({ type: 'chat:edit', payload });
             }
 
-            if (edited.source !== 'party' && edited.source !== 'pm') {
+            if (edited.source !== 'guild' && edited.source !== 'pm') {
               editDiscordRelayMessage(edited.messageId, edited.content).catch((err) => {
                 logger.warn({ err, messageId: edited.messageId }, '[chat:edit] admin observer Discord mirror failed (non-fatal)');
               });
@@ -1300,18 +1311,26 @@ export function broadcastCommandsUpdate(commands: any[]): void {
   broadcast({ type: 'commands:updated', payload: { commands } });
 }
 
+/** Guild chat frames (message/edit/delete/typing) are mirrored to privileged
+ * moderator observers; membership/invite events are not. */
+function isGuildChatFrame(payload: any): boolean {
+  return !!payload && typeof payload === 'object' && typeof payload.type === 'string' && payload.type.startsWith('chat:');
+}
+
 /**
- * Broadcast a payload to party members (identified by memberUserIds).
+ * Broadcast a payload to guild members (identified by memberUserIds).
  *
  * Local delivery: walks the `clients` Map and sends to any OPEN socket whose
- * userId is in the memberUserIds set, optionally excluding one socket.
+ * userId is in the memberUserIds set (honouring blocks), optionally excluding
+ * one socket. `chat:*` frames are also mirrored to connected privileged
+ * non-member clients with `_modObserver: true` inside the payload.
  *
- * Cross-instance relay: publishes a `scope:'party'` envelope to Redis pub/sub
- * so other backend instances deliver to their own local members.
+ * Cross-instance relay: publishes a `scope:'guild'` envelope to Redis pub/sub
+ * so other backend instances deliver to their own local members and observers.
  *
- * Returns the count of local sockets that received the message.
+ * Returns the count of local member sockets that received the message.
  */
-export async function broadcastToPartyMembers(
+export async function broadcastToGuildMembers(
   payload: any,
   memberUserIds: string[],
   excludeWs: WebSocket | null = null,
@@ -1325,12 +1344,28 @@ export async function broadcastToPartyMembers(
   for (const [, client] of clients) {
     if (!memberSet.has(client.userId)) continue;
     if (client.ws === excludeWs || client.ws.readyState !== WebSocket.OPEN) continue;
-    // Block enforcement: skip party members who have blocked the sender.
+    // Block enforcement: skip guild members who have blocked the sender.
     if (recipientHasBlockedSender(payload, client)) continue;
     try {
-      if (safeSend(client.ws, data, `broadcastToPartyMembers:${client.userId}`)) delivered++;
+      if (safeSend(client.ws, data, `broadcastToGuildMembers:${client.userId}`)) delivered++;
     } catch (err) {
-      logger.warn({ err, userId: client.userId }, 'broadcastToPartyMembers: send failed (non-fatal)');
+      logger.warn({ err, userId: client.userId }, 'broadcastToGuildMembers: send failed (non-fatal)');
+    }
+  }
+
+  // Privileged mod-observer copies for chat frames. Uses the role stored on
+  // ClientEntry at connect-time, so no DB call per message.
+  if (typeof payload === 'object' && isGuildChatFrame(payload)) {
+    try {
+      const { isPrivilegedRole } = require('../services/userRoleService') as { isPrivilegedRole: (r: string) => boolean };
+      const observerData = JSON.stringify({ ...payload, payload: { ...payload.payload, _modObserver: true } });
+      for (const [, client] of clients) {
+        if (memberSet.has(client.userId) || !isPrivilegedRole(client.role)) continue;
+        if (client.ws === excludeWs || client.ws.readyState !== WebSocket.OPEN) continue;
+        safeSend(client.ws, observerData, `guild:observer:${client.userId}`);
+      }
+    } catch (err) {
+      logger.warn({ err }, 'broadcastToGuildMembers: observer fan-out failed (non-fatal)');
     }
   }
 
@@ -1339,12 +1374,12 @@ export async function broadcastToPartyMembers(
     const envelope = JSON.stringify({
       instanceId: INSTANCE_ID,
       payload,
-      scope: 'party',
+      scope: 'guild',
       memberUserIds,
     });
-    runRequiredLookup('publication', 'party-broadcast:publication-client', () => getRedisClient(), 'required')
+    runRequiredLookup('publication', 'guild-broadcast:publication-client', () => getRedisClient(), 'required')
       .then((redis) => runRequiredMutation('publication', 'cc8a9b8f79816d301eb02be1', { stage: 'primary-write-unconfirmed' }, () => redis.publish(PUBSUB_CHANNEL, envelope), undefined, undefined, undefined))
-      .catch((err) => logger.warn({ err }, 'broadcastToPartyMembers: Redis publish failed (non-fatal)'));
+      .catch((err) => logger.warn({ err }, 'broadcastToGuildMembers: Redis publish failed (non-fatal)'));
   }
 
   return delivered;
@@ -1354,7 +1389,7 @@ export async function broadcastToPartyMembers(
 
 /**
  * Returns true if the given user has at least one OPEN WebSocket connection.
- * Used to determine party-member "online" status — connected to chat = online.
+ * Used to determine guild-member "online" status — connected to chat = online.
  */
 export function isUserConnected(userId: string): boolean {
   for (const c of clients.values()) {
@@ -1377,25 +1412,6 @@ export function isUserInGame(userId: string): boolean {
     }
   }
   return false;
-}
-
-/**
- * Count how many members of each party are currently online (OPEN WS + in-game).
- * A user is "online" only when Fallout 76 is running — WS-connected alone is not enough.
- * Accepts a Map of partyId → array of member userIds.
- * Returns a Map of partyId → online count.
- */
-export function getOnlinePartyCounts(partyIdToUserIds: Map<string, string[]>): Map<string, number> {
-  // Build the set of all in-game userIds in a single pass
-  const onlineSet = new Set<string>();
-  for (const [, client] of clients) {
-    if (client.ws.readyState === WebSocket.OPEN && client.inGame === true) onlineSet.add(client.userId);
-  }
-  const result = new Map<string, number>();
-  for (const [partyId, memberIds] of partyIdToUserIds) {
-    result.set(partyId, memberIds.filter(id => onlineSet.has(id)).length);
-  }
-  return result;
 }
 
 /** Send an error frame to a single WebSocket connection. */
@@ -1667,7 +1683,7 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
     logger.warn({ err, userId: user.id }, '[ws-connect] getBlockedIds failed (non-fatal) — no block filtering');
   }
 
-  // Resolve effective role at connect-time so party:send mod-observer fan-out
+  // Resolve effective role at connect-time so guild chat mod-observer fan-out
   // can walk the clients map synchronously. Default to 'user' (fail-safe).
   let connectTimeRole: import('../services/userRoleService').EffectiveRole = 'user';
   try {
@@ -1824,6 +1840,10 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
       'user-join':    'room:join',
     };
     if (EVENT_ALIASES[frame.type]) frame.type = EVENT_ALIASES[frame.type];
+
+    // Guild Master inactivity is measured from authenticated socket activity,
+    // written at most hourly per user (throttled in memory).
+    if (guildsEnabled()) touchGuildActivity(user.id);
 
     try {
     switch (frame.type) {
@@ -2115,9 +2135,9 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
             sendWsError(ws, 'Invalid conversationId.');
             break;
           }
-        } else if (source === 'party') {
+        } else if (source === 'guild') {
           if (typeof channelId !== 'string' || !UUID_RE.test(channelId)) {
-            sendWsError(ws, 'Invalid partyId.');
+            sendWsError(ws, 'Invalid guildId.');
             break;
           }
         } else if (typeof channelId !== 'string' || !UUID_RE.test(channelId)) {
@@ -2144,26 +2164,13 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
           });
           const payload = { ...edited };
 
-          if (edited.source === 'party' && edited.channelId) {
-            const members = await runRequiredLookup('publication', 'party-edit:member-discovery', () => prisma.partyMember.findMany({
-              where: { partyId: edited.channelId },
+          if (edited.source === 'guild' && edited.channelId) {
+            // broadcastToGuildMembers also keeps privileged non-member observers in sync.
+            const members = await runRequiredLookup('publication', 'guild-edit:member-discovery', () => prisma.guildMember.findMany({
+              where: { guildId: edited.channelId },
               select: { userId: true },
             }), 'required');
-            broadcastToPartyMembers({ type: 'chat:edit', payload }, members.map(m => m.userId));
-
-            // Keep privileged observers in sync even when they are not members
-            // of the party, matching the party:send observer fan-out.
-            try {
-              const { isPrivilegedRole } = require('../services/userRoleService') as { isPrivilegedRole: (r: string) => boolean };
-              const memberIds = new Set(members.map(m => m.userId));
-              const observerPayload = JSON.stringify({ type: 'chat:edit', payload: { ...payload, _modObserver: true } });
-              for (const [, observer] of clients) {
-                if (!isPrivilegedRole(observer.role) || memberIds.has(observer.userId)) continue;
-                safeSend(observer.ws, observerPayload, `chat:edit:party-observer:${observer.userId}`);
-              }
-            } catch (err) {
-              logger.warn({ err, partyId: edited.channelId }, '[chat:edit] party observer fan-out failed (non-fatal)');
-            }
+            broadcastToGuildMembers({ type: 'chat:edit', payload }, members.map(m => m.userId));
           } else if (edited.source === 'pm' && edited.recipientId) {
             await broadcastToUsers({ type: 'chat:edit', payload }, [user.id, edited.recipientId]);
           } else {
@@ -2173,7 +2180,7 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
           // The local edit is authoritative for the overlay. If this channel
           // message has a bot-authored Discord counterpart, mirror the edit
           // asynchronously; a Discord outage must not reject the user's edit.
-          if (edited.source !== 'party' && edited.source !== 'pm') {
+          if (edited.source !== 'guild' && edited.source !== 'pm') {
             editDiscordRelayMessage(edited.messageId, edited.content).catch((err) => {
               logger.warn({ err, messageId: edited.messageId }, '[chat:edit] Discord mirror failed (non-fatal)');
             });
@@ -2559,7 +2566,7 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
         // per-user server-side cooldown so a spammy client can't flood peers.
         const typingClient = clients.get(token);
         if (!typingClient) break;
-        const { channelId: typingChannelId, partyId: typingPartyId } = frame.payload || {};
+        const { channelId: typingChannelId, guildId: typingGuildId } = frame.payload || {};
         // Channel typing: validate channelId before broadcast.
         // Accept UUIDs (standard channels) and server:<id> virtual channels.
         if (typingChannelId && typeof typingChannelId === 'string'
@@ -2575,27 +2582,26 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
           // Broadcast to all OTHER clients (not back to the sender).
           localBroadcast(typingPayload, ws);
         }
-        // Party typing: broadcast only to party members.
-        if (typingPartyId && typeof typingPartyId === 'string' && UUID_RE.test(typingPartyId)) {
+        // Guild typing: broadcast only to members of the sender's own guild.
+        if (typingGuildId && typeof typingGuildId === 'string' && UUID_RE.test(typingGuildId) && guildsEnabled()) {
           try {
-            const { PARTIES_ENABLED } = await import('../config/features.js');
-            if (PARTIES_ENABLED) {
-              const ptMembers = await prisma.partyMember.findMany({
-                where: { partyId: typingPartyId, leftAt: null },
+            const typingMembership = await getMembership(typingClient.userId);
+            if (typingMembership && typingMembership.guildId === typingGuildId) {
+              const gtMembers = await prisma.guildMember.findMany({
+                where: { guildId: typingGuildId },
                 select: { userId: true },
               });
-              const ptMemberIds = ptMembers.map(m => m.userId);
-              if (ptMemberIds.includes(typingClient.userId)) {
-                const ptPayload = {
-                  type: 'chat:typing',
-                  payload: {
-                    partyId: typingPartyId,
-                    username: typingClient.displayName || typingClient.username,
-                    userId: typingClient.userId,
-                  },
-                };
-                broadcastToPartyMembers(ptPayload, ptMemberIds, ws).catch(() => { /* non-fatal */ });
-              }
+              const gtPayload = {
+                type: 'chat:typing',
+                payload: {
+                  guildId: typingGuildId,
+                  channelId: typingGuildId,
+                  source: 'guild',
+                  username: typingClient.displayName || typingClient.username,
+                  userId: typingClient.userId,
+                },
+              };
+              broadcastToGuildMembers(gtPayload, gtMembers.map(m => m.userId), ws).catch(() => { /* non-fatal */ });
             }
           } catch { /* non-fatal — typing is ephemeral */ }
         }
@@ -2698,234 +2704,76 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
 
 
 
-      // ── Party chat frames ──────────────────────────────────────────────────
+      // ── Guild chat frames ──────────────────────────────────────────────────
 
-      case 'party:send': {
-        const { PARTIES_ENABLED } = await import('../config/features.js');
-        if (!PARTIES_ENABLED) { sendWsError(ws, 'Party feature is disabled.'); break; }
+      case 'guild:send': {
+        if (!guildsEnabled()) { sendWsError(ws, 'Guilds are not available.'); break; }
+        const { content: gsRawContent, clientCreatedAt: gsClientTs } = frame.payload || {};
 
-        const { partyId: psSendPartyId, content: psRawContent, clientCreatedAt: psClientTs } = frame.payload || {};
-        if (!psSendPartyId || !UUID_RE.test(psSendPartyId)) {
-          sendWsError(ws, 'Invalid partyId.'); break;
-        }
-
-        // Mute check (re-use same pattern as chat:send)
-        const psClient = clients.get(token);
-        let psMuteDetail: { until: string | null; reason: string | null; category: string | null } | null = null;
-        if (psClient?.isMuted) {
-          const psDbUser = await prisma.user.findUnique({
-            where: { id: user.id },
-            select: { isMuted: true, muteExpiresAt: true, muteReason: true, muteCategory: true },
-          });
-          if (psDbUser) {
-            if (psDbUser.isMuted && psDbUser.muteExpiresAt && new Date(psDbUser.muteExpiresAt) < new Date()) {
-              await runRequiredMutation('authority', '059b0e110c511d76bab61f5e', { stage: 'primary-write-unconfirmed', rowId: user.id }, () => prisma.user.update({ where: { id: user.id }, data: { isMuted: false, muteExpiresAt: null, muteReason: null, muteCategory: null, mutedById: null } }), isPrismaAtomicRefusal, undefined, undefined);
-              if (psClient) psClient.isMuted = false;
-            } else if (!psDbUser.isMuted) {
-              if (psClient) psClient.isMuted = false;
-            } else {
-              psMuteDetail = { until: psDbUser.muteExpiresAt ? new Date(psDbUser.muteExpiresAt).toISOString() : null, reason: psDbUser.muteReason ?? null, category: psDbUser.muteCategory ?? null };
-            }
-          }
-        }
-        if (psClient?.isMuted) {
-          ws.send(JSON.stringify({ type: 'user:muted', payload: psMuteDetail ?? { until: null, reason: null, category: null } }));
-          sendWsError(ws, 'You are muted.'); break;
-        }
-
-        // WS rate limit
-        const psRateLimited = await checkWsRateLimit(user.id);
-        if (psRateLimited) {
+        const gsRateLimited = await checkWsRateLimit(user.id);
+        if (gsRateLimited) {
           ws.send(JSON.stringify({ type: 'rate:status', payload: { remaining: 0, retryAfterMs: 1000 } }));
           sendWsError(ws, 'Rate limit exceeded. Slow down.'); break;
         }
-
-        let psContent = psRawContent;
-        if (!psContent || typeof psContent !== 'string' || psContent.trim().length === 0) {
-          sendWsError(ws, 'Invalid message content.'); break;
-        }
-        if (psContent.length > 500) { sendWsError(ws, 'Message too long (max 500 chars).'); break; }
-        psContent = emojifyShortcodes(psContent);
-
-        if (psClientTs) {
-          const psClientTime = new Date(psClientTs).getTime();
-          if (isNaN(psClientTime) || Math.abs(Date.now() - psClientTime) > CLIENT_TIMESTAMP_SKEW_MS) {
+        if (gsClientTs) {
+          const gsClientTime = new Date(gsClientTs).getTime();
+          if (isNaN(gsClientTime) || Math.abs(Date.now() - gsClientTime) > CLIENT_TIMESTAMP_SKEW_MS) {
             sendWsError(ws, 'Message timestamp out of range.'); break;
           }
         }
 
-        // Membership check
-        const psMembership = await prisma.partyMember.findFirst({
-          where: { partyId: psSendPartyId, userId: user.id },
-        });
-        if (!psMembership) { sendWsError(ws, 'You are not a member of this party.'); break; }
-
-        // Automod
-        const psEngineResult = await engineEvaluate(psContent, psSendPartyId, user);
-        if (psEngineResult.block) {
-          sendWsError(ws, psEngineResult.customMessage || 'Message blocked by content filter.'); break;
-        }
-
-        // Slash command check
-        if (psContent.trim().startsWith('/')) {
-          const psCmdResult = await tryHandleCommand(
-            psContent.trim(), user.id, displayName, psSendPartyId, 'Party', null, getClientCount(), null,
+        // Slash commands typed in the guild tab (/c, /help, ...). /c sends
+        // through sendGuildMessage itself and reports actionType 'guild'.
+        if (typeof gsRawContent === 'string' && gsRawContent.trim().startsWith('/')) {
+          const gsMembership = await getMembership(user.id);
+          const gsChannelId = gsMembership?.guildId ?? '';
+          const gsCmdResult = await tryHandleCommand(
+            gsRawContent.trim(), user.id, displayName, gsChannelId, 'Guild', null, getClientCount(), null,
           );
-          if (psCmdResult.handled) {
-            // Only handle private bot responses in party context
-            if (psCmdResult.actionType === 'message' || psCmdResult.actionType === 'private') {
-              sendBotMsg(ws, psCmdResult.botMessage, psSendPartyId, true);
+          if (gsCmdResult.handled) {
+            if (gsCmdResult.actionType === 'message' || gsCmdResult.actionType === 'private') {
+              sendBotMsg(ws, gsCmdResult.botMessage, gsChannelId, true);
             }
-            ws.send(JSON.stringify({ type: 'message:ack', payload: { messageId: uuidv4(), rateRemaining: 0 } }));
+            const gsAckId = gsCmdResult.actionType === 'guild' ? gsCmdResult.messageId : uuidv4();
+            ws.send(JSON.stringify({ type: 'message:ack', payload: { messageId: gsAckId, rateRemaining: 0 } }));
             break;
           }
         }
 
-        const psMessageId = uuidv4();
-        const psCreatedAt = new Date().toISOString();
-
-        // Persist PartyMessage directly (fire-and-forget, like serverMessage in server channel)
-        (<PreparedArgs extends Parameters<typeof prisma.partyMessage.create>[0]>(preparedArgs: PreparedArgs) => runRequiredMutation('publication', 'f3b9dc21a87ae8262b0e1449', { stage: 'primary-write-unconfirmed', rowId: psMessageId, partyId: psSendPartyId, userId: user.id }, () => prisma.partyMessage.create(preparedArgs), undefined, undefined, undefined))({
-          data: {
-            id: psMessageId,
-            partyId: psSendPartyId,
-            userId: user.id,
-            username: displayName,
-            content: psContent.trim(),
-            source: 'party',
-            createdAt: new Date(psCreatedAt),
-          },
-        }).catch((err: unknown) => {
-          logger.warn({ err, messageId: psMessageId }, '[party:send] persist failed (non-fatal)');
-        });
-
-        // Bump Party.lastMessageAt and recentMsgCount (fire-and-forget)
-        runRequiredMutation('publication', '5883e53d72b718121fdd5d19', { stage: 'primary-write-unconfirmed', rowId: psSendPartyId }, () => prisma.party.update({
-          where: { id: psSendPartyId },
-          data: { lastMessageAt: new Date(), recentMsgCount: { increment: 1 } },
-        }), undefined, undefined, undefined).catch((err: unknown) => {
-          logger.warn({ err, partyId: psSendPartyId }, '[party:send] party stats bump failed (non-fatal)');
-        });
-
-        // Get party member IDs for broadcast
-        const psAllMembers = await runRequiredLookup('publication', 'party-send:member-discovery', () => prisma.partyMember.findMany({
-          where: { partyId: psSendPartyId },
-          select: { userId: true },
-        }), 'required');
-        const psMemberIds = psAllMembers.map((m: { userId: string }) => m.userId);
-
-        const psBroadcastPayload = {
-          type: 'chat:message',
-          payload: {
-            id: psMessageId,
-            channelId: psSendPartyId,
-            content: psContent.trim(),
-            username: displayName,
-            userId: user.id,
-            source: 'party',
-            createdAt: psCreatedAt,
-            avatarUrl: buildAvatarUrl(user.discordId),
-          },
-        };
-
-        broadcastToPartyMembers(psBroadcastPayload, psMemberIds).catch(
-          (err: unknown) => logger.warn({ err }, '[party:send] broadcast failed (non-fatal)'),
-        );
-
-        // Privileged mod-observer fan-out: send to connected privileged clients
-        // who are NOT party members. Uses the role stored on ClientEntry at
-        // connect-time — no async DB call here. Never mutates psMemberIds.
-        try {
-          const { isPrivilegedRole } = require('../services/userRoleService') as { isPrivilegedRole: (r: string) => boolean };
-          const psMemberSet = new Set(psMemberIds);
-          // _modObserver lives INSIDE payload for contract consistency.
-          const psObserverPayload = { ...psBroadcastPayload, payload: { ...psBroadcastPayload.payload, _modObserver: true } };
-          const psObserverData = JSON.stringify(psObserverPayload);
-          for (const [, obsClient] of clients) {
-            if (!isPrivilegedRole(obsClient.role)) continue;
-            if (psMemberSet.has(obsClient.userId)) continue; // member path wins
-            // safeSend applies the same readyState + backpressure guard as every
-            // other broadcast path (skips clients whose buffer exceeds the cap).
-            safeSend(obsClient.ws, psObserverData, `party:send:observer:${obsClient.userId}`);
+        const gsResult = await sendGuildMessage({ userId: user.id, content: gsRawContent, displayName });
+        if (!gsResult.ok) {
+          if (gsResult.reason === 'muted') {
+            const gsClient = clients.get(token);
+            if (gsClient) gsClient.isMuted = true;
+            ws.send(JSON.stringify({ type: 'user:muted', payload: gsResult.mute ?? { until: null, reason: null, category: null } }));
           }
-        } catch (err) {
-          logger.warn({ err }, '[party:send] mod-observer fan-out failed (non-fatal)');
+          sendWsError(ws, gsResult.message); break;
         }
 
         incrementMessageCount();
-        ws.send(JSON.stringify({ type: 'message:ack', payload: { messageId: psMessageId, rateRemaining: 0 } }));
+        ws.send(JSON.stringify({ type: 'message:ack', payload: { messageId: gsResult.messageId, rateRemaining: 0 } }));
         break;
       }
 
-      case 'party:history': {
-        const { PARTIES_ENABLED: phEnabled } = await import('../config/features.js');
-        if (!phEnabled) { ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: null, messages: [] } })); break; }
-
-        const { partyId: phPartyId, limit: phLimit = 300, offset: phOffset = 0 } = frame.payload || {};
-        if (!phPartyId || !UUID_RE.test(phPartyId)) {
-          ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: phPartyId ?? null, messages: [] } })); break;
-        }
-
-        // Membership check
-        const phMembership = await prisma.partyMember.findFirst({
-          where: { partyId: phPartyId, userId: user.id },
-        });
-        if (!phMembership) {
-          ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: phPartyId, messages: [] } })); break;
-        }
-
+      case 'guild:history': {
+        if (!guildsEnabled()) { ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: null, source: 'guild', messages: [] } })); break; }
+        const { before: ghBefore, limit: ghLimit } = frame.payload || {};
         try {
-          const phSafeLimit = Math.min(Math.max(parseInt(phLimit, 10) || 300, 1), 300);
-          const phSafeOffset = Math.min(Math.max(parseInt(phOffset, 10) || 0, 0), 10000);
-
-          const phRows = await prisma.partyMessage.findMany({
-            where: { partyId: phPartyId, isDeleted: false },
-            orderBy: { createdAt: 'desc' },
-            take: phSafeLimit,
-            skip: phSafeOffset,
-            select: {
-              id: true, content: true, username: true, userId: true,
-              partyId: true, source: true, createdAt: true,
-              user: { select: { username: true, chatName: true, discordId: true, discordUsername: true, discordDisplayName: true, steamDisplayName: true, installToken: true } },
-            },
-          });
-
-          // Block enforcement: drop party messages authored by anyone the requester blocked.
-          let partyBlocked = new Set<string>();
-          try {
-            const { getBlockedIds } = require('../services/blockService') as typeof import('../services/blockService');
-            partyBlocked = await getBlockedIds(user.id);
-          } catch { /* non-fatal */ }
-          // Per-message fields use snake_case to match the existing channel/server
-          // chat:history shape the frontend normalizes (m.user_id / m.channel_id /
-          // m.created_at — see ChatOverlay.tsx chat:history handler). Emitting
-          // camelCase here would leave channelId undefined client-side and the
-          // party history would never render under its tab.
-          const phMessages = phRows.reverse()
-            .filter((r: any) => !(r.userId && partyBlocked.has(r.userId)))
-            .map((r: any) => ({
-              id: r.id,
-              content: r.content,
-              username: r.user ? resolveDisplayName(r.user) : r.username,
-              user_id: r.userId,
-              channel_id: phPartyId,
-              source: 'party' as const,
-              created_at: r.createdAt.toISOString(),
-              edited_at: r.editedAt?.toISOString() ?? null,
-              avatarUrl: buildAvatarUrl(r.user?.discordId ?? null),
-            }));
-
-          await attachCosmeticsToHistory(phMessages);
-
-          ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: phPartyId, messages: phMessages } }));
+          const history = await loadGuildHistory(user.id, { before: ghBefore, limit: ghLimit });
+          ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: history.guildId, source: 'guild', messages: history.messages } }));
         } catch (err) {
-          logger.error({ err, partyId: phPartyId }, '[party:history] failed to load party history');
-          ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: phPartyId, messages: [] } }));
+          logger.error({ err, userId: user.id }, '[guild:history] failed to load guild history');
+          ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: null, source: 'guild', messages: [] } }));
         }
         break;
       }
 
       default:
+        // Old clients may still send party frames; tell them parties are gone.
+        if (typeof frame.type === 'string' && frame.type.startsWith('party:')) {
+          sendWsError(ws, PARTIES_REPLACED_MESSAGE);
+          break;
+        }
         // Unknown type -- silently ignore per spec
         break;
     }
@@ -3108,7 +2956,6 @@ module.exports = {
   isUserWsConnected,
   isPendingDisconnect,
   isUserAutoAttachBlocked,
-  broadcastToPartyMembers,
-  getOnlinePartyCounts,
+  broadcastToGuildMembers,
   isUserInGame,
 };
