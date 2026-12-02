@@ -2975,6 +2975,7 @@ module.exports = {
   decideFlapHandoff,
   WS_FLAP_GRACE_MS_EXPORT,
   isUserWsConnected,
+  isUserConnected,
   isPendingDisconnect,
   isUserAutoAttachBlocked,
   broadcastToGuildMembers,
