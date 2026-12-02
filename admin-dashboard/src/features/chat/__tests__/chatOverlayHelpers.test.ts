@@ -9,7 +9,6 @@ import {
   hexToRgba,
   hexAlpha,
   menuBgColor,
-  boundedPublicPartyIds,
   loadSettings,
   saveSettings,
   truncateUrl,
@@ -28,7 +27,7 @@ import {
   isAuthTerminal,
   channelTag,
   isPrivilegedRole,
-  isPartyMutedForModerator,
+  isGuildMutedForModerator,
   shouldShowInMainFeed,
   formatMessageTimestamp,
   hiddenChannelIdSet,
@@ -73,9 +72,9 @@ describe('resolveSharedCardChannelId', () => {
 describe('canEditOwnMessage', () => {
   const own = { id: 'message-1', userId: 'user-1', source: 'game' };
 
-  it('allows an authenticated owner to edit ordinary, party, and private messages', () => {
+  it('allows an authenticated owner to edit ordinary, guild-routed, and private messages', () => {
     expect(canEditOwnMessage(own, 'user-1')).toBe(true);
-    expect(canEditOwnMessage({ ...own, source: 'party' }, 'user-1')).toBe(true);
+    expect(canEditOwnMessage({ ...own, source: 'guild' }, 'user-1')).toBe(true);
     expect(canEditOwnMessage({ ...own, source: 'pm' }, 'user-1')).toBe(true);
   });
 
@@ -86,16 +85,6 @@ describe('canEditOwnMessage', () => {
     for (const source of ['bot', 'system', 'server']) {
       expect(canEditOwnMessage({ ...own, source }, 'user-1')).toBe(false);
     }
-  });
-});
-
-describe('boundedPublicPartyIds', () => {
-  it('caps and removes empty party IDs', () => {
-    expect(boundedPublicPartyIds('party-a,,party-b,party-c', 2)).toEqual(['party-a', 'party-b']);
-  });
-
-  it('fails closed for non-positive limits', () => {
-    expect(boundedPublicPartyIds('party-a', 0)).toEqual([]);
   });
 });
 
@@ -227,14 +216,14 @@ describe('resolveMediaUrl', () => {
   });
 
   it('returns relative path as-is without shell', () => {
-    expect(resolveMediaUrl('/party-images/9')).toBe('/party-images/9');
+    expect(resolveMediaUrl('/guild-emblems/9')).toBe('/guild-emblems/9');
   });
 
   it('prefixes relayBase when shell present', () => {
     (window as unknown as { __FCM_OVERLAY_SHELL__?: unknown }).__FCM_OVERLAY_SHELL__ = {
       title: 'x', relayBase: 'https://relay.example.com/',
     };
-    expect(resolveMediaUrl('/party-images/9')).toBe('https://relay.example.com/party-images/9');
+    expect(resolveMediaUrl('/guild-emblems/9')).toBe('https://relay.example.com/guild-emblems/9');
   });
 });
 
@@ -335,7 +324,7 @@ describe('loadSettings / saveSettings', () => {
       disableNameMotion: false,
       timestampFormat: '12h',
       channelFilters: [],
-      mutedPartyIds: [],
+      mutedGuildIds: [],
       notifyKeywords: [],
       showTypingWhenCollapsed: false,
       notifySoundEnabled: false,
@@ -354,7 +343,7 @@ describe('loadSettings / saveSettings', () => {
       disableNameMotion: false,
       timestampFormat: '24h' as const,
       channelFilters: ['Trading'],
-      mutedPartyIds: ['party-1'],
+      mutedGuildIds: ['guild-1'],
       notifyKeywords: ['fixer'],
       showTypingWhenCollapsed: false,
       notifySoundEnabled: true,
@@ -362,6 +351,14 @@ describe('loadSettings / saveSettings', () => {
     };
     saveSettings(custom);
     expect(loadSettings()).toEqual(custom);
+  });
+
+  it('drops the retired mutedPartyIds setting on load (parties -> guilds)', () => {
+    localStorage.setItem('fcm_web_overlay_settings', JSON.stringify({ themeId: 'amber', mutedPartyIds: ['party-1'] }));
+    const s = loadSettings() as unknown as Record<string, unknown>;
+    expect(s).not.toHaveProperty('mutedPartyIds');
+    expect(s.mutedGuildIds).toEqual([]);
+    expect(s.themeId).toBe('amber');
   });
 
   it('merges partial stored settings over defaults', () => {
@@ -577,80 +574,80 @@ describe('channelTag', () => {
     { id: 'c-trade', name: 'Trading', color: '#4A9FE0' },
     { id: 'c-nocolor', name: 'Events', color: '   ' },
   ];
-  const parties = [
-    { id: 'p-1', name: 'Raid Squad', color: '#33CC99' },
-    { id: 'p-2', name: 'No Color', color: '' },
+  const guilds = [
+    { id: 'g-1', name: 'Raid Squad', color: '#33CC99' },
+    { id: 'g-2', name: 'No Color', color: '' },
   ];
   const DEF = '#deadbe';
 
   it('returns no label for system (bot) messages', () => {
-    expect(channelTag({ source: 'bot', channelId: 'c-gen' }, channels, parties, DEF))
+    expect(channelTag({ source: 'bot', channelId: 'c-gen' }, channels, guilds, DEF))
       .toEqual({ label: null, color: DEF });
   });
 
   it('renames Trading to Trade and uses the channel color', () => {
-    expect(channelTag({ source: 'game', channelId: 'c-trade' }, channels, parties, DEF))
+    expect(channelTag({ source: 'game', channelId: 'c-trade' }, channels, guilds, DEF))
       .toEqual({ label: 'Trade', color: '#4A9FE0' });
   });
 
   it('uses the channel name verbatim for non-Trading channels', () => {
-    expect(channelTag({ source: 'game', channelId: 'c-gen' }, channels, parties, DEF))
+    expect(channelTag({ source: 'game', channelId: 'c-gen' }, channels, guilds, DEF))
       .toEqual({ label: 'General', color: '#C8A840' });
   });
 
   it('keeps the default color when channel color is blank', () => {
-    expect(channelTag({ source: 'game', channelId: 'c-nocolor' }, channels, parties, DEF))
+    expect(channelTag({ source: 'game', channelId: 'c-nocolor' }, channels, guilds, DEF))
       .toEqual({ label: 'Events', color: DEF });
   });
 
   it('tags discord-relayed messages purple when viewed in their own channel', () => {
-    expect(channelTag({ source: 'discord', channelId: 'c-gen' }, channels, parties, DEF, 'c-gen'))
+    expect(channelTag({ source: 'discord', channelId: 'c-gen' }, channels, guilds, DEF, 'c-gen'))
       .toEqual({ label: 'Discord', color: '#B57AFF' });
   });
 
   it('tags discord-relayed messages purple when no activeChannelId is provided', () => {
-    expect(channelTag({ source: 'discord', channelId: 'c-gen' }, channels, parties, DEF))
+    expect(channelTag({ source: 'discord', channelId: 'c-gen' }, channels, guilds, DEF))
       .toEqual({ label: 'Discord', color: '#B57AFF' });
   });
 
   it('shows source channel tag in feed view when message is from a different channel', () => {
     // Viewing the main feed (activeChannelId = main), but message is from Trading sub-channel
-    expect(channelTag({ source: 'discord', channelId: 'c-trade' }, channels, parties, DEF, 'c-gen'))
+    expect(channelTag({ source: 'discord', channelId: 'c-trade' }, channels, guilds, DEF, 'c-gen'))
       .toEqual({ label: 'Trade', color: '#4A9FE0' });
   });
 
   it('shows source channel name with fallback color when that channel has no color (feed view)', () => {
-    expect(channelTag({ source: 'discord', channelId: 'c-nocolor' }, channels, parties, DEF, 'c-gen'))
+    expect(channelTag({ source: 'discord', channelId: 'c-nocolor' }, channels, guilds, DEF, 'c-gen'))
       .toEqual({ label: 'Events', color: DEF });
   });
 
   it('tags server messages by source', () => {
-    expect(channelTag({ source: 'server', channelId: 'c-gen' }, channels, parties, DEF))
+    expect(channelTag({ source: 'server', channelId: 'c-gen' }, channels, guilds, DEF))
       .toEqual({ label: 'Server', color: '#FFB000' });
   });
 
   it('tags server messages by server: channelId prefix', () => {
-    expect(channelTag({ source: 'game', channelId: 'server:east' }, channels, parties, DEF))
+    expect(channelTag({ source: 'game', channelId: 'server:east' }, channels, guilds, DEF))
       .toEqual({ label: 'Server', color: '#FFB000' });
   });
 
-  it('tags party messages with the party name and color', () => {
-    expect(channelTag({ source: 'party', channelId: 'p-1' }, channels, parties, DEF))
+  it('tags guild messages with the guild name and color', () => {
+    expect(channelTag({ source: 'guild', channelId: 'g-1' }, channels, guilds, DEF))
       .toEqual({ label: 'Raid Squad', color: '#33CC99' });
   });
 
-  it('keeps default color when party color is blank', () => {
-    expect(channelTag({ source: 'party', channelId: 'p-2' }, channels, parties, DEF))
+  it('keeps default color when guild color is blank', () => {
+    expect(channelTag({ source: 'guild', channelId: 'g-2' }, channels, guilds, DEF))
       .toEqual({ label: 'No Color', color: DEF });
   });
 
-  it('falls back to "Party" when no party matches', () => {
-    expect(channelTag({ source: 'party', channelId: 'p-unknown' }, channels, parties, DEF))
-      .toEqual({ label: 'Party', color: DEF });
+  it('falls back to "Guild" when no guild matches', () => {
+    expect(channelTag({ source: 'guild', channelId: 'g-unknown' }, channels, guilds, DEF))
+      .toEqual({ label: 'Guild', color: DEF });
   });
 
   it('returns null label when no channel matches', () => {
-    expect(channelTag({ source: 'game', channelId: 'c-unknown' }, channels, parties, DEF))
+    expect(channelTag({ source: 'game', channelId: 'c-unknown' }, channels, guilds, DEF))
       .toEqual({ label: null, color: DEF });
   });
 });
@@ -687,12 +684,12 @@ describe('isPrivilegedRole', () => {
   });
 });
 
-// ── shouldShowInMainFeed ─────────────────────────────────────────────────────
+// ── shouldShowInMainFeed (re-exported from guilds/guildHelpers) ──────────────
 describe('shouldShowInMainFeed', () => {
   const baseCtx = {
     feedParentId: 'ch-main',
     childIds: ['ch-trading', 'ch-events'],
-    feedPartyIds: ['p-joined'],
+    myGuildId: 'g-mine' as string | null,
     isMod: false,
     isPublicMode: false,
   };
@@ -706,75 +703,80 @@ describe('shouldShowInMainFeed', () => {
     expect(shouldShowInMainFeed({ channelId: 'ch-events' }, baseCtx)).toBe(true);
   });
 
-  it('includes feedParty id regardless of role', () => {
-    expect(shouldShowInMainFeed({ channelId: 'p-joined', source: 'party' }, baseCtx)).toBe(true);
+  it("includes the member's own guild messages", () => {
+    expect(shouldShowInMainFeed({ channelId: 'g-mine', source: 'guild' }, baseCtx)).toBe(true);
   });
 
-  it('excludes unrelated non-party channel for non-mod', () => {
+  it('excludes unrelated non-guild channel for non-mod', () => {
     expect(shouldShowInMainFeed({ channelId: 'ch-foreign', source: 'game' }, baseCtx)).toBe(false);
   });
 
-  it('includes foreign party message for isMod && !isPublicMode', () => {
+  it('includes foreign guild message for isMod && !isPublicMode (observer copy)', () => {
     const ctx = { ...baseCtx, isMod: true, isPublicMode: false };
-    expect(shouldShowInMainFeed({ channelId: 'p-foreign', source: 'party' }, ctx)).toBe(true);
+    expect(shouldShowInMainFeed({ channelId: 'g-foreign', source: 'guild' }, ctx)).toBe(true);
   });
 
-  it('excludes a muted joined party from the aggregate feed for a moderator', () => {
-    const ctx = { ...baseCtx, isMod: true, isPublicMode: false, mutedPartyIds: ['p-joined'] };
-    expect(shouldShowInMainFeed({ channelId: 'p-joined', source: 'party' }, ctx)).toBe(false);
+  it('excludes a muted own guild from the aggregate feed for a moderator', () => {
+    const ctx = { ...baseCtx, isMod: true, isPublicMode: false, mutedGuildIds: ['g-mine'] };
+    expect(shouldShowInMainFeed({ channelId: 'g-mine', source: 'guild' }, ctx)).toBe(false);
   });
 
-  it('excludes a muted foreign party from the aggregate feed for a moderator', () => {
-    const ctx = { ...baseCtx, isMod: true, isPublicMode: false, mutedPartyIds: ['p-foreign'] };
-    expect(shouldShowInMainFeed({ channelId: 'p-foreign', source: 'party' }, ctx)).toBe(false);
+  it('excludes a muted foreign guild from the aggregate feed for a moderator', () => {
+    const ctx = { ...baseCtx, isMod: true, isPublicMode: false, mutedGuildIds: ['g-foreign'] };
+    expect(shouldShowInMainFeed({ channelId: 'g-foreign', source: 'guild' }, ctx)).toBe(false);
   });
 
-  it('ignores party mutes outside the privileged authenticated view', () => {
-    const ctx = { ...baseCtx, isMod: false, isPublicMode: false, mutedPartyIds: ['p-joined'] };
-    expect(shouldShowInMainFeed({ channelId: 'p-joined', source: 'party' }, ctx)).toBe(true);
+  it('ignores guild mutes outside the privileged authenticated view', () => {
+    const ctx = { ...baseCtx, isMod: false, isPublicMode: false, mutedGuildIds: ['g-mine'] };
+    expect(shouldShowInMainFeed({ channelId: 'g-mine', source: 'guild' }, ctx)).toBe(true);
   });
 
-  it('excludes foreign party message for isMod && isPublicMode', () => {
+  it('never shows guild messages in public mode', () => {
     const ctx = { ...baseCtx, isMod: true, isPublicMode: true };
-    expect(shouldShowInMainFeed({ channelId: 'p-foreign', source: 'party' }, ctx)).toBe(false);
+    expect(shouldShowInMainFeed({ channelId: 'g-foreign', source: 'guild' }, ctx)).toBe(false);
+    expect(shouldShowInMainFeed({ channelId: 'g-mine', source: 'guild' }, ctx)).toBe(false);
   });
 
-  it('excludes foreign party message for !isMod', () => {
+  it('excludes foreign guild message for !isMod', () => {
     const ctx = { ...baseCtx, isMod: false, isPublicMode: false };
-    expect(shouldShowInMainFeed({ channelId: 'p-foreign', source: 'party' }, ctx)).toBe(false);
+    expect(shouldShowInMainFeed({ channelId: 'g-foreign', source: 'guild' }, ctx)).toBe(false);
   });
 
-  it('excludes foreign non-party channel message for mod', () => {
+  it('excludes foreign non-guild channel message for mod', () => {
     const ctx = { ...baseCtx, isMod: true, isPublicMode: false };
     expect(shouldShowInMainFeed({ channelId: 'ch-foreign', source: 'game' }, ctx)).toBe(false);
+    expect(shouldShowInMainFeed({ channelId: 'ch-foreign' }, ctx)).toBe(false);
   });
 
-  it('excludes foreign non-party channel message with undefined source for mod', () => {
-    const ctx = { ...baseCtx, isMod: true, isPublicMode: false };
-    expect(shouldShowInMainFeed({ channelId: 'ch-foreign' }, ctx)).toBe(false);
+  it('does not treat a non-guild message as guild chat just because its id matches', () => {
+    expect(shouldShowInMainFeed({ channelId: 'g-mine', source: 'game' }, baseCtx)).toBe(false);
   });
 });
 
-describe('isPartyMutedForModerator', () => {
-  it('only matches party messages for authenticated privileged viewers', () => {
-    expect(isPartyMutedForModerator(
-      { channelId: 'p-1', source: 'party' },
-      { isMod: true, isPublicMode: false, mutedPartyIds: ['p-1'] },
+describe('isGuildMutedForModerator', () => {
+  it('only matches guild messages for authenticated privileged viewers', () => {
+    expect(isGuildMutedForModerator(
+      { channelId: 'g-1', source: 'guild' },
+      { isMod: true, isPublicMode: false, mutedGuildIds: ['g-1'] },
     )).toBe(true);
-    expect(isPartyMutedForModerator(
-      { channelId: 'p-1', source: 'game' },
-      { isMod: true, isPublicMode: false, mutedPartyIds: ['p-1'] },
+    expect(isGuildMutedForModerator(
+      { channelId: 'g-1', source: 'guild' },
+      { isMod: true, isPublicMode: false, mutedGuildIds: new Set(['g-1']) },
+    )).toBe(true);
+    expect(isGuildMutedForModerator(
+      { channelId: 'g-1', source: 'game' },
+      { isMod: true, isPublicMode: false, mutedGuildIds: ['g-1'] },
     )).toBe(false);
   });
 
   it('is inert for public mode and regular users', () => {
-    expect(isPartyMutedForModerator(
-      { channelId: 'p-1', source: 'party' },
-      { isMod: true, isPublicMode: true, mutedPartyIds: ['p-1'] },
+    expect(isGuildMutedForModerator(
+      { channelId: 'g-1', source: 'guild' },
+      { isMod: true, isPublicMode: true, mutedGuildIds: ['g-1'] },
     )).toBe(false);
-    expect(isPartyMutedForModerator(
-      { channelId: 'p-1', source: 'party' },
-      { isMod: false, isPublicMode: false, mutedPartyIds: ['p-1'] },
+    expect(isGuildMutedForModerator(
+      { channelId: 'g-1', source: 'guild' },
+      { isMod: false, isPublicMode: false, mutedGuildIds: ['g-1'] },
     )).toBe(false);
   });
 });

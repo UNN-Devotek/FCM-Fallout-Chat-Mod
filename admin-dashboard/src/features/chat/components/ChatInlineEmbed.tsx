@@ -3,7 +3,7 @@ import './chat-embeds.css';
 
 /**
  * ChatInlineEmbed — shared INLINE embed for STATIC, broadcast-to-everyone chat
- * messages (wiki shares, party invites, …).
+ * messages (wiki shares, …).
  *
  * STANDARD (see also ChatEmbedCard):
  *   • Ephemeral / sender-only responses (e.g. /nukecodes, /serverstatus) → boxed
@@ -16,13 +16,13 @@ import './chat-embeds.css';
  */
 
 export interface ChatInlineEmbedProps {
-  /** Hex accent color (theme primary, or a party's color). */
+  /** Hex accent color (theme primary, or an entity's own color). */
   accent: string;
-  /** Leading glyph, e.g. "◈" (wiki) or "✦" (party). */
+  /** Leading glyph, e.g. "◈" (wiki). */
   icon?: React.ReactNode;
   /** Freeform lead text before the title (e.g. "invited everyone to join"). */
   children?: React.ReactNode;
-  /** The bold entity name (item / party). */
+  /** The bold entity name (item, location, ...). */
   title?: React.ReactNode;
   onTitleClick?: () => void;
   titleGlow?: boolean;

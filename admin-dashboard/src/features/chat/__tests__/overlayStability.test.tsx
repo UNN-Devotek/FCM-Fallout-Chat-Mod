@@ -66,8 +66,8 @@ beforeEach(() => {
   }), { status: 200, headers: { 'Content-Type': 'application/json' } }))));
   get.mockImplementation((path: string) => Promise.resolve(path === '/api/channels' ? channels
     : path === '/api/block' ? { blocked: [] }
-    : path.startsWith('/api/parties/invites') ? { invites: [] }
-    : path.startsWith('/api/parties') ? { parties: [] } : []));
+    : path === '/api/guilds/me' ? { guild: null, rank: null, invites: [], applications: [] }
+    : path.startsWith('/api/guilds') ? { guilds: [], nextCursor: null } : []));
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 

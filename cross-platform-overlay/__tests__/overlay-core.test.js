@@ -390,15 +390,13 @@ describe('buildKeybindMap key-order round-trip', () => {
   const CFG_ACTIONS = [
     'toggle', 'focus', 'clickThrough',
     'nextChannel', 'prevChannel', 'settings',
-    'recentParty', 'goFo76',
-    'party1', 'party2', 'party3', 'party4',
-    'party5', 'party6', 'party7', 'party8',
+    'guildChat', 'goFo76',
   ];
 
   const defaults = {
     toggle: 'Delete', focus: 'Insert', clickThrough: 'End',
     nextChannel: 'PageDown', prevChannel: 'PageUp', settings: 'Home',
-    recentParty: '', goFo76: '/',
+    guildChat: '', goFo76: '/',
   };
 
   it('key order differs between buildKeybindMap and CFG_ACTIONS (JSON.stringify is not safe)', () => {
@@ -464,9 +462,7 @@ describe('keybind-watch content-guard — writeKeybindsCfg determinism', () => {
   const CFG_ACTIONS = [
     'toggle', 'focus', 'clickThrough',
     'nextChannel', 'prevChannel', 'settings',
-    'recentParty', 'goFo76',
-    'party1', 'party2', 'party3', 'party4',
-    'party5', 'party6', 'party7', 'party8',
+    'guildChat', 'goFo76',
   ];
   function serializeCfg(kb) {
     const lines = [CFG_HEADER];
@@ -492,7 +488,7 @@ describe('keybind-watch content-guard — writeKeybindsCfg determinism', () => {
   const defaults = {
     toggle: 'Delete', focus: 'Insert', clickThrough: 'End',
     nextChannel: 'PageDown', prevChannel: 'PageUp', settings: 'Home',
-    recentParty: '\\', goFo76: '/',
+    guildChat: '', goFo76: '/',
   };
 
   it('serialise → re-serialise produces identical content (guard is sound for app writes)', () => {
