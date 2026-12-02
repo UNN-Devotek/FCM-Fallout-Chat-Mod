@@ -31,10 +31,10 @@ const summary = (over: Partial<GuildSummary>): GuildSummary => ({
   emblemUrl: null, recruitment: 'open', memberCount: 3, maxMembers: 50, activeMembers7d: 1, ...over,
 });
 const detail = (over: Partial<GuildDetail> = {}): GuildDetail => ({
-  ...summary({ id: 'g1', name: 'Raiders', tag: 'RAID' }), motd: 'Raid at 8', masterId: 'u-gm',
+  ...summary({ id: 'g1', name: 'Raiders', tag: 'RAID' }), motd: 'Raid at 8',
   tagChangedAt: null, createdAt: '2026-11-01T00:00:00Z', ...over,
 });
-const noGuild: GuildMe = { guild: null, rank: null, invites: [], applications: [] };
+const noGuild: GuildMe = { guild: null, rank: null, pendingApplicationCount: 0, invites: [], applications: [] };
 
 function renderPanel(over: Partial<GuildPanelProps>): { onChanged: ReturnType<typeof vi.fn> } {
   const onChanged = vi.fn();
@@ -150,19 +150,25 @@ describe('GuildPanel create dialog', () => {
     apiPost.mockRejectedValueOnce(Object.assign(new Error('Conflict'), { status: 409, data: { code: 'tag_taken', detail: 'taken' } }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'CREATE' }));
     await waitFor(() => expect(within(dialog).getByText('Another guild already uses that tag.')).toBeTruthy());
-    expect(apiPost).toHaveBeenCalledWith('/api/guilds', expect.objectContaining({ name: 'Night Raiders', tag: 'RAID7', colorPresetId: 'rose-quartz', recruitment: 'open' }));
+    // The backend reads the preset id from `color` (guildService.createGuild).
+    expect(apiPost).toHaveBeenCalledWith('/api/guilds', expect.objectContaining({ name: 'Night Raiders', tag: 'RAID7', color: 'rose-quartz', recruitment: 'open' }));
+    expect(apiPost.mock.calls[0][1]).not.toHaveProperty('colorPresetId');
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(onModalOpenChange).toHaveBeenLastCalledWith(false));
   });
 });
 
 describe('GuildPanel roster', () => {
+  // Backend listMembers shape: displayName (not username), plus avatar/activity fields.
+  const row = (userId: string, displayName: string, rank: string, online: boolean) => ({
+    userId, displayName, rank, online, avatarUrl: null, joinedAt: '2026-11-01T00:00:00Z', lastActiveAt: null, blocked: false,
+  });
   const members = {
     members: [
-      { userId: 'u-gm', username: 'Boss', rank: 'master', online: true },
-      { userId: 'u-me', username: 'Me', rank: 'officer', online: true },
-      { userId: 'u-off', username: 'Other Officer', rank: 'officer', online: false },
-      { userId: 'u-mem', username: 'Rookie', rank: 'member', online: false },
+      row('u-gm', 'Boss', 'master', true),
+      row('u-me', 'Me', 'officer', true),
+      row('u-off', 'Other Officer', 'officer', false),
+      row('u-mem', 'Rookie', 'member', false),
     ],
   };
 
@@ -190,6 +196,28 @@ describe('GuildPanel roster', () => {
     fireEvent.click(within(rows[3]).getByRole('button', { name: 'KICK' }));
     fireEvent.click(screen.getByRole('button', { name: 'CONFIRM' }));
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/guilds/g1/kick', { userId: 'u-mem' }));
+  });
+
+  it('searches invitees through the guild invite-search endpoint and flags players already in a guild', async () => {
+    apiGet.mockImplementation((path: string) => Promise.resolve(
+      path.endsWith('/members') ? members
+      : path.includes('/invite-search') ? { users: [
+        { userId: 'u-free', displayName: 'Free Agent', avatarUrl: null, inGuild: false },
+        { userId: 'u-taken', displayName: 'Taken Player', avatarUrl: null, inGuild: true },
+      ] }
+      : { applications: [] },
+    ));
+    renderPanel({ view: 'roster', me: { ...noGuild, guild: detail(), rank: 'officer' } });
+    fireEvent.change(screen.getByLabelText('Invite a player'), { target: { value: 'pla' } });
+    const rows = await screen.findAllByTestId('guild-invite-candidate', {}, { timeout: 2000 });
+    expect(apiGet).toHaveBeenCalledWith('/api/guilds/g1/invite-search?q=pla');
+    expect(apiGet.mock.calls.some(([path]) => String(path).includes('/api/block/search'))).toBe(false);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[1]).getByText('IN A GUILD')).toBeTruthy();
+    expect(within(rows[1]).queryByRole('button', { name: 'INVITE' })).toBeNull();
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'INVITE' }));
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/guilds/g1/invite', { userId: 'u-free' }));
+    expect(await screen.findByText('Invite sent to Free Agent.')).toBeTruthy();
   });
 
   it('gives the Guild Master promote / demote / transfer', async () => {
@@ -221,6 +249,13 @@ describe('GuildPanel settings', () => {
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/api/guilds/g1', { maxMembers: 50 }));
   });
 
+  it('sends a color change as the preset id in `color`', async () => {
+    renderPanel({ view: 'settings', userId: 'u-gm', me: { ...noGuild, guild: detail(), rank: 'master' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Mutagen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'SAVE SETTINGS' }));
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/api/guilds/g1', { color: 'mutagen' }));
+  });
+
   it('locks the tag for 30 days after a change', () => {
     renderPanel({ view: 'settings', userId: 'u-gm', me: { ...noGuild, guild: detail({ tagChangedAt: new Date().toISOString() }), rank: 'master' } });
     expect((screen.getByLabelText('TAG') as HTMLInputElement).disabled).toBe(true);
@@ -238,11 +273,19 @@ describe('GuildPanel settings', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/guilds/g1/leave', {}));
   });
 
+  it('lets Officers claim leadership (the server enforces the 60-day rule)', async () => {
+    renderPanel({ view: 'settings', me: { ...noGuild, guild: detail(), rank: 'officer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'CLAIM LEADERSHIP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'CONFIRM' }));
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/guilds/g1/claim', {}));
+  });
+
   it('gives Members no motd or settings controls', () => {
     renderPanel({ view: 'settings', me: { ...noGuild, guild: detail(), rank: 'member' } });
     expect(screen.queryByLabelText('MESSAGE OF THE DAY')).toBeNull();
     expect(screen.queryByTestId('guild-master-settings')).toBeNull();
     expect(screen.getByRole('button', { name: 'LEAVE GUILD' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'CLAIM LEADERSHIP' })).toBeNull();
   });
 });
 

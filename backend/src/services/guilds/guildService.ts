@@ -58,13 +58,19 @@ import {
 
 // ── Errors ────────────────────────────────────────────────────────────────────
 
-/** A refusal with an HTTP status; controllers turn it into RFC 7807. */
+/**
+ * A refusal with an HTTP status; controllers turn it into RFC 7807. `code` is a
+ * stable machine reason (for example `tag_taken`, `guild_full`) that clients map
+ * to their own wording; the message stays the human-readable `detail`.
+ */
 export class GuildError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = 'GuildError';
     this.status = status;
+    if (code) this.code = code;
   }
 }
 
@@ -197,7 +203,7 @@ export async function setReservedTagExtras(actorId: string | null, raw: unknown)
 
 async function assertNoProfanity(field: string, text: string | null | undefined): Promise<void> {
   if (!text) return;
-  if (await findProhibitedPhrase(text)) throw new GuildError(400, `The ${field} contains a prohibited word or phrase.`);
+  if (await findProhibitedPhrase(text)) throw new GuildError(400, `The ${field} contains a prohibited word or phrase.`, field === 'guild name' ? 'name_blocked' : 'text_blocked');
 }
 
 /** Name format, profanity, live uniqueness and the 30-day hold. */
@@ -206,24 +212,24 @@ export async function validateGuildName(raw: unknown, excludeGuildId?: string, n
   if (!format.ok) {
     throw new GuildError(400, format.reason === 'name_length'
       ? 'Guild names are 3-24 characters.'
-      : format.reason === 'name_characters' ? 'The guild name contains characters that are not allowed.' : 'A guild name is required.');
+      : format.reason === 'name_characters' ? 'The guild name contains characters that are not allowed.' : 'A guild name is required.', format.reason);
   }
   await assertNoProfanity('guild name', format.name);
   const taken = await prisma.guild.findFirst({ where: { nameNormalized: format.normalized, ...(excludeGuildId ? { id: { not: excludeGuildId } } : {}) }, select: { id: true } });
-  if (taken) throw new GuildError(409, 'Another guild already uses that name.');
+  if (taken) throw new GuildError(409, 'Another guild already uses that name.', 'name_taken');
   const held = await prisma.guildNameHold.findFirst({ where: { nameNormalized: format.normalized, releasedAt: { gt: now }, ...(excludeGuildId ? { guildId: { not: excludeGuildId } } : {}) }, select: { id: true } });
-  if (held) throw new GuildError(409, 'That name belonged to a recently disbanded guild and cannot be reused yet.');
+  if (held) throw new GuildError(409, 'That name belonged to a recently disbanded guild and cannot be reused yet.', 'name_held');
   return { name: format.name, normalized: format.normalized };
 }
 
 /** All five tag moderation steps (format, reserved, blocklist, prohibited phrases, uniqueness/hold). */
 export async function validateGuildTag(raw: unknown, excludeGuildId?: string, now = new Date()): Promise<string> {
   const result = await checkGuildTag(raw, { reserved: await getReservedTags(), findProhibitedPhrase });
-  if (!result.ok) throw new GuildError(400, TAG_REJECTION_MESSAGES[result.reason]);
+  if (!result.ok) throw new GuildError(400, TAG_REJECTION_MESSAGES[result.reason], result.reason);
   const taken = await prisma.guild.findFirst({ where: { tagNormalized: result.tag, ...(excludeGuildId ? { id: { not: excludeGuildId } } : {}) }, select: { id: true } });
-  if (taken) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_taken);
+  if (taken) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_taken, 'tag_taken');
   const held = await prisma.guildNameHold.findFirst({ where: { tagNormalized: result.tag, releasedAt: { gt: now }, ...(excludeGuildId ? { guildId: { not: excludeGuildId } } : {}) }, select: { id: true } });
-  if (held) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_held);
+  if (held) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_held, 'tag_held');
   return result.tag;
 }
 
@@ -251,12 +257,12 @@ async function assertEligible(userId: string, action: 'create' | 'join', now: Da
     select: { createdAt: true, isBanned: true, isMuted: true, muteExpiresAt: true, discordId: true },
   });
   if (!user) throw new GuildError(404, 'User not found.');
-  if (user.isBanned) throw new GuildError(403, 'Banned accounts cannot join guilds.');
-  if (!accountOldEnough(user.createdAt, now)) throw new GuildError(403, 'Your account must be at least 3 days old to use guilds.');
+  if (user.isBanned) throw new GuildError(403, 'Banned accounts cannot join guilds.', 'not_eligible');
+  if (!accountOldEnough(user.createdAt, now)) throw new GuildError(403, 'Your account must be at least 3 days old to use guilds.', 'not_eligible');
   if (action === 'create') {
-    if (!user.discordId) throw new GuildError(403, 'Link your Discord account before creating a guild.');
+    if (!user.discordId) throw new GuildError(403, 'Link your Discord account before creating a guild.', 'not_eligible');
     const muted = user.isMuted && (!user.muteExpiresAt || user.muteExpiresAt.getTime() > now.getTime());
-    if (muted) throw new GuildError(403, 'Muted accounts cannot create guilds.');
+    if (muted) throw new GuildError(403, 'Muted accounts cannot create guilds.', 'not_eligible');
   }
 }
 
@@ -270,15 +276,15 @@ export async function getMembership(userId: string) {
 }
 
 async function loadLiveGuild(guildId: string) {
-  if (!UUID_RE.test(guildId)) throw new GuildError(404, 'Guild not found.');
+  if (!UUID_RE.test(guildId)) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
   const guild = await prisma.guild.findUnique({ where: { id: guildId } });
-  if (!guild || guild.disbandedAt) throw new GuildError(404, 'Guild not found.');
+  if (!guild || guild.disbandedAt) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
   return guild;
 }
 
 async function requireRank(guildId: string, userId: string) {
   const membership = await getMembership(userId);
-  if (!membership || membership.guildId !== guildId) throw new GuildError(403, 'You are not a member of this guild.');
+  if (!membership || membership.guildId !== guildId) throw new GuildError(403, 'You are not a member of this guild.', 'not_member');
   return membership;
 }
 
@@ -377,9 +383,9 @@ export async function getMyGuild(userId: string, now = new Date()) {
 }
 
 export async function getGuildProfile(guildId: string, viewerId: string | null, opts: { staff?: boolean } = {}) {
-  if (!UUID_RE.test(guildId)) throw new GuildError(404, 'Guild not found.');
+  if (!UUID_RE.test(guildId)) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
   const guild = await prisma.guild.findUnique({ where: { id: guildId } });
-  if (!guild || (guild.disbandedAt && !opts.staff)) throw new GuildError(404, 'Guild not found.');
+  if (!guild || (guild.disbandedAt && !opts.staff)) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
   const membership = viewerId ? await getMembership(viewerId) : null;
   const isMember = !!membership && membership.guildId === guildId;
   const master = guild.masterId ? await prisma.user.findUnique({ where: { id: guild.masterId }, select: NAME_SELECT }) : null;
@@ -425,7 +431,7 @@ export async function listMembers(guildId: string, viewerId: string | null, opts
 export async function createGuild(userId: string, body: Record<string, unknown>, now = new Date()) {
   return runRequiredBundle('domain', 'guildService:create', async () => {
     await assertEligible(userId, 'create', now);
-    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild. Leave it before creating another.');
+    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild. Leave it before creating another.', 'already_in_guild');
 
     const { name, normalized } = await validateGuildName(body.name, undefined, now);
     const tag = body.tag === undefined || body.tag === null || body.tag === '' ? null : await validateGuildTag(body.tag, undefined, now);
@@ -456,10 +462,10 @@ export async function createGuild(userId: string, body: Record<string, unknown>,
         }), isPrismaAtomicRefusal, tx, undefined);
       }), { confirmedRollback: isGuildRollback });
     } catch (err) {
-      if (isUniqueViolation(err, 'user_id')) throw new GuildError(409, 'You are already in a guild.');
-      if (isUniqueViolation(err, 'name')) throw new GuildError(409, 'Another guild already uses that name.');
-      if (isUniqueViolation(err, 'tag')) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_taken);
-      if (isUniqueViolation(err)) throw new GuildError(409, 'That guild name or tag is already taken.');
+      if (isUniqueViolation(err, 'user_id')) throw new GuildError(409, 'You are already in a guild.', 'already_in_guild');
+      if (isUniqueViolation(err, 'name')) throw new GuildError(409, 'Another guild already uses that name.', 'name_taken');
+      if (isUniqueViolation(err, 'tag')) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_taken, 'tag_taken');
+      if (isUniqueViolation(err)) throw new GuildError(409, 'That guild name or tag is already taken.', 'name_taken');
       throw err;
     }
     await audit('guild_create', userId, guildId, { name, tag, recruitment });
@@ -491,7 +497,7 @@ export async function updateGuild(actorId: string, guildId: string, body: Record
       const tag = body.tag === null || body.tag === '' ? null : await validateGuildTag(body.tag, guildId, now);
       if (tag !== guild.tag) {
         const blockedUntil = nextTagChangeAt(guild.tagChangedAt, now);
-        if (blockedUntil) throw new GuildError(429, `${TAG_REJECTION_MESSAGES.tag_cooldown} Next change: ${blockedUntil.toISOString()}.`);
+        if (blockedUntil) throw new GuildError(429, `${TAG_REJECTION_MESSAGES.tag_cooldown} Next change: ${blockedUntil.toISOString()}.`, 'tag_cooldown');
         data.tag = tag; data.tagNormalized = tag; data.tagChangedAt = now; changed.push('tag');
       }
     }
@@ -535,8 +541,8 @@ export async function updateGuild(actorId: string, guildId: string, body: Record
         where: { id: guildId }, data,
       }), isPrismaAtomicRefusal);
     } catch (err) {
-      if (isUniqueViolation(err, 'tag')) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_taken);
-      if (isUniqueViolation(err)) throw new GuildError(409, 'Another guild already uses that name.');
+      if (isUniqueViolation(err, 'tag')) throw new GuildError(409, TAG_REJECTION_MESSAGES.tag_taken, 'tag_taken');
+      if (isUniqueViolation(err)) throw new GuildError(409, 'Another guild already uses that name.', 'name_taken');
       throw err;
     }
     await audit('guild_update', actorId, guildId, { fields: changed });
@@ -574,9 +580,9 @@ export async function joinWithCapacity(guildId: string, userId: string, opts: Jo
       bindRequiredTransactionClient(tx);
       const locked = await tx.$queryRaw<Array<{ max_members: number; disbanded_at: Date | null }>>`SELECT max_members, disbanded_at FROM guilds WHERE id = ${guildId}::uuid FOR UPDATE`;
       const row = locked[0];
-      if (!row || row.disbanded_at) throw new GuildError(404, 'Guild not found.');
+      if (!row || row.disbanded_at) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
       const count = await tx.guildMember.count({ where: { guildId } });
-      if (count >= row.max_members) throw new GuildError(409, 'This guild is full.');
+      if (count >= row.max_members) throw new GuildError(409, 'This guild is full.', 'guild_full');
       await runRequiredMutation('domain', '384e653ad112104796930285', { stage: 'primary-write-unconfirmed', guildId, userId }, () => tx.guildMember.create({
         data: { id: uuidv4(), guildId, userId, rank: opts.rank ?? 'member', joinedAt: now, lastActiveAt: now },
       }), isPrismaAtomicRefusal, tx, undefined);
@@ -601,7 +607,7 @@ export async function joinWithCapacity(guildId: string, userId: string, opts: Jo
       }), isPrismaAtomicRefusal, tx, undefined);
     }), { confirmedRollback: isGuildRollback });
   } catch (err) {
-    if (isUniqueViolation(err)) throw new GuildError(409, 'You are already in a guild.');
+    if (isUniqueViolation(err)) throw new GuildError(409, 'You are already in a guild.', 'already_in_guild');
     throw err;
   }
 }
@@ -617,10 +623,10 @@ export async function joinGuild(userId: string, guildId: string, now = new Date(
   return runRequiredBundle('domain', 'guildService:join', async () => {
     const guild = await loadLiveGuild(guildId);
     if (guild.recruitment !== 'open') {
-      throw new GuildError(403, guild.recruitment === 'apply' ? 'This guild takes applications. Apply to join.' : 'This guild is invite only.');
+      throw new GuildError(403, guild.recruitment === 'apply' ? 'This guild takes applications. Apply to join.' : 'This guild is invite only.', 'recruitment_mismatch');
     }
     await assertEligible(userId, 'join', now);
-    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild.');
+    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild.', 'already_in_guild');
     await joinWithCapacity(guildId, userId, { now });
     await afterJoin(guildId, userId, 'join', userId);
   });
@@ -636,19 +642,19 @@ export async function applyToGuild(userId: string, guildId: string, rawMessage: 
   return runRequiredBundle('domain', 'guildService:apply', async () => {
     const guild = await loadLiveGuild(guildId);
     if (guild.recruitment !== 'apply') {
-      throw new GuildError(403, guild.recruitment === 'open' ? 'This guild is open. Join it directly.' : 'This guild is invite only.');
+      throw new GuildError(403, guild.recruitment === 'open' ? 'This guild is open. Join it directly.' : 'This guild is invite only.', 'recruitment_mismatch');
     }
     await assertEligible(userId, 'join', now);
-    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild.');
+    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild.', 'already_in_guild');
     const message = parseOptionalText(rawMessage, GUILD_APPLICATION_MESSAGE_MAX, 'message') ?? null;
     await assertNoProfanity('application message', message);
 
     const cutoff = expiryCutoff(now);
     const existing = await prisma.guildApplication.findUnique({ where: { guildId_applicantId: { guildId, applicantId: userId } } });
-    if (existing && existing.status === 'pending' && existing.createdAt > cutoff) throw new GuildError(409, 'You already applied to this guild.');
+    if (existing && existing.status === 'pending' && existing.createdAt > cutoff) throw new GuildError(409, 'You already applied to this guild.', 'already_applied');
     const pending = await prisma.guildApplication.count({ where: { applicantId: userId, status: 'pending', createdAt: { gt: cutoff } } });
     if (pending >= GUILD_MAX_PENDING_APPLICATIONS) {
-      throw new GuildError(409, `You can have at most ${GUILD_MAX_PENDING_APPLICATIONS} pending applications. Withdraw one first.`);
+      throw new GuildError(409, `You can have at most ${GUILD_MAX_PENDING_APPLICATIONS} pending applications. Withdraw one first.`, 'application_limit');
     }
     const application = await runRequiredMutation('domain', '89443b51e6404b7cc51b89b4', { stage: 'primary-write-unconfirmed', guildId, userId }, () => prisma.guildApplication.upsert({
       where: { guildId_applicantId: { guildId, applicantId: userId } },
@@ -691,7 +697,7 @@ export async function reviewApplication(actorId: string, guildId: string, applic
     if (!UUID_RE.test(applicationId)) throw new GuildError(404, 'Application not found.');
     const application = await prisma.guildApplication.findUnique({ where: { id: applicationId } });
     if (!application || application.guildId !== guildId || application.status !== 'pending') throw new GuildError(404, 'Application not found or already handled.');
-    if (application.createdAt <= expiryCutoff(now)) throw new GuildError(410, 'That application has expired.');
+    if (application.createdAt <= expiryCutoff(now)) throw new GuildError(410, 'That application has expired.', 'expired');
 
     if (decision === 'deny') {
       const result = await runRequiredMutation('domain', '976c5c75a13514e2c3c3c0bc', { stage: 'primary-write-unconfirmed', applicationId }, () => prisma.guildApplication.updateMany({
@@ -703,7 +709,7 @@ export async function reviewApplication(actorId: string, guildId: string, applic
       return { id: applicationId, status: 'denied' };
     }
 
-    if (await getMembership(application.applicantId)) throw new GuildError(409, 'That player has already joined a guild.');
+    if (await getMembership(application.applicantId)) throw new GuildError(409, 'That player has already joined a guild.', 'target_in_guild');
     await assertEligible(application.applicantId, 'join', now);
     await joinWithCapacity(guildId, application.applicantId, { approveApplicationId: applicationId, reviewerId: actorId, now });
     await afterJoin(guildId, application.applicantId, 'application_approve', actorId);
@@ -764,14 +770,14 @@ export async function inviteUser(actorId: string, guildId: string, inviteeId: un
     if (inviteeId === actorId) throw new GuildError(400, 'You cannot invite yourself.');
     const invitee = await prisma.user.findUnique({ where: { id: inviteeId }, select: { id: true, isBanned: true } });
     if (!invitee || invitee.isBanned) throw new GuildError(404, 'User not found.');
-    if (await getMembership(inviteeId)) throw new GuildError(409, 'That player is already in a guild.');
+    if (await getMembership(inviteeId)) throw new GuildError(409, 'That player is already in a guild.', 'target_in_guild');
     try {
       if ((await getBlockedIds(inviteeId)).has(actorId)) throw new GuildError(403, 'You cannot invite this player.');
     } catch (err) {
       if (err instanceof GuildError) throw err;
     }
     const existing = await prisma.guildInvite.findUnique({ where: { guildId_inviteeId: { guildId, inviteeId } } });
-    if (existing && existing.status === 'pending' && existing.createdAt > expiryCutoff(now)) throw new GuildError(409, 'That player already has a pending invite.');
+    if (existing && existing.status === 'pending' && existing.createdAt > expiryCutoff(now)) throw new GuildError(409, 'That player already has a pending invite.', 'already_invited');
 
     const invite = await runRequiredMutation('domain', 'd7f4faa07601e85db0e817bb', { stage: 'primary-write-unconfirmed', guildId, inviteeId }, () => prisma.guildInvite.upsert({
       where: { guildId_inviteeId: { guildId, inviteeId } },
@@ -796,7 +802,7 @@ export async function respondToInvite(userId: string, inviteId: string, decision
     if (!UUID_RE.test(inviteId)) throw new GuildError(404, 'Invite not found.');
     const invite = await prisma.guildInvite.findUnique({ where: { id: inviteId } });
     if (!invite || invite.inviteeId !== userId || invite.status !== 'pending') throw new GuildError(404, 'Invite not found or already answered.');
-    if (invite.createdAt <= expiryCutoff(now)) throw new GuildError(410, 'That invite has expired.');
+    if (invite.createdAt <= expiryCutoff(now)) throw new GuildError(410, 'That invite has expired.', 'expired');
 
     if (decision === 'decline') {
       await runRequiredMutation('domain', 'b58dcaa10732534e1847e6cd', { stage: 'primary-write-unconfirmed', inviteId }, () => prisma.guildInvite.updateMany({
@@ -809,7 +815,7 @@ export async function respondToInvite(userId: string, inviteId: string, decision
 
     await loadLiveGuild(invite.guildId);
     await assertEligible(userId, 'join', now);
-    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild. Leave it first.');
+    if (await getMembership(userId)) throw new GuildError(409, 'You are already in a guild. Leave it first.', 'already_in_guild');
     await joinWithCapacity(invite.guildId, userId, { acceptInviteId: inviteId, now });
     await afterJoin(invite.guildId, userId, 'invite_accept', userId);
     return { id: inviteId, status: 'accepted', guildId: invite.guildId };
@@ -834,7 +840,7 @@ async function removeMember(guildId: string, userId: string): Promise<void> {
 export async function leaveGuild(userId: string, guildId: string): Promise<void> {
   return runRequiredBundle('domain', 'guildService:leave', async () => {
     const membership = await requireRank(guildId, userId);
-    if (!canLeave(membership.rank as GuildRank)) throw new GuildError(409, 'The Guild Master must transfer leadership or disband the guild before leaving.');
+    if (!canLeave(membership.rank as GuildRank)) throw new GuildError(409, 'The Guild Master must transfer leadership or disband the guild before leaving.', 'master_cannot_leave');
     await removeMember(guildId, userId);
     await audit('guild_leave', userId, guildId, { userId });
     notifyUsers([...await memberIdsOf(guildId), userId], { type: 'guild:member-update', payload: { guildId, action: 'leave', userId } });
@@ -929,7 +935,7 @@ export async function claimLeadership(actorId: string, guildId: string, now = ne
     if (masterPresent && !isMasterInactive(master!.lastActiveAt, master!.joinedAt, now)) {
       const since = master!.lastActiveAt ?? master!.joinedAt;
       const eligible = new Date(since.getTime() + GUILD_MASTER_INACTIVE_DAYS * DAY_MS);
-      throw new GuildError(409, `The Guild Master was active recently. Leadership can be claimed after ${eligible.toISOString()}.`);
+      throw new GuildError(409, `The Guild Master was active recently. Leadership can be claimed after ${eligible.toISOString()}.`, 'master_active');
     }
     await setMaster(guildId, actorId, masterPresent ? guild.masterId : null);
     await audit('guild_claim', actorId, guildId, { previousMasterId: guild.masterId });
@@ -963,7 +969,7 @@ export async function disbandGuild(guildId: string, actorId: string | null, opts
         where: { id: guildId, disbandedAt: null },
         data: { disbandedAt: now, nameNormalized: null, tagNormalized: null, memberCount: 0 },
       }), isPrismaAtomicRefusal, tx, undefined);
-      if (closed.count === 0) throw new GuildError(404, 'Guild not found.');
+      if (closed.count === 0) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
       await runRequiredMutation('domain', '095a84c7be8d40454fe70ec2', { stage: 'primary-write-unconfirmed', guildId }, () => tx.guildMember.deleteMany({
         where: { guildId },
       }), isPrismaAtomicRefusal, tx, undefined);

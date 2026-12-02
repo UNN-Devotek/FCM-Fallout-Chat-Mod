@@ -2,7 +2,7 @@
 // guild messages in the General feed, [GUILD] chips and identity re-renders.
 // REST and the WebSocket are faked; no network.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -43,7 +43,12 @@ class FakeSocket {
 const lastSocket = () => sockets[sockets.length - 1];
 const emit = (frame: Frame) => lastSocket().onmessage?.({ data: JSON.stringify(frame) });
 
-const myGuild = { id: 'g-1', name: 'Night Raiders', tag: 'RAID', color: '#8CDB57', recruitment: 'open', memberCount: 4, maxMembers: 50, motd: 'Raid at 8' };
+// Backend serializeGuild shape: `color` is the preset id, `colorHex` its hex.
+const myGuild = {
+  id: 'g-1', name: 'Night Raiders', tag: 'RAID', color: 'mutagen', colorHex: '#8CDB57', description: null, emblemUrl: null,
+  recruitment: 'open', memberCount: 4, maxMembers: 50, activeMembers7d: 1, messages7d: 3, activityScore: 28,
+  tagChangedAt: null, createdAt: '2026-11-01T00:00:00.000Z', motd: 'Raid at 8',
+};
 let guildMe: unknown;
 
 function renderOverlay(user: Record<string, unknown>) {
@@ -72,7 +77,7 @@ describe('ChatOverlay guild integration', () => {
 
   beforeEach(() => {
     sockets.length = 0;
-    guildMe = { guild: myGuild, rank: 'officer', invites: [], applications: [] };
+    guildMe = { guild: myGuild, rank: 'officer', joinedAt: '2026-11-01T00:00:00.000Z', pendingApplicationCount: 0, invites: [], applications: [] };
     if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
     else vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -170,6 +175,38 @@ describe('ChatOverlay guild integration', () => {
       emit(chatMessage({ id: 'foreign', content: 'foreign guild hello', channelId: 'g-other', source: 'guild' }));
     });
     expect(await screen.findByText('foreign guild hello')).toBeTruthy();
+  });
+
+  it('shows a live guild:invite (backend inviteId / guildColorHex) and accepts it by inviteId', async () => {
+    renderOverlay({ id: 'u-me', username: 'Me', role: 'user' });
+    await screen.findByText('Fallout 76');
+    await waitFor(() => expect(lastSocket()).toBeTruthy());
+    await act(async () => {
+      emit({ type: 'guild:invite', payload: {
+        inviteId: 'inv-9', guildId: 'g-2', guildName: 'Dawn Crew', guildTag: 'DAWN', guildColorHex: '#57DBDB',
+        inviterName: 'Boss', createdAt: '2026-12-02T10:00:00.000Z',
+      } });
+    });
+    const toast = await screen.findByTestId('guild-invite-toast');
+    const chip = toast.querySelector('[data-fcm-guild-tag="true"]') as HTMLElement;
+    expect(chip.textContent).toBe('[DAWN]');
+    expect(chip.style.color).toBe('rgb(87, 219, 219)');
+    fireEvent.click(within(toast).getByRole('button', { name: 'ACCEPT' }));
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/guilds/invites/inv-9/accept'));
+  });
+
+  it('badges the Roster sub-tab with pending applications for Officers', async () => {
+    guildMe = { guild: myGuild, rank: 'officer', joinedAt: null, pendingApplicationCount: 3, invites: [], applications: [] };
+    const { container } = renderOverlay({ id: 'u-me', username: 'Me', role: 'user' });
+    await screen.findByText('Fallout 76');
+    await waitFor(() => expect(container.querySelector('[data-fcm-main-tab="guild"]')).not.toBeNull());
+    fireEvent.click(container.querySelector('[data-fcm-main-tab="guild"]') as HTMLElement);
+    const roster = await waitFor(() => {
+      const el = container.querySelector('[data-fcm-guild-subtab="roster"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(roster.textContent).toContain('3');
   });
 
   it('opens guild chat with the motd and requests guild history', async () => {

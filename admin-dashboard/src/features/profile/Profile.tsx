@@ -7,6 +7,7 @@ import { useParams, useOutletContext, Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { fo76NameOf, userDisplayName } from '../../utils/userDisplayName';
+import { GuildChip } from '../chat/guilds/GuildChip';
 import type { AuthUser } from '../../contexts/AuthContext';
 
 interface ProfileData {
@@ -25,6 +26,9 @@ interface ProfileData {
   isMuted: boolean;
   muteExpiresAt: string | null;
   role: string;
+  /** Guild tag/color for the [GUILD] chip; omitted when the user has no tagged guild. */
+  guildTag?: string;
+  guildColor?: string;
 }
 
 interface MessageRecord {
@@ -235,7 +239,11 @@ export default function Profile() {
         {/* Name + badges + meta grid */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '4px' }}>
-            <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--phosphor-color)' }}>{displayName}</h2>
+            <h2 style={{ margin: 0, fontSize: '20px', color: 'var(--phosphor-color)' }}>
+              <GuildChip tag={profile.guildTag} color={profile.guildColor} fallbackColor="var(--phosphor-color)" />
+              {profile.guildTag ? ' ' : null}
+              {displayName}
+            </h2>
             <span style={badge(roleColor, 'rgba(212, 176, 64, 0.08)')}>{profile.role.toUpperCase()}</span>
             <span style={badge(statusTxt.color)}>{statusTxt.text}</span>
           </div>

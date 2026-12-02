@@ -20,14 +20,14 @@ jest.mock('../src/utils/resolveActorId', () => ({ __esModule: true, resolveInter
 jest.mock('../src/services/userRoleService', () => ({ __esModule: true, getEffectiveRole: jest.fn(async () => 'user'), isPrivilegedRole: () => false }));
 jest.mock('../src/services/guilds/guildChatService', () => ({ __esModule: true, loadGuildHistory: jest.fn() }));
 jest.mock('../src/services/guilds/guildService', () => {
-  class GuildError extends Error { constructor(status, message) { super(message); this.status = status; } }
+  class GuildError extends Error { constructor(status, message, code) { super(message); this.status = status; if (code) this.code = code; } }
   return {
     __esModule: true,
     GuildError,
     UUID_RE: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     listDirectory: jest.fn(async () => ({ guilds: [{ id: 'g' }], nextCursor: null })),
     createGuild: jest.fn(async () => ({ id: 'new' })),
-    joinGuild: jest.fn(async () => { throw new GuildError(409, 'This guild is full.'); }),
+    joinGuild: jest.fn(async () => { throw new GuildError(409, 'This guild is full.', 'guild_full'); }),
     getMembership: jest.fn(),
   };
 });
@@ -73,7 +73,8 @@ test('GuildError maps to its HTTP status; a malformed guild id is a 404', async 
   process.env.GUILDS_ENABLED = 'true';
   const full = await request(app()).post(`/api/guilds/${GUILD_ID}/join`);
   expect(full.status).toBe(409);
-  expect(JSON.stringify(full.body)).toContain('This guild is full.');
+  expect(full.body).toMatchObject({ status: 409, detail: 'This guild is full.', code: 'guild_full' });
   const bad = await request(app()).post('/api/guilds/not-a-uuid/join');
   expect(bad.status).toBe(404);
+  expect(bad.body.code).toBe('guild_not_found');
 });

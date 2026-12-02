@@ -5,7 +5,7 @@
  */
 import { guildColorHex, safeGuildHex } from './guildColors';
 import type {
-  GuildDetail, GuildDirectoryPage, GuildInvite, GuildMe, GuildMember, GuildOwnApplication,
+  GuildDetail, GuildDirectoryPage, GuildInvite, GuildInviteCandidate, GuildMe, GuildMember, GuildOwnApplication,
   GuildRank, GuildRecruitment, GuildReviewApplication, GuildSummary,
 } from './guildTypes';
 
@@ -66,24 +66,28 @@ export function clampGuildMemberCap(value: number): number {
 
 /**
  * Friendly text for a server rejection. The backend answers with RFC 7807
- * Problem Details; when it includes a machine `code` we map the tag/name
- * rejections to stable wording, otherwise the server `detail` is shown verbatim.
+ * Problem Details plus a machine `code` (GuildError codes in
+ * backend/src/services/guilds/guildService.ts). Codes listed here get stable
+ * wording; every other code (for example `not_eligible`, whose `detail` names
+ * the exact reason) shows the server `detail` verbatim.
  */
 const GUILD_ERROR_CODES: Record<string, string> = {
+  tag_format: 'Tags must be 2-5 characters, A-Z and 0-9 only.',
   tag_reserved: 'That tag is reserved.',
   tag_blocked: 'That tag is not allowed.',
+  tag_prohibited: 'That tag is not allowed.',
   tag_taken: 'Another guild already uses that tag.',
   tag_held: 'That tag belonged to a guild disbanded in the last 30 days and is on hold.',
   tag_cooldown: 'Tags can only be changed once every 30 days.',
-  tag_changed_recently: 'Tags can only be changed once every 30 days.',
-  tag_invalid: 'Tags must be 2-5 characters, A-Z and 0-9 only.',
   name_taken: 'Another guild already uses that name.',
   name_held: 'That name belonged to a guild disbanded in the last 30 days and is on hold.',
   name_blocked: 'That name is not allowed.',
   already_in_guild: 'You are already in a guild.',
   guild_full: 'This guild is full.',
-  not_eligible: 'Your account cannot create a guild yet.',
   application_limit: 'You can have at most 3 pending applications.',
+  already_applied: 'You already applied to this guild.',
+  already_invited: 'That player already has a pending invite.',
+  target_in_guild: 'That player is already in a guild.',
 };
 
 export function guildErrorMessage(err: unknown, fallback = 'Something went wrong.'): string {
@@ -100,6 +104,8 @@ export function guildErrorMessage(err: unknown, fallback = 'Something went wrong
 
 export interface GuildPermissions {
   canChat: boolean;
+  /** Officers may claim leadership after 60 days of Guild Master inactivity (server-checked). */
+  canClaim: boolean;
   canLeave: boolean;
   canInvite: boolean;
   canReviewApplications: boolean;
@@ -116,6 +122,7 @@ export function guildPermissions(rank: GuildRank | null | undefined): GuildPermi
   const isOfficerPlus = rank === 'master' || rank === 'officer';
   return {
     canChat: !!rank,
+    canClaim: rank === 'officer',
     canLeave: rank === 'officer' || rank === 'member',
     canInvite: isOfficerPlus,
     canReviewApplications: isOfficerPlus,
@@ -310,23 +317,29 @@ const recruitment = (v: unknown): GuildRecruitment => (v === 'open' || v === 'ap
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw | null => (v && typeof v === 'object' ? v as Raw : null);
 
+/**
+ * `serializeGuild` on the backend sends the preset id as `color` and its hex as
+ * `colorHex`. A `color` that is already a hex is accepted as the hex.
+ */
 export function normalizeGuildSummary(raw: unknown): GuildSummary | null {
   const g = obj(raw);
   if (!g || !str(g.id) || !str(g.name)) return null;
-  const colorPresetId = str(g.colorPresetId) ?? str(g.color_preset_id);
+  const rawColor = str(g.color);
+  const colorIsHex = !!safeGuildHex(rawColor);
+  const colorPresetId = colorIsHex ? null : rawColor;
   const tag = str(g.tag);
   return {
     id: g.id as string,
     name: g.name as string,
     tag: tag ? tag.toUpperCase() : null,
     colorPresetId,
-    color: safeGuildHex(g.color) ?? safeGuildHex(g.guildColor) ?? guildColorHex(colorPresetId),
+    color: safeGuildHex(g.colorHex) ?? (colorIsHex ? safeGuildHex(rawColor) : null) ?? guildColorHex(colorPresetId),
     description: str(g.description),
-    emblemUrl: str(g.emblemUrl) ?? str(g.emblem_url),
+    emblemUrl: str(g.emblemUrl),
     recruitment: recruitment(g.recruitment),
-    memberCount: num(g.memberCount ?? g.member_count),
-    maxMembers: num(g.maxMembers ?? g.max_members, GUILD_MEMBER_CAP_MAX),
-    activeMembers7d: num(g.activeMembers7d ?? g.active_members_7d),
+    memberCount: num(g.memberCount),
+    maxMembers: num(g.maxMembers, GUILD_MEMBER_CAP_MAX),
+    activeMembers7d: num(g.activeMembers7d),
   };
 }
 
@@ -337,9 +350,8 @@ export function normalizeGuildDetail(raw: unknown): GuildDetail | null {
   return {
     ...base,
     motd: str(g.motd),
-    masterId: str(g.masterId) ?? str(g.master_id),
-    tagChangedAt: str(g.tagChangedAt) ?? str(g.tag_changed_at),
-    createdAt: str(g.createdAt) ?? str(g.created_at),
+    tagChangedAt: str(g.tagChangedAt),
+    createdAt: str(g.createdAt),
   };
 }
 
@@ -350,7 +362,7 @@ export function normalizeGuildMember(raw: unknown): GuildMember | null {
   if (!m || !userId || !r) return null;
   return {
     userId,
-    username: str(m.username) ?? str(m.displayName) ?? 'Unknown',
+    username: str(m.displayName) ?? str(m.username) ?? 'Unknown',
     rank: r,
     online: m.online === true,
     joinedAt: str(m.joinedAt) ?? str(m.joined_at),
@@ -358,15 +370,20 @@ export function normalizeGuildMember(raw: unknown): GuildMember | null {
   };
 }
 
+/**
+ * A pending invite from `GET /api/guilds/me` (`id`) or a live `guild:invite`
+ * frame (`inviteId`). The guild color arrives as `guildColorHex`.
+ */
 export function normalizeGuildInvite(raw: unknown): GuildInvite | null {
   const i = obj(raw);
-  if (!i || !str(i.id) || !str(i.guildId)) return null;
+  const id = i ? str(i.id) ?? str(i.inviteId) : null;
+  if (!i || !id || !str(i.guildId)) return null;
   return {
-    id: i.id as string,
+    id,
     guildId: i.guildId as string,
     guildName: str(i.guildName) ?? 'A guild',
     guildTag: str(i.guildTag),
-    guildColor: safeGuildHex(i.guildColor),
+    guildColor: safeGuildHex(i.guildColorHex) ?? safeGuildHex(i.guildColor),
     inviterName: str(i.inviterName) ?? 'Someone',
     createdAt: str(i.createdAt),
   };
@@ -406,6 +423,7 @@ export function normalizeGuildMe(raw: unknown): GuildMe {
   return {
     guild,
     rank: guild ? rank(m.rank) ?? 'member' : null,
+    pendingApplicationCount: guild ? num(m.pendingApplicationCount) : 0,
     invites: list(m.invites, normalizeGuildInvite),
     applications: list(m.applications, normalizeOwnApplication),
   };
@@ -422,6 +440,24 @@ export function normalizeGuildMembers(raw: unknown): GuildMember[] {
 
 export function normalizeReviewApplications(raw: unknown): GuildReviewApplication[] {
   return list(obj(raw)?.applications, normalizeReviewApplication);
+}
+
+function normalizeInviteCandidate(raw: unknown): GuildInviteCandidate | null {
+  const u = obj(raw);
+  const userId = u ? str(u.userId) : null;
+  const displayName = u ? str(u.displayName) : null;
+  if (!u || !userId || !displayName) return null;
+  return { userId, displayName, avatarUrl: str(u.avatarUrl), inGuild: u.inGuild === true };
+}
+
+/** `GET /api/guilds/:id/invite-search` -> `{ users }`. */
+export function normalizeInviteCandidates(raw: unknown): GuildInviteCandidate[] {
+  return list(obj(raw)?.users, normalizeInviteCandidate);
+}
+
+/** Path for the Officer+ invite search (2+ characters; the server returns up to 10). */
+export function guildInviteSearchPath(guildId: string, q: string): string {
+  return `/api/guilds/${encodeURIComponent(guildId)}/invite-search?q=${encodeURIComponent(q.trim())}`;
 }
 
 /** Guild identity carried on a chat message or `user:identity_updated` frame. */
@@ -471,13 +507,17 @@ export function guildHistoryFrame(before?: string) {
 
 type HistoryRow = Record<string, unknown>;
 
-/** Guild history rows may carry `guild_id` instead of `channel_id`; both map to channelId. */
+/**
+ * Channel id of a `chat:history` row. Guild history (the reply to
+ * `guild:history`) sends `channel_id` = guild id plus `source: 'guild'`, the
+ * same shape as channel history; `guild_id` is accepted as a fallback only.
+ */
 export function historyRowChannelId(m: HistoryRow): string {
   const v = m.channel_id ?? m.channelId ?? m.guild_id ?? m.guildId;
   return typeof v === 'string' ? v : '';
 }
 
-/** A row from guild history without an explicit source is a guild message. */
+/** Row source; the server always sends it (`'guild'` for guild history). */
 export function historyRowSource(m: HistoryRow): string {
   if (typeof m.source === 'string' && m.source) return m.source;
   if ((m.guild_id ?? m.guildId) && !(m.channel_id ?? m.channelId)) return 'guild';

@@ -16,11 +16,13 @@ import { DEFAULT_GUILD_COLOR_ID, GUILD_COLOR_PRESETS, guildColorHex } from './gu
 import {
   GUILD_APPLICATION_MAX, GUILD_DESCRIPTION_MAX, GUILD_MEMBER_CAP_MAX, GUILD_MEMBER_CAP_MIN, GUILD_MOTD_MAX,
   GUILD_NAME_MAX, GUILD_RANK_LABELS, GUILD_RECRUITMENT_LABELS, clampGuildMemberCap, filterGuildDirectory,
-  guildDirectoryAction, guildErrorMessage, guildMemberActions, guildPermissions, nextGuildTagChangeAt,
-  normalizeGuildMembers, normalizeReviewApplications, normalizeGuildTagInput, sortGuildRoster,
+  guildDirectoryAction, guildErrorMessage, guildInviteSearchPath, guildMemberActions, guildPermissions, nextGuildTagChangeAt,
+  normalizeGuildMembers, normalizeInviteCandidates, normalizeReviewApplications, normalizeGuildTagInput, sortGuildRoster,
   validateGuildName, validateGuildTag, type GuildMemberAction,
 } from './guildHelpers';
-import type { GuildDetail, GuildMe, GuildMember, GuildRecruitment, GuildReviewApplication, GuildSummary } from './guildTypes';
+import type {
+  GuildDetail, GuildInviteCandidate, GuildMe, GuildMember, GuildRecruitment, GuildReviewApplication, GuildSummary,
+} from './guildTypes';
 
 export type GuildPanelView = 'directory' | 'roster' | 'settings';
 
@@ -356,7 +358,7 @@ function CreateGuildDialog({ ui, onClose, onCreated }: { ui: GuildUi; onClose: (
     setBusy(true);
     try {
       await api.post('/api/guilds', {
-        name: name.trim(), tag, colorPresetId, recruitment,
+        name: name.trim(), tag, color: colorPresetId, recruitment,
         ...(description.trim() ? { description: description.trim() } : {}),
       });
       onCreated();
@@ -493,12 +495,10 @@ function RosterView({ props, guild }: { props: GuildPanelProps; guild: GuildDeta
   );
 }
 
-interface UserSearchResult { userId?: string; id?: string; username?: string; displayName?: string }
-
 function InviteBox({ guildId, ui, onError }: { guildId: string; ui: GuildUi; onError: (t: string | null) => void }) {
   const s = useStyles(ui);
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<{ userId: string; name: string }[]>([]);
+  const [results, setResults] = useState<GuildInviteCandidate[]>([]);
   const [sent, setSent] = useState<string | null>(null);
   useEffect(() => {
     const term = q.trim();
@@ -506,18 +506,18 @@ function InviteBox({ guildId, ui, onError }: { guildId: string; ui: GuildUi; onE
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
-        const res = await api.get<{ results: UserSearchResult[] }>(`/api/block/search?q=${encodeURIComponent(term)}`);
-        if (cancelled) return;
-        setResults((res?.results ?? []).map(r => ({ userId: r.userId ?? r.id ?? '', name: r.displayName ?? r.username ?? '' }))
-          .filter(r => r.userId && r.name).slice(0, 6));
+        // Officer+ search on the guild itself: excludes banned users and the
+        // caller, and flags players who are already in a guild.
+        const res = await api.get<unknown>(guildInviteSearchPath(guildId, term));
+        if (!cancelled) setResults(normalizeInviteCandidates(res).slice(0, 6));
       } catch { if (!cancelled) setResults([]); }
     }, 250);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [q]);
-  const invite = async (r: { userId: string; name: string }) => {
+  }, [q, guildId]);
+  const invite = async (r: GuildInviteCandidate) => {
     try {
       await api.post(`/api/guilds/${guildId}/invite`, { userId: r.userId });
-      onError(null); setSent(r.name); setQ(''); setResults([]);
+      onError(null); setSent(r.displayName); setQ(''); setResults([]);
     } catch (err) { onError(guildErrorMessage(err, 'Could not send the invite.')); }
   };
   return (
@@ -526,9 +526,11 @@ function InviteBox({ guildId, ui, onError }: { guildId: string; ui: GuildUi; onE
         aria-label="Invite a player" style={{ ...s.input, width: '100%', height: '20px' }} />
       {sent && <div role="status" style={{ fontSize: s.small, color: ui.primaryColor, marginTop: '3px' }}>Invite sent to {sent}.</div>}
       {results.map(r => (
-        <div key={r.userId} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '2px 0', fontSize: s.body }}>
-          <span style={{ flex: 1, color: ui.textColor }}>{r.name}</span>
-          <button type="button" style={s.btn()} onClick={() => invite(r)}>INVITE</button>
+        <div key={r.userId} data-testid="guild-invite-candidate" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '2px 0', fontSize: s.body }}>
+          <span style={{ flex: 1, color: ui.textColor }}>{r.displayName}</span>
+          {r.inGuild
+            ? <span style={{ fontSize: s.small, color: ui.dimText }}>IN A GUILD</span>
+            : <button type="button" style={s.btn()} onClick={() => invite(r)}>INVITE</button>}
         </div>
       ))}
     </div>
@@ -550,7 +552,7 @@ function SettingsView({ props, guild }: { props: GuildPanelProps; guild: GuildDe
   const [description, setDescription] = useState(guild.description ?? '');
   const [recruitment, setRecruitment] = useState<GuildRecruitment>(guild.recruitment);
   const [maxMembers, setMaxMembers] = useState(String(guild.maxMembers));
-  const [confirm, setConfirm] = useState<'leave' | 'disband' | null>(null);
+  const [confirm, setConfirm] = useState<'leave' | 'disband' | 'claim' | null>(null);
   const [uploading, setUploading] = useState(false);
   useEffect(() => {
     setMotd(guild.motd ?? ''); setName(guild.name); setTag(guild.tag ?? '');
@@ -565,7 +567,7 @@ function SettingsView({ props, guild }: { props: GuildPanelProps; guild: GuildDe
     const body: Record<string, unknown> = {};
     if (name.trim() !== guild.name) body.name = name.trim();
     if (tag !== (guild.tag ?? '')) body.tag = tag;
-    if (colorPresetId !== guild.colorPresetId) body.colorPresetId = colorPresetId;
+    if (colorPresetId !== guild.colorPresetId) body.color = colorPresetId;
     if (description.trim() !== (guild.description ?? '')) body.description = description.trim();
     if (recruitment !== guild.recruitment) body.recruitment = recruitment;
     const cap = clampGuildMemberCap(Number(maxMembers));
@@ -575,11 +577,12 @@ function SettingsView({ props, guild }: { props: GuildPanelProps; guild: GuildDe
   };
   const nameProblem = validateGuildName(name);
   const tagProblem = tag !== (guild.tag ?? '') ? validateGuildTag(tag) : null;
-  const leaveOrDisband = async (kind: 'leave' | 'disband') => {
+  const confirmAction = async (kind: 'leave' | 'disband' | 'claim') => {
     try {
       if (kind === 'disband') await api.delete(`/api/guilds/${guild.id}`);
+      else if (kind === 'claim') await api.post(`/api/guilds/${guild.id}/claim`, {});
       else await api.post(`/api/guilds/${guild.id}/leave`, {});
-      setError(null); props.onChanged();
+      setError(null); if (kind === 'claim') setSaved('You are now the Guild Master'); props.onChanged();
     } catch (err) { setError(guildErrorMessage(err)); }
   };
   const onEmblem = async (file: File | undefined) => {
@@ -651,20 +654,23 @@ function SettingsView({ props, guild }: { props: GuildPanelProps; guild: GuildDe
         </div>
       )}
       <div style={{ ...s.section, display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+        {perms.canClaim && <button type="button" style={s.btn('ghost')} onClick={() => setConfirm('claim')}>CLAIM LEADERSHIP</button>}
         {perms.canLeave && <button type="button" style={s.btn('danger')} onClick={() => setConfirm('leave')}>LEAVE GUILD</button>}
         {perms.canDisband && <button type="button" style={s.btn('danger')} onClick={() => setConfirm('disband')}>DISBAND GUILD</button>}
         {me?.rank === 'master' && <span style={{ fontSize: '9px', color: ui.dimText, alignSelf: 'center' }}>The Guild Master transfers leadership (Roster) or disbands instead of leaving.</span>}
       </div>
       {confirm && (
-        <Dialog title={confirm === 'leave' ? 'LEAVE GUILD' : 'DISBAND GUILD'} ui={ui} onClose={() => setConfirm(null)}>
+        <Dialog title={confirm === 'leave' ? 'LEAVE GUILD' : confirm === 'claim' ? 'CLAIM LEADERSHIP' : 'DISBAND GUILD'} ui={ui} onClose={() => setConfirm(null)}>
           <div style={{ fontSize: s.body, lineHeight: 1.4 }}>
             {confirm === 'leave'
               ? `Leave ${guild.name}? You can join another guild right away.`
-              : `Disband ${guild.name} for everyone? Its name and tag stay on hold for 30 days.`}
+              : confirm === 'claim'
+                ? 'Officers can take over when the Guild Master has not connected for 60 days. Claim leadership now?'
+                : `Disband ${guild.name} for everyone? Its name and tag stay on hold for 30 days.`}
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
             <button type="button" style={s.btn('ghost')} onClick={() => setConfirm(null)}>CANCEL</button>
-            <button type="button" style={s.btn('danger')} onClick={() => { const c = confirm; setConfirm(null); void leaveOrDisband(c); }}>CONFIRM</button>
+            <button type="button" style={s.btn('danger')} onClick={() => { const c = confirm; setConfirm(null); void confirmAction(c); }}>CONFIRM</button>
           </div>
         </Dialog>
       )}

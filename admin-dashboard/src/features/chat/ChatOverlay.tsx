@@ -4,7 +4,7 @@ import { loadGuildMe, loadGuildDirectory, readPublicGuildDirectory, guildRecover
 import {
   GUILD_MAIN_ID, guildPermissions, guildSubTabs, resolveGuildView, guildErrorMessage, resolveGuildCommand,
   guildSendFrame, guildHistoryFrame, guildIdentityFromPayload, historyRowChannelId, historyRowSource,
-  isGuildMutedForModerator, shouldShowInMainFeed, migrateLegacyPartySettings, normalizeGuildInvite, normalizeGuildMembers,
+  isGuildMutedForModerator, shouldShowInMainFeed, migrateLegacyPartySettings, normalizeGuildInvite,
   type GuildTabView,
 } from './guilds/guildHelpers';
 import type { GuildInvite, GuildRecruitment } from './guilds/guildTypes';
@@ -1752,6 +1752,9 @@ interface PrivateConversationSummary {
   conversationId: string;
   otherUserId: string;
   otherDisplayName: string;
+  /** The other participant's guild tag/color (`pm:list`); absent without a tagged guild. */
+  otherGuildTag?: string | null;
+  otherGuildColor?: string | null;
   lastMessagePreview: string;
   lastMessageSenderId: string | null;
   lastMessageAt: string;
@@ -5750,7 +5753,8 @@ export default function ChatOverlay() {
                 });
               } else if (frame.type === 'guild:invite') {
                 // Non-focus-stealing invite toast + refresh pending invites.
-                const inv = normalizeGuildInvite({ ...frame.payload, id: frame.payload?.id ?? frame.payload?.inviteId });
+                // Live frames carry `inviteId` (the /me list uses `id`); the normalizer reads both.
+                const inv = normalizeGuildInvite(frame.payload);
                 if (inv) setGuildInviteToasts(prev => [...prev.filter(t => t.id !== inv.id).slice(-4), inv]);
                 queryClient.invalidateQueries({ queryKey: ['guild-me'] });
               } else if (frame.type === 'guild:application') {
@@ -5759,14 +5763,10 @@ export default function ChatOverlay() {
                 if (gid) queryClient.invalidateQueries({ queryKey: ['guild-applications', gid] });
                 queryClient.invalidateQueries({ queryKey: ['guild-me'] });
               } else if (frame.type === 'guild:member-update') {
+                // { guildId, action, userId, rank?, previousMasterId?, inviteId? }: a delta,
+                // never the roster itself, so refetch the roster.
                 const gid = typeof frame.payload?.guildId === 'string' ? frame.payload.guildId : null;
-                if (gid) {
-                  if (Array.isArray(frame.payload?.members)) {
-                    queryClient.setQueryData(['guild-members', gid], normalizeGuildMembers(frame.payload));
-                  } else {
-                    queryClient.invalidateQueries({ queryKey: ['guild-members', gid] });
-                  }
-                }
+                if (gid) queryClient.invalidateQueries({ queryKey: ['guild-members', gid] });
                 // Rank or membership changes (including our own kick) live on /me.
                 queryClient.invalidateQueries({ queryKey: ['guild-me'] });
                 queryClient.invalidateQueries({ queryKey: ['guilds'] });
@@ -5843,6 +5843,9 @@ export default function ChatOverlay() {
                     otherDisplayName: senderIsMe
                       ? (existing?.otherDisplayName ?? 'Wanderer')
                       : payload.senderName,
+                    // pm:message carries no guild identity; keep what pm:list resolved.
+                    otherGuildTag: existing?.otherGuildTag ?? null,
+                    otherGuildColor: existing?.otherGuildColor ?? null,
                     lastMessagePreview: payload.content,
                     lastMessageSenderId: payload.senderId,
                     lastMessageAt: payload.createdAt,
@@ -7777,6 +7780,8 @@ export default function ChatOverlay() {
                   whiteSpace: 'nowrap',
                   textShadow: textOutline,
                 }}>
+                  <GuildChip tag={conversation.otherGuildTag} color={conversation.otherGuildColor} fallbackColor={primaryText} />
+                  {conversation.otherGuildTag ? ' ' : null}
                   {conversation.otherDisplayName}
                 </span>
                 <span style={{
@@ -8690,7 +8695,8 @@ export default function ChatOverlay() {
             {guildTabs.map(view => {
               const active = effectiveGuildView === view;
               const unread = view === 'chat' && myGuild ? (unreadMentions[myGuild.id] || 0) : 0;
-              const pending = view === 'directory' ? pendingGuildCount : 0;
+              const pending = view === 'directory' ? pendingGuildCount
+                : view === 'roster' && guildPerms.canReviewApplications ? (guildMe?.pendingApplicationCount ?? 0) : 0;
               return (
                 <span
                   key={view}
