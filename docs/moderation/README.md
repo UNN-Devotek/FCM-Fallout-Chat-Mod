@@ -2,7 +2,7 @@
 
 The moderation subsystem covers: role-based access control, content filtering (AI classifier + word filter + automod rules), spam detection, user reports, ban management with evidence storage, audit logging, and name validation.
 
-> **AI content moderation:** chat, usernames, and party names are classified by the
+> **AI content moderation:** chat, usernames, and guild names/tags are classified by the
 > [OpenAI Moderation API](https://developers.openai.com/api/docs/guides/moderation). While enabled
 > and reachable it is the **primary** content check, but chat enforcement is limited to
 > high-confidence targeted attacks; ordinary Fallout profanity and gameplay violence are not
@@ -113,25 +113,36 @@ See [automod.md](./automod.md) for the full engine description.
 
 ## Reports
 
-## Party Chat Visibility (Moderation)
+## Guild Chat Visibility and Staff Tools
 
-Users with role `owner`, `admin`, or `moderator` receive **all party chat messages from every party** over their WebSocket connection — including parties they are not members of. This is enforced entirely server-side.
+Users with role `owner`, `admin`, or `moderator` receive **all guild chat from every guild** over
+their WebSocket connection, including guilds they are not members of. This is enforced entirely
+server-side.
 
 ### How it works
 
 - At connect-time the backend calls `getEffectiveRole(userId)` (Redis-cached) and stores the result on the `ClientEntry`. Default is `'user'` if resolution fails (fail-safe).
-- When a `party:send` frame is processed, members receive the normal `chat:message` frame. After that, the handler walks the local `clients` map and delivers the same frame to any connected privileged non-member with `_modObserver: true` added at the top level.
-- On multi-instance deployments: the Redis pub/sub party-scope subscriber on each instance performs the same local privileged fan-out, so no privileged client is missed.
+- When a guild message is sent (`guild:send` or `/c`), members receive the normal `chat:message` frame. The handler then delivers the same frame to any connected privileged non-member with `_modObserver: true` inside `payload`. Edits, deletes and typing for guild chat follow the same rule; roster and settings frames do not.
+- On multi-instance deployments the Redis pub/sub `scope:'guild'` subscriber on each instance performs the same local privileged fan-out.
 - **Double-send prevention:** if a privileged user IS a member, the member path delivers the message (without `_modObserver`) and the observer path skips them.
 
 ### Hard authorization boundaries
 
-- Privileged observers are **never** inserted into `party_members`.
-- They **never** appear in `party:member-update` frames.
-- They **never** appear in `GET /api/parties/:id/members`.
-- `GET /api/parties` returns ALL parties (including private) for privileged users so party names can be resolved for moderation; regular users see only their own/public/invited parties.
+- Privileged observers are **never** inserted into `guild_members`.
+- They **never** appear in `guild:member-update` frames or `GET /api/guilds/:id/members`.
 
-See [`docs/realtime/websocket-protocol.md`](../realtime/websocket-protocol.md) — Party Chat section — for the full wire contract and `_modObserver` flag specification.
+### Staff actions
+
+Owners, admins and moderators manage guilds through `/api/admin/guilds/*` (see the
+[API reference](../backend/api-reference.md#guilds-apiguilds)): delete a guild message, reset a tag,
+replace a name with a neutral placeholder, remove a member, change the member cap, disband, and
+edit the extra reserved-tag list. Every action writes an audit log entry. Guild names, tags,
+descriptions and MOTDs go through `findProhibitedPhrase()` (word filter plus the AI identifier
+screen); tags also check a built-in reserved list, a leet-folded blocklist and the staff list.
+Guild chat runs AutoMod with the guild id as the channel, and guild messages can be reported like
+other chat.
+
+See [`docs/realtime/websocket-protocol.md`](../realtime/websocket-protocol.md) — Guild Chat section — for the full wire contract.
 
 See [reports-and-evidence.md](./reports-and-evidence.md) for player reports, ban evidence, audit logs, and name blacklist.
 

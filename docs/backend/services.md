@@ -24,7 +24,7 @@ Service files live in `backend/src/services/`. They contain business logic calle
 
 `persistMessage({ id, content, userId, channelId, parentChannelId, source, createdAt, metadata })` — writes a row to the `messages` table using a raw `INSERT ... ON CONFLICT (id, created_at) DO NOTHING` query. Idempotent. Ordinary WS and legacy HUD producers await the Bull persistence job before broadcasting. Native `/relay` sends explicitly use `waitForPersistence:false` and fan out after queue acceptance so a synchronous HUD RPC does not wait on a worker. See `messagePersistencePolicy.ts`, `ingestMessage.ts`, and [HUD retry safety](../overlay/zfe/hud-send-retries.md).
 
-The `metadata` column accepts arbitrary JSONB (e.g. party invite embed data).
+The `metadata` column accepts arbitrary JSONB (e.g. embed data).
 
 ---
 

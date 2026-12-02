@@ -102,7 +102,7 @@ TimescaleDB hypertable (`init.sql:94`). Composite PK `(id, created_at)` required
 | `source` | `'game'` \| `'discord'` \| `'hud'` \| `'relay'` \| `'mcp'` \| `'ws'` |
 | `relay_seq` | Optional monotonic relay cursor used to join push and poll/history; ordinary chat may omit it during degraded Redis availability |
 | `is_deleted` | Soft delete; message content retained for moderation |
-| `metadata` | Optional JSON payload (e.g. party invite embeds) |
+| `metadata` | Optional JSON payload (e.g. embed data) |
 
 Note: Prisma cannot model the FK from `reports.message_id` to `messages` due to the composite PK. Use raw queries for report-message lookups (`schema.prisma:216-218`).
 
@@ -136,32 +136,58 @@ baseline `db push` followed by `migrate deploy` startup sequence.
 
 ---
 
-## Party System
+## Guild System
 
-### `parties` (`Party`)
+Guilds replaced parties (spec: [docs/product/guilds.md](../product/guilds.md); migration
+`20261202000000_add_guilds`). Party data was not migrated.
 
-User-created community chat rooms.
+### `guilds` (`Guild`)
 
 | Column | Notes |
 |---|---|
-| `is_private` | Public parties feed the overlay public-mode combined feed |
-| `reap_policy` | `persistent` \| `ephemeral` (enum `party_reap_policy`) |
-| `owner_id` FK → `users` | CASCADE on delete — deleting a user hard-deletes the parties they own, cascading to that party's `party_members`, `party_invites`, and `party_messages` (every member loses the party and its history; there is no ownership-transfer step) |
-| `last_message_at` | Updated on new `party_messages` row for activity sorting |
-| `is_deleted` | Soft delete (normal lifecycle). Distinct from the owner-delete hard cascade above. |
+| `name` / `name_normalized` | Display name and its unique folded form |
+| `tag` / `tag_normalized` | Optional 2-5 character chat tag; unique folded form. `tag_changed_at` drives the change cooldown |
+| `color_preset_id` | One of the fixed guild colour presets (`guildPolicy.ts`) |
+| `description`, `motd`, `emblem_url` | Profile text; MOTD is members-only; emblem lives under the MinIO `party-images/` prefix |
+| `recruitment` | `open` \| `apply` \| `invite` (enum `guild_recruitment`) |
+| `max_members` | Default 50; staff may change it |
+| `master_id` FK → `users` | SET NULL on delete; the 10-minute succession sweep then promotes an Officer or disbands |
+| `member_count`, `active_members_7d`, `messages_7d`, `activity_score`, `activity_computed_at` | Directory ranking, recomputed by the guild activity job |
+| `last_message_at` | Updated on each guild message |
+| `disbanded_at` | Soft disband; disbanded guilds leave the directory and lose their members |
 
-### `party_members` (`PartyMember`)
+Index `(disbanded_at, activity_score DESC)` serves the directory.
 
-Role values: `owner` \| `comod` \| `member` (enum `party_role`). Unique `(party_id, user_id)`.
+### `guild_members` (`GuildMember`)
 
-### `party_invites` (`PartyInvite`)
+Rank values: `master` \| `officer` \| `member` (enum `guild_rank`). **Unique `user_id`**: one guild
+per user, enforced by the database. `last_active_at` is touched at most hourly by chat.
+Both FKs cascade on delete.
 
-Status: `pending` \| `accepted` \| `declined` \| `expired`. Unique `(party_id, invitee_id)`.
+### `guild_invites` (`GuildInvite`) / `guild_applications` (`GuildApplication`)
 
-### `party_messages` (`PartyMessage`)
+Invite status: `pending` \| `accepted` \| `declined` \| `cancelled` \| `expired`.
+Application status: `pending` \| `approved` \| `denied` \| `withdrawn` \| `cancelled` \| `expired`.
+Unique per `(guild_id, invitee_id)` / `(guild_id, applicant_id)`; pending rows expire after 7 days.
 
-Composite PK `(id, created_at)` (TimescaleDB candidate). Denormalizes `username` for read performance.
-Both FKs are **CASCADE on delete**: `party_id` → `parties` (a deleted party takes its messages with it — required so the `owner_id` owner-delete cascade does not stall on another member's messages) and `user_id` → `users` (a deleted author's messages are removed).
+### `guild_messages` (`GuildMessage`)
+
+Composite PK `(id, created_at)` like the other message tables; denormalized `username`,
+`source` `'guild'`, soft delete (`is_deleted`) and `edited_at`. Both FKs cascade on delete.
+
+### `guild_name_holds` (`GuildNameHold`)
+
+Normalized name/tag released by a disbanded guild, blocked from reuse until `released_at`
+(30 days). Deleted by the guild activity job once due.
+
+### Retired party tables
+
+`parties`, `party_members`, `party_invites` and `party_messages` (and their Prisma models) stay in
+the schema until a later release drops them, but they are empty: migration
+`20261202000100_retire_parties_wipe` and the matching `retire-parties-wipe` post-push patch delete every
+row, and no code writes them any more.
+
+## Private Messages
 
 ### `private_conversations` (`PrivateConversation`)
 
@@ -169,7 +195,7 @@ One row per sorted user pair (`user_a_id`, `user_b_id`) for overlay private mess
 
 ### `private_messages` (`PrivateMessage`)
 
-Separate storage for PM traffic. Composite PK `(id, created_at)` matches the main/party message tables. `conversation_id` cascades on delete to `private_conversations`; `sender_id` cascades on delete to `users`. PMs are intentionally **not** stored in `messages` or `party_messages`, so they never enter public channel history, party history, or the Discord relay path.
+Separate storage for PM traffic. Composite PK `(id, created_at)` matches the main/guild message tables. `conversation_id` cascades on delete to `private_conversations`; `sender_id` cascades on delete to `users`. PMs are intentionally **not** stored in `messages` or `party_messages`, so they never enter public channel history, party history, or the Discord relay path.
 
 ---
 
@@ -219,13 +245,13 @@ One-to-many with `bans`. Text content stored inline; images stored in MinIO (`ba
 
 ### `audit_logs` (`AuditLog`)
 
-TimescaleDB hypertable. Composite PK `(id, created_at)`. `target_id` is **polymorphic** — it intentionally has no FK (targets can be users, parties, messages, etc.). The FK to `users` was removed in migration `20260601_drop_audit_target_fkey` to prevent P2003 errors on party/message audit entries.
+TimescaleDB hypertable. Composite PK `(id, created_at)`. `target_id` is **polymorphic** — it intentionally has no FK (targets can be users, guilds, messages, etc.). The FK to `users` was removed in migration `20260601_drop_audit_target_fkey` to prevent P2003 errors on party/message audit entries.
 
 | Column | Notes |
 |---|---|
 | `actor_id` FK → `users` | SET NULL on delete; null = system action |
 | `action` | String action label, e.g. `'ban'`, `'mute'`, `'automod_violation'` |
-| `target_type` | `'user'` \| `'party'` \| `'message'` etc. |
+| `target_type` | `'user'` \| `'guild'` \| `'message'` etc. |
 | `metadata` | JSONB; action-specific detail |
 
 Purged after 90 days via TimescaleDB retention policy (`init.sql:172-177`).

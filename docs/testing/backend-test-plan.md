@@ -15,14 +15,18 @@ Redis needed for most suites.
 |-------|---------------|
 | `autoMessages.test.js` | `firePeerJoinAnnounce`/`fireWelcome` Redis dedup logic |
 | `autoModService.test.js` | `filterContent` phrase/regex matching, `detectSpam` sliding-window |
-| `broadcastToPartyMembers.test.js` | Party broadcast fanout |
 | `endpointNormalize.test.js` | `normalizeWorldEndpoint` / `isCanonicalWorldEndpoint` |
 | `errorHandler.test.js` | RFC 7807 error shape + middleware chain |
 | `fsmAuthority.test.js` | `firePeerJoinAnnounce` name-overlap trigger + FSM gate predicate |
 | `health.test.js` | `GET /api/health` + `GET /api/version` response shapes |
 | `integration.test.js` | Auth middleware contract, rate-limit headers, input validation |
-| `partiesController.test.js` | Party create/join/leave/invite HTTP contracts |
-| `partyReap.test.js` | Ephemeral + persistent party GC logic; `startPartyReapJob` overlap guard (startup reconcile + interval ticks never run concurrently) |
+| `guildPolicy.test.js` | Pure guild rules: tag format, reserved/leet/blocklist checks, names, ranks, timings, colours, activity ranking |
+| `guildService.test.js` | Guild lifecycle against an in-memory Prisma with a row-lock mutex: create, tag cooldown, recruitment modes, applications, invites, capacity race, kick/leave, claim, succession |
+| `guildRoutes.test.js` | `/api/guilds` transport: `GUILDS_ENABLED` 404 gate, `{ data }` wrapping, GuildError status mapping |
+| `guildChat.test.js` | `sendGuildMessage` paths and `/c` command routing |
+| `guildSocketFrames.test.js` | Real game-socket callback: retired `party:*` frames, `guild:send`, `guild:history` |
+| `guildCosmetics.test.js` | Guild tag/colour on live chat frames and history rows |
+| `guildActivityJob.test.js` | Guild activity job: expiry, hold release, succession sweep, activity recompute, pass failure escalation |
 | `onlineSnapshotJob.test.js` | Snapshot sampler + retention purge overlap guards (skip while previous run pending) and schedule registration |
 | `phase4SameServer.test.js` | Same-server matching (4-phase endpoint overlap) |
 | `presence-flow.test.js` | `presence:update` → endpoint-update flow |
@@ -120,12 +124,12 @@ have no isolated unit tests.
 
 ### Priority 4 — jobs / cron
 
-Background jobs run silently. A bug here means data rot (stale sessions, uncleaned parties, missed
+Background jobs run silently. A bug here means data rot (stale sessions, stale guild invites/leadership, missed
 snapshots) with no visible error.
 
 | Job | What to test |
 |-----|-------------|
-| `jobs/partyReap.ts` | Covered by `partyReap.test.js` (ephemeral + persistent GC, invite expiry, overlap guard). Still TODO: last-member end-session. |
+| `jobs/guildActivity.ts` | Covered by `guildActivityJob.test.js` (expiry, holds, succession sweep, activity recompute, failure escalation). Still TODO: the startup/interval overlap guard. |
 | `jobs/onlineSnapshotJob.ts` | Overlap guards covered by `onlineSnapshotJob.test.js`. Still TODO: assert `dbQuery` called with correct `online_count` payload; non-fatal on DB error path. |
 | `jobs/wikiSyncSchedule.ts` | Delegates to `runIncrementalSync`; errors swallowed without crashing. |
 | `jobs/campSyncSchedule.ts` | Same pattern as wiki sync. |

@@ -33,7 +33,7 @@ import prisma from './config/prisma';
 import { Prisma } from '@prisma/client';
 import { errorHandler, createError } from './middleware/errorHandler';
 import { requireCookieRequestOrigin } from './middleware/cookieRequestOrigin';
-import { apiLimiter, authLimiter, debugReportLimiter, channelsLimiter, partiesListLimiter } from './middleware/rateLimiter';
+import { apiLimiter, authLimiter, debugReportLimiter, channelsLimiter, guildsListLimiter } from './middleware/rateLimiter';
 import { requireAdminKey } from './middleware/requireAdminKey';
 import { requireClientAuth } from './middleware/requireClientAuth';
 import { query as dbQueryFn, pool as dbPool } from './config/database';
@@ -94,8 +94,9 @@ import { refreshSupporterFromDiscord } from './services/supporterSyncService';
 import { captureAvatar, buildAvatarUrl } from './services/avatarService';
 import { getAvatarObject, getPartyImageObject } from './config/storage';
 import * as roleVerificationService from './services/roleVerificationService';
-import { handleConnection, broadcast, broadcastMessageDeletion, broadcastReportAlert, broadcastChannelUpdate, broadcastCommandsUpdate, getClientCount, initPubSub, snapshotActiveClients, resolveDisplayName, pushToUser, isUserWsConnected, isPendingDisconnect, refreshClientIdentity, broadcastToPartyMembers, broadcastToUsers, getConnectedUserIds, refreshClientBlocks } from './websocket/handlers';
-import { startPartyReapJob } from './jobs/partyReap';
+import { handleConnection, broadcast, broadcastMessageDeletion, broadcastReportAlert, broadcastChannelUpdate, broadcastCommandsUpdate, getClientCount, initPubSub, snapshotActiveClients, resolveDisplayName, pushToUser, isUserWsConnected, isPendingDisconnect, refreshClientIdentity, broadcastToUsers, refreshClientBlocks } from './websocket/handlers';
+import { startGuildActivityJob } from './jobs/guildActivity';
+import { guildsEnabled } from './config/features';
 import { startWikiIngestJob } from './jobs/wikiIngest';
 import { startWikiSyncSchedule } from './jobs/wikiSyncSchedule';
 import { triggerWikiIngest, getWikiUpdates } from './controllers/wikiAdminController';
@@ -103,18 +104,25 @@ import { triggerCampIngest, getCampUpdates } from './controllers/campAdminContro
 import { ingestCampDatabase, isCampTableEmpty } from './services/campService';
 import { startCampSyncSchedule } from './jobs/campSyncSchedule';
 import { shouldStartBackgroundJobs } from './utils/runtimeEnvironment';
-import partiesRouter from './routes/parties';
+import guildsRouter from './routes/guilds';
 import giveawaysRouter, { adminCancelGiveaway } from './routes/giveaways';
 import * as giveawayService from './services/giveawayService';
 import { finalizeMessage } from './services/ingestMessage';
 import {
-  adminListParties,
-  adminGetParty,
-  adminListPartyMessages,
-  adminDeletePartyMessage,
-  listPublicParties,
-  listPublicPartyMessages,
-} from './controllers/partiesController';
+  requireGuildsEnabled,
+  listPublicGuilds,
+  adminListGuilds,
+  adminGetGuild,
+  adminListMessages as adminListGuildMessages,
+  adminDeleteMessage as adminDeleteGuildMessage,
+  adminResetTag as adminResetGuildTag,
+  adminResetName as adminResetGuildName,
+  adminRemoveMember as adminRemoveGuildMember,
+  adminSetCap as adminSetGuildCap,
+  adminDisband as adminDisbandGuild,
+  adminGetReservedTags as adminGetGuildReservedTags,
+  adminSetReservedTags as adminSetGuildReservedTags,
+} from './controllers/guildsController';
 import { requireDiscordRole } from './middleware/auth';
 import { backfillMissingRelaySeq, seedRelaySeq } from './services/relay/relaySeq';
 import { applyPostPushPatches } from './scripts/applyPostPushPatches';
@@ -1904,8 +1912,9 @@ app.get('/avatars/:discordId', apiLimiter, async (req: Request, res: Response) =
   }
 });
 
-// -- Served party images -------------------------------------------------------
-// Streams party-chat images (MinIO key party-images/<uuid>.<ext>) from our own
+// -- Served party images / guild emblems --------------------------------------
+// Streams images stored under the MinIO party-images/ prefix (historical party
+// chat images and guild emblems, key party-images/<uuid>.<ext>) from our own
 // domain. The imageId path param is <uuid>.<ext> (e.g. abc123.jpg).
 // The id must be <uuid>.<safe-ext> to reject path traversal / arbitrary reads.
 app.get('/party-images/:imageId', apiLimiter, async (req: Request, res: Response) => {
@@ -1947,12 +1956,12 @@ app.use('/api/wiki', wikiRouter);
 // Serves autocomplete results from the local camp_items table.
 app.use('/api/camp', campRouter);
 
-// Public, unauthenticated, read-only party endpoints (logged-out website overlay).
-// Registered BEFORE the auth-gated /api/parties mount so these specific routes are
-// not captured by requireClientAuth. Strictly limited to PUBLIC parties.
-app.get('/api/parties/public', partiesListLimiter, listPublicParties);
-app.get('/api/parties/public/:id/messages', partiesListLimiter, listPublicPartyMessages);
-app.use('/api/parties', requireClientAuth, partiesRouter);
+// Public, unauthenticated, read-only guild directory (logged-out website).
+// Registered BEFORE the auth-gated /api/guilds mount so it is not captured by
+// requireClientAuth. Directory fields only: never rosters, chat, motd or settings.
+// /api/parties is gone, so old clients get 404 and hide the Party tab.
+app.get('/api/guilds/public', guildsListLimiter, listPublicGuilds);
+app.use('/api/guilds', requireClientAuth, guildsRouter);
 app.use('/api/giveaways', requireClientAuth, giveawaysRouter);
 app.use('/api/block', requireClientAuth, blockRouter);
 app.use('/api/reports', reportsRouter);
@@ -2012,27 +2021,27 @@ app.use('/admin/debug/community-stats', communityStatsDebugRouter);
 // the official postgres image; add `postgresql-client` if using a slim variant.
 app.use('/admin/migration', requireMigrationKey, migrationRouter);
 
-// Party admin endpoints — view all parties (incl. private), messages, and delete messages.
-// Gated by Discord role (OWNER|ADMIN) for /api/admin/* and X-Admin-API-Key for /admin/debug/*.
-// These share the same handler functions — only the auth middleware differs.
-import { PARTIES_ENABLED } from './config/features';
-// Feature gate: when PARTIES_ENABLED is false (default), the admin + debug party
-// endpoints also return a clean JSON 404 so the feature is fully inert.
-const requirePartiesEnabled: express.RequestHandler = (_req, _res, next) =>
-  PARTIES_ENABLED ? next() : next(createError(404, 'Not found'));
-app.get('/api/admin/parties', requirePartiesEnabled, requireDiscordRole('owner', 'admin'), adminListParties);
-app.get('/api/admin/parties/:id', requirePartiesEnabled, requireDiscordRole('owner', 'admin'), adminGetParty);
-app.get('/api/admin/parties/:id/messages', requirePartiesEnabled, requireDiscordRole('owner', 'admin'), adminListPartyMessages);
-app.delete('/api/admin/parties/:partyId/messages/:messageId', requirePartiesEnabled, requireDiscordRole('owner', 'admin'), adminDeletePartyMessage);
+// Guild staff tools (owner|admin|moderator). Every action is audited in guildService.
+const guildStaff = [requireGuildsEnabled, requireDiscordRole('owner', 'admin', 'moderator')];
+app.get('/api/admin/guilds', ...guildStaff, adminListGuilds);
+app.get('/api/admin/guilds/reserved-tags', ...guildStaff, adminGetGuildReservedTags);
+app.put('/api/admin/guilds/reserved-tags', ...guildStaff, adminSetGuildReservedTags);
+app.get('/api/admin/guilds/:id', ...guildStaff, adminGetGuild);
+app.get('/api/admin/guilds/:id/messages', ...guildStaff, adminListGuildMessages);
+app.delete('/api/admin/guilds/:id/messages/:messageId', ...guildStaff, adminDeleteGuildMessage);
+app.post('/api/admin/guilds/:id/reset-tag', ...guildStaff, adminResetGuildTag);
+app.post('/api/admin/guilds/:id/reset-name', ...guildStaff, adminResetGuildName);
+app.delete('/api/admin/guilds/:id/members/:userId', ...guildStaff, adminRemoveGuildMember);
+app.patch('/api/admin/guilds/:id/cap', ...guildStaff, adminSetGuildCap);
+app.post('/api/admin/guilds/:id/disband', ...guildStaff, adminDisbandGuild);
 
 // Giveaway admin — force-cancel any active giveaway (owner|admin|mod only)
 app.delete('/api/admin/giveaways/:shortId', requireDiscordRole('owner', 'admin', 'moderator'), adminCancelGiveaway);
 
-// X-Admin-API-Key debug mirrors (CLI tooling)
-app.get('/admin/debug/parties', apiLimiter, requirePartiesEnabled, requireAdminKey, adminListParties);
-app.get('/admin/debug/parties/:id', apiLimiter, requirePartiesEnabled, requireAdminKey, adminGetParty);
-app.get('/admin/debug/parties/:id/messages', apiLimiter, requirePartiesEnabled, requireAdminKey, adminListPartyMessages);
-app.delete('/admin/debug/parties/:partyId/messages/:messageId', apiLimiter, requirePartiesEnabled, requireAdminKey, adminDeletePartyMessage);
+// X-Admin-API-Key debug mirrors (CLI tooling, read-only)
+app.get('/admin/debug/guilds', apiLimiter, requireGuildsEnabled, requireAdminKey, adminListGuilds);
+app.get('/admin/debug/guilds/:id', apiLimiter, requireGuildsEnabled, requireAdminKey, adminGetGuild);
+app.get('/admin/debug/guilds/:id/messages', apiLimiter, requireGuildsEnabled, requireAdminKey, adminListGuildMessages);
 
 // Wiki catalog — admin endpoints (owner|admin only)
 // POST /api/admin/wiki/ingest  — trigger ingestion (incremental default or full)
@@ -2556,9 +2565,8 @@ attachChatUpgradeRouter(server, wss);
 (global as any).broadcastReportAlert = broadcastReportAlert;
 (global as any).broadcastChannelUpdate = broadcastChannelUpdate;
 (global as any).broadcastCommandsUpdate = broadcastCommandsUpdate;
-// Party helpers — used by partiesController for invite pushes and member-update broadcasts
+// Push helper — used by controllers that notify one user's live sessions.
 (global as any).pushToUser = pushToUser;
-(global as any).broadcastToPartyMembers = broadcastToPartyMembers;
 // Block enforcement — blockController calls this on add/remove so the connected
 // blocker's cached blocked-set updates immediately (live, no reconnect needed).
 (global as any).refreshClientBlocks = refreshClientBlocks;
@@ -2601,17 +2609,9 @@ if (shouldStartBackgroundJobs(env.NODE_ENV) && !runtime.isFrozen()) {
     logger.warn({ err }, '[camp] could not check camp_items table — skipping auto-ingest');
   }));
 
-  // Party reap sweep — ephemeral parties with 0 online members are soft-deleted every ~60s.
-  // Also GCs persistent parties with 0 members and expires stale invites.
-  startPartyReapJob({
-    prisma: prisma as any,
-    getOnlineUserIds: () => {
-      const ids = new Set<string>();
-      for (const id of getConnectedUserIds()) ids.add(id);
-      return ids;
-    },
-    broadcastToPartyMembers,
-  });
+  // Guild activity — every 10 min: directory ranking, invite/application expiry,
+  // name/tag hold release and the Guild Master succession sweep.
+  if (guildsEnabled()) startGuildActivityJob();
 
   // Giveaway service — restore draw timers for any in-flight giveaways after restart.
   void runProducer('giveaway-startup', () => giveawayService.init({
@@ -2650,7 +2650,7 @@ if (shouldStartBackgroundJobs(env.NODE_ENV) && !runtime.isFrozen()) {
     },
   }));
 } else {
-  logger.info('Background sync, party reap, and giveaway restore jobs disabled for test runtime');
+  logger.info('Background sync, guild activity, and giveaway restore jobs disabled for test runtime');
 }
 
 // Moderation sweeps — every 5 min clear expired bans/mutes/kicks. WS guards
@@ -2687,13 +2687,13 @@ if (env.MESSAGE_RETENTION_DAYS > 0) {
         "DELETE FROM audit_logs WHERE created_at < $1",
         [cutoff.toISOString()]
       ), undefined, undefined, undefined);
-      // Also purge party messages under the same retention window
-      const partyMsgResult = await runRequiredMutation('producer', '126ce85e07348d085ebc5243', { stage: 'primary-write-unconfirmed' }, () => dbQueryFn(
-        "DELETE FROM party_messages WHERE created_at < $1",
+      // Guild chat follows the same retention window
+      const guildMsgResult = await runRequiredMutation('producer', '126ce85e07348d085ebc5243', { stage: 'primary-write-unconfirmed' }, () => dbQueryFn(
+        "DELETE FROM guild_messages WHERE created_at < $1",
         [cutoff.toISOString()]
       ), undefined, undefined, undefined);
       logger.info(
-        { messagesDeleted: msgResult.rowCount, auditLogsDeleted: auditResult.rowCount, partyMessagesDeleted: partyMsgResult.rowCount, retentionDays: env.MESSAGE_RETENTION_DAYS },
+        { messagesDeleted: msgResult.rowCount, auditLogsDeleted: auditResult.rowCount, guildMessagesDeleted: guildMsgResult.rowCount, retentionDays: env.MESSAGE_RETENTION_DAYS },
         'Message purge complete'
       );
     }),

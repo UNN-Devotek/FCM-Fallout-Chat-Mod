@@ -3,7 +3,7 @@
 /**
  * Unit tests for broadcastToSession cross-instance Redis pub/sub logic (fix #4).
  *
- * Mirrors the broadcastToPartyMembers.test.js style — tests the local-delivery
+ * Mirrors the broadcastToGuildMembers.test.js style — tests the local-delivery
  * and pub/sub subscriber path independently of the full WS stack.
  */
 

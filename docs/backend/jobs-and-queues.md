@@ -90,7 +90,7 @@ Two rules make the tracker actually work, and both are enforced:
 ## Test runtime isolation
 
 When `NODE_ENV=test`, `server.ts` does not start the online snapshot, wiki
-ingest/sync, CAMP sync/initial ingest, party reap, or giveaway restore jobs.
+ingest/sync, CAMP sync/initial ingest, guild activity, or giveaway restore jobs.
 Those jobs can call external services or schedule database work and must not
 run merely because a test imports the application. Development and production
 startup retain the normal jobs.
@@ -106,6 +106,7 @@ startup retain the normal jobs.
 Runs daily at **03:00 UTC** (approximate — the exact expression is in `server.ts`). Purges:
 - `messages` rows with `created_at` older than **90 days**.
 - `audit_logs` rows with `created_at` older than **90 days**.
+- `guild_messages` rows with `created_at` older than **90 days** (guild chat shares the window).
 
 This is a hard delete. The 90-day window is intentional for GDPR-adjacent data hygiene and to keep table sizes bounded. The cron callback returns a `makeJobTracker('[retention-purge]')` promise, so repeated consecutive failures (e.g. a DB outage during purge) escalate warn → error, and the tick is properly awaited so overlap is detected.
 
@@ -115,35 +116,33 @@ This is a hard delete. The 90-day window is intentional for GDPR-adjacent data h
 
 Runs on a cron schedule to lift expired temporary bans and mutes. Auto-lift also runs inline in `requireAuth` and `requireDiscordRole` on each request that reads user status, so real-time unbanning does not depend solely on the sweep. The cron callback returns a `makeJobTracker('[mod-sweep]')` promise so repeated consecutive failures escalate warn → error, and the tick is awaited so overlap is detected.
 
-### 3. Party Reap Job (setInterval)
+### 3. Guild Activity Job (setInterval)
 
-**Defined in:** `backend/src/jobs/partyReap.ts`
+**Defined in:** `backend/src/jobs/guildActivity.ts`
 
-Started from `server.ts` via `startPartyReapJob(deps)`. Runs every **60 seconds** (`REAP_INTERVAL_MS = 60_000`). Runs once immediately at startup as a reconciliation pass (in case the server restarted while parties were active).
+Started from `server.ts` via `startGuildActivityJob()` only when `GUILDS_ENABLED` is on. Runs every
+**10 minutes** (`GUILD_ACTIVITY_INTERVAL_MS`) and once at startup as a reconciliation pass. It
+replaced the retired party reap job.
 
-**Three passes per tick:**
+**Four passes per tick** (`runGuildActivity(now)`):
 
-1. **Ephemeral parties** (`reapPolicy = 'ephemeral'`) with **0 online members** → soft-delete (`isDeleted = true`), write `party_reap` audit log entry, broadcast `party:deleted` to all former members' WebSocket connections.
+1. **Expiry** — pending invites and applications older than **7 days** become `expired`.
+2. **Holds** — name/tag holds left by disbanded guilds are released after their 30 days.
+3. **Leadership sweep** — a guild whose Guild Master is missing, merged away, deleted or
+   permanently banned gets its longest-serving Officer promoted; with no Officers it is disbanded.
+   Succession also runs immediately when staff remove a Guild Master. Temporary bans do not count.
+4. **Activity** — recomputes `active_members_7d`, `messages_7d` (guild and public messages, capped at
+   50 per member) and `activity_score`, and repairs `member_count`. Unchanged rows are not written.
+   The directory sorts by this score.
 
-2. **Persistent parties** (`reapPolicy = 'persistent'`) with **0 membership rows** → defensive GC soft-delete + audit log.
+**Overlap guard:** one `running` flag is shared by the startup pass and every interval tick, so two
+passes never run at once; a skipped tick logs `previous pass still running`.
 
-3. **Stale pending invites** older than **7 days** → status updated to `'expired'`.
-
-The job is fully DI-injectable for testing (accepts `prisma`, `getOnlineUserIds`, `broadcastToPartyMembers`, optional `now` clock override via `PartyReapDeps`). The interval handle calls `.unref()` so it does not prevent graceful shutdown.
-
-**Overlap guard:** a single `running` flag is shared by **both** the startup reconcile pass and every interval tick, so two passes never execute concurrently against the same rows. The startup reconcile runs through the same guard, so if the first interval fires before that reconcile finishes it is skipped (logged as warn: `previous tick still running`). This prevents the startup pass from racing the first interval tick.
-
-**Failure propagation (escalation):** an error in a **single party row** is logged at warn and the
-row is skipped — one bad party must not abort the tick. But if a **whole top-level pass** fails
-(e.g. the DB is unreachable for the ephemeral scan, the persistent GC scan, or the invite-expiry
-sweep), `runPartyReap` collects the failures and throws an `AggregateError` at the end. That
-rejection is what the `makeJobTracker('[partyReap]')` wrapper counts toward consecutive-failure
-escalation — without it, the tracker's `logger.error` escalation would never fire for partyReap.
-Each guarded tick runs `runPartyReap` **through** the tracker (so failures are observed and escalate
-warn → error) **inside** the shared `running` re-entrancy guard (so two reaps never overlap); the
-tracker swallows the rejection, so the guard's `.finally` reliably clears `running`.
-
-`startPartyReapJob` returns a stop function (`() => clearInterval(...)`) for clean teardown.
+**Failure propagation:** one failing guild in the leadership sweep is logged and skipped. A whole
+failing pass does not stop the later passes, but `runGuildActivity` then throws an `AggregateError`
+naming the failed passes, which the `makeJobTracker('[guildActivity]')` wrapper counts toward
+warn → error escalation. `startGuildActivityJob` returns a stop function that cancels the producer
+timer.
 
 ### 4. Online Snapshot Job (node-cron)
 
@@ -303,7 +302,7 @@ Failures are retained for explicit disposition; see [runtime maintenance](runtim
 |-----|---------|----------|--------|
 | Message + audit purge | node-cron | Daily 03:00 UTC | Hard-delete rows > 90 days |
 | Moderation sweep | node-cron | Scheduled | Lift expired bans/mutes |
-| Party reap | setInterval | Every 60s + startup | Soft-delete empty parties, expire invites |
+| Guild activity | setInterval | Every 10 min + startup | Expire invites/applications, release holds, leadership succession, recompute activity ranking |
 | Online snapshot sampler | node-cron | Every 5 min | Insert current WS client count into online_snapshots |
 | Online snapshot purge | node-cron | Daily 04:07 UTC | Delete online_snapshots rows > 7 days |
 | Wiki full ingest | node-cron + on-demand | Weekly Sun 03:00 UTC | Walk Fandom categories, upsert wiki_entries, mirror images |
@@ -312,8 +311,8 @@ Failures are retained for explicit disposition; see [runtime maintenance](runtim
 | Supporter reconcile | setInterval | Startup + every 15 min | Re-derive supporter entitlements from live paid-tier/admin cosmetics roles (bulk fetch, not per-user); login, overlay/dashboard reads, Discord `/cosmetics` interactions, and HUD sends also use a Redis-coordinated once-per-minute-per-user role refresh |
 | message-persist | Bull (Redis) | Event-driven | Persist chat messages to Postgres |
 
-Party reaping continues across individual failed rows while retaining required deletion,
-audit and presentation stages per party. Wiki ingestion distinguishes upstream fetch/image-cache
+The guild leadership sweep continues across individual failed guilds while retaining required
+mutation and audit stages per guild. Wiki ingestion distinguishes upstream fetch/image-cache
 fallbacks from attempted entry/alias/image/location/error-row mutations; failed mutations block
 a clean drain without stopping other entities. CAMP Atomic Shop price persistence is required
 after an authoritative price match. Startup relay SQL backfill and Redis seed/high-water writes

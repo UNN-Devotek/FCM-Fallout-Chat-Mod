@@ -85,16 +85,18 @@ describe('/online command', () => {
     expect(result.botMessage).toContain('/online — Show total users online in chat');
   });
 
-  test('can omit party-only shortcuts from the Discord help reference', () => {
-    const help = buildHelpResponse([{ trigger: '/ss', description: 'Announce Sinkhole Solutions', actionType: 'announce' }], { includeParty: false });
+  test('lists the guild /c command and no retired party shortcuts', () => {
+    const help = buildHelpResponse([{ trigger: '/ss', description: 'Announce Sinkhole Solutions', actionType: 'announce' }]);
 
+    expect(help).toContain('— GUILD (private — only your guild sees this) —');
+    expect(help).toContain('/c <message> — Send to your guild chat');
     expect(help).not.toContain('— PARTY');
     expect(help).not.toContain('/recent');
     expect(help).toContain('/ss — Announce Sinkhole Solutions');
   });
 
   test('includes Discord argument syntax when requested', () => {
-    const help = buildHelpResponse([], { includeParty: false, discordUsage: true });
+    const help = buildHelpResponse([], { discordUsage: true });
 
     expect(help).toContain('/wiki query:<item>');
     expect(help).toContain('/report player user:<player> description:<details>');

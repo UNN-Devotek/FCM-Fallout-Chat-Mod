@@ -19,7 +19,7 @@ The `/auth/ws-ticket` REST endpoint issues a 60-second single-use token that upg
 `admin` ticket and enter `handleAdminObserver`; the role is re-validated during
 upgrade as defense in depth. Regular Discord guild members receive a `web` ticket
 containing the server-resolved game-user ID and enter the standard client handler,
-where normal party/private-chat, block, ban, mute, rate-limit, and per-frame
+where normal guild/private-chat, block, ban, mute, rate-limit, and per-frame
 authorization rules apply. A non-staff session without a linked/provisioned game
 user receives HTTP 403.
 
@@ -38,7 +38,7 @@ or:
 
 ## Backpressure
 
-Broadcast loops (`localBroadcast`, `broadcastToPartyMembers`, `broadcastToSession`, `broadcastToUsers`) check each socket's `bufferedAmount` before sending. If `bufferedAmount` exceeds `WS_MAX_BUFFERED_BYTES` (5 MB) the frame is skipped for that socket and a warning is logged. This prevents the Node.js event loop from stalling on a slow or stuck client.
+Broadcast loops (`localBroadcast`, `broadcastToGuildMembers`, `broadcastToSession`, `broadcastToUsers`) check each socket's `bufferedAmount` before sending. If `bufferedAmount` exceeds `WS_MAX_BUFFERED_BYTES` (5 MB) the frame is skipped for that socket and a warning is logged. This prevents the Node.js event loop from stalling on a slow or stuck client.
 
 ---
 
@@ -49,7 +49,7 @@ The backend can run as multiple instances behind a load balancer. Broadcasts use
 | Scope | When used | Delivery key |
 |-------|-----------|--------------|
 | *(none)* | Global channel chat | all local clients |
-| `scope:'party'` | Party chat messages | `memberUserIds` array |
+| `scope:'guild'` | Guild chat and guild state frames | `memberUserIds` array |
 | `scope:'session'` | Server/world-session chat | `sessionId` UUID |
 | `scope:'users'` | Private-message delivery / read receipts | `userIds` array |
 
@@ -131,7 +131,7 @@ separate protocol. The optional background mod authorizes desktop access through
 `handlers.ts:1661–1671`
 
 ### `client:status` (C→S)
-Reports fullscreen mode and whether FO76 is currently running. The `inGame` flag gates "online" presence — WS-connected but `inGame: false` = OFFLINE for party online counts.
+Reports fullscreen mode and whether FO76 is currently running. The `inGame` flag gates "online" presence — WS-connected but `inGame: false` = OFFLINE for online counts.
 ```json
 {
   "type": "client:status",
@@ -210,16 +210,16 @@ Broadcast to all clients (or session members for server-channel messages) when a
 | `web` | Web dashboard / admin observer |
 | `server` | Virtual server (same-world) channel |
 | `bot` | `[Vault-Tec]` system message |
-| `party` | Party-scoped message |
+| `guild` | Guild-scoped message (carries `guildTag`/`guildColor`) |
 | `discord` | Relayed from Discord |
 
 `handlers.ts:2417–2429`
 
 ### `chat:edit` (C→S request)
 Edit a message authored by the authenticated user. The client sends `source: "pm"` with
-`conversationId` for private messages, `source: "party"` with the party UUID in `channelId`
-for party messages, or the original source plus a regular channel UUID for channel messages.
-The server verifies ownership (and party/conversation access), rejects deleted/system/server
+`conversationId` for private messages, `source: "guild"` with the guild UUID in `channelId`
+for guild messages, or the original source plus a regular channel UUID for channel messages.
+The server verifies ownership (and guild/conversation access), rejects deleted/system/server
 messages, reruns AutoMod, and records `edited_at` before broadcasting the patch.
 
 ```json
@@ -361,7 +361,7 @@ Response uses the same `type: 'chat:history'` with `payload.messages` (array, ch
 For server channels (`server:<UUID>`): user must be a member of that session; history is bounded to the session's `createdAt`. `handlers.ts:2510–2688`
 
 ### `chat:typing` (C→S, S→C broadcast)
-Ephemeral typing indicator. Never persisted. Clients should send at most once every 2 s. Server broadcasts to all other clients (for channel typing) or party members only (for party typing). Discord `typingStart` events for mapped relay channels use the same frame and add `source: "discord"`; this field is omitted from client-originated frames. The overlay automatically expires the indicator after four seconds because Discord has no typing-stopped event.
+Ephemeral typing indicator. Never persisted. Clients should send at most once every 2 s. Server broadcasts to all other clients (for channel typing) or guild members only (for guild typing). Discord `typingStart` events for mapped relay channels use the same frame and add `source: "discord"`; this field is omitted from client-originated frames. The overlay automatically expires the indicator after four seconds because Discord has no typing-stopped event.
 ```json
 {
   "type": "chat:typing",
@@ -373,7 +373,7 @@ Ephemeral typing indicator. Never persisted. Clients should send at most once ev
   }
 }
 ```
-Party variant uses `partyId` instead of `channelId`. `handlers.ts:2463–2508`
+Guild variant sends `guildId` (the sender's own guild) instead of `channelId`; the server re-checks membership. `handlers.ts:2463–2508`
 
 ### `chat:delete` (S→C broadcast)
 Sent when a moderator soft-deletes a message.
@@ -523,25 +523,43 @@ Marks the caller's read watermark for one conversation. The server echoes a `pm:
 
 ---
 
-## Party Chat
+## Guild Chat
 
-### `party:send` (C→S)
-Send a message to a party. User must be a member. Requires `PARTIES_ENABLED` feature flag.
+Guilds replaced parties ([product spec](../product/guilds.md)). A user is in at most one guild,
+so guild frames carry no guild id: the server resolves the sender's own guild. Requires
+`GUILDS_ENABLED` (on outside production by default; see [API reference](../backend/api-reference.md#guilds-apiguilds)).
+
+### Retired `party:*` frames
+Old clients may still send `party:send`, `party:history`, `party:typing` and other `party:*`
+frames. The server answers every one with an `error` frame whose message is
+`Parties have been replaced by guilds.` and does nothing else.
+
+### `guild:send` (C→S)
+Send a message to the sender's guild. The `/c <message>` chat command (any tab, overlay or HUD)
+takes the same path.
 ```json
 {
-  "type": "party:send",
+  "type": "guild:send",
   "payload": {
-    "partyId": "<uuid>",
     "content": "Let's raid the vault",
-    "clientCreatedAt": "2026-06-04T12:00:00.000Z"
+    "clientCreatedAt": "2026-12-02T12:00:00.000Z"
   }
 }
 ```
-`handlers.ts:3088–3218`
+Content is trimmed and capped at 500 characters, runs AutoMod with the guild id as the channel,
+and is refused for non-members (`You are not in a guild.`), muted users (plus a `user:muted`
+frame) and banned users. Accepted messages are stored in `guild_messages`, acked with
+`message:ack`, and broadcast as `chat:message` with `source: "guild"`, `channelId` = guild id
+and the sender's `guildTag`/`guildColor`. The sender receives the broadcast too. A message
+starting with `/` is routed through the chat command service first.
 
 #### Moderator fan-out (`_modObserver`)
 
-After broadcasting to party members, the server performs a second pass over all connected clients. Any connected client whose stored role is `owner`, `admin`, or `moderator` and who is **not** a member of the party receives the identical `chat:message` frame with `_modObserver: true` inside **`payload`** (not at the frame top level):
+After broadcasting to guild members, the server performs a second pass over all connected
+clients. Any connected client whose stored role is `owner`, `admin`, or `moderator` and who is
+**not** a member of the guild receives the identical frame with `_modObserver: true` inside
+**`payload`** (not at the frame top level). This applies to guild chat frames only (message,
+edit, delete, typing), never to roster or settings frames.
 
 ```json
 {
@@ -549,8 +567,8 @@ After broadcasting to party members, the server performs a second pass over all 
   "payload": {
     "_modObserver": true,
     "id": "...",
-    "channelId": "<partyId>",
-    "source": "party",
+    "channelId": "<guildId>",
+    "source": "guild",
     "content": "...",
     ...
   }
@@ -558,17 +576,34 @@ After broadcasting to party members, the server performs a second pass over all 
 ```
 
 Key guarantees:
-- **Members** receive the frame **without** `_modObserver` in payload (unchanged behaviour).
-- **Privileged members** receive the frame once via the member path, without `_modObserver` — the member path takes precedence, preventing double delivery.
-- Observer delivery is **server-enforced** — the client must never be trusted to request or gate observer access.
+- **Members** receive the frame **without** `_modObserver` in payload.
+- **Privileged members** receive the frame once via the member path, without `_modObserver`; the member path takes precedence, preventing double delivery.
+- Observer delivery is **server-enforced**; the client never requests or gates observer access.
 - Block logic applies on the member path only; mod observers always receive the message regardless of block relationships.
-- Cross-instance correctness: each backend instance fans out to its own privileged sockets after the Redis pub/sub party-scope delivery, so no privileged client is missed on a multi-instance deployment.
-- Privileged observers are **never** added to `party_members`, never appear in `party:member-update` frames, and never in `GET /api/parties/:id/members`.
+- Cross-instance correctness: each backend instance fans out to its own privileged sockets after the Redis pub/sub `scope:'guild'` delivery.
+- Privileged observers are **never** added to `guild_members` and never appear in `guild:member-update` frames or `GET /api/guilds/:id/members`.
 
-The role stored on the `ClientEntry` is resolved at connect-time via `getEffectiveRole()` (Redis-cached) and defaults to `'user'` on any resolution failure (fail-safe, never defaults to a privileged role).
+The role stored on the `ClientEntry` is resolved at connect-time via `getEffectiveRole()` (Redis-cached) and defaults to `'user'` on any resolution failure.
 
-### `party:history` (C→S request)
-Request historical party messages. Same response shape as `chat:history` with `channelId` = partyId. `handlers.ts:3221–3284`
+### `guild:history` (C→S request)
+```json
+{ "type": "guild:history", "payload": { "before": "<ISO timestamp, optional>", "limit": 50 } }
+```
+Replies with `chat:history` where `source` is `"guild"` and `channelId` is the guild id (or `null`
+with no messages when the user has no guild or guilds are disabled).
+
+### Guild state frames (S→C)
+Sent to the affected users (members, invitee or applicant) after REST actions:
+
+| Type | When |
+|------|------|
+| `guild:updated` | Settings, tag, name, MOTD or emblem changed |
+| `guild:member-update` | Join, leave, kick, rank change, transfer or claim (`action`, `userId`) |
+| `guild:invite` | An invite was sent to the recipient |
+| `guild:application` | An application was created, approved, denied or withdrawn |
+| `guild:disbanded` | The guild was disbanded by its Guild Master, staff or succession |
+
+Clients should refetch `GET /api/guilds/me` on any of these.
 
 ---
 

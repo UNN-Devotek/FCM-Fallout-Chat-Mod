@@ -54,11 +54,19 @@ describe('SUPPORTER_TIER_ENABLED — default', () => {
 });
 
 describe('kill switch OFF — the feature is inert', () => {
+  // Guild tags share the cosmetics resolver; switch guilds off too so this
+  // block measures the supporter kill switch alone (guilds have their own flag).
+  const ORIGINAL_GUILDS = process.env.GUILDS_ENABLED;
   beforeEach(() => {
     jest.clearAllMocks();
     env.SUPPORTER_TIER_ENABLED = false;
+    process.env.GUILDS_ENABLED = 'false';
   });
-  afterAll(() => { env.SUPPORTER_TIER_ENABLED = ORIGINAL_FLAG; });
+  afterAll(() => {
+    env.SUPPORTER_TIER_ENABLED = ORIGINAL_FLAG;
+    if (ORIGINAL_GUILDS === undefined) delete process.env.GUILDS_ENABLED;
+    else process.env.GUILDS_ENABLED = ORIGINAL_GUILDS;
+  });
 
   it('cosmeticsEnabled() reports false', () => {
     expect(svc.cosmeticsEnabled()).toBe(false);
