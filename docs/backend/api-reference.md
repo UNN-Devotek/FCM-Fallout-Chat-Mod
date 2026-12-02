@@ -6,6 +6,7 @@ Auth abbreviations:
 - **public** — no auth required
 - **requireAuth** — `X-Auth-Token` session (desktop overlay)
 - **requireClientAuth** — `X-Auth-Token` session + optional install-token binding check
+- **requireClientOrWebUser** — `requireClientAuth` when `X-Auth-Token` is sent; otherwise a website Discord session whose Discord account is linked to a game user (403 when unlinked)
 - **requireDiscordRole(...)** — Discord OAuth2 session with a qualifying role (owner/admin/moderator) OR `X-API-Key`
 - **requireAdminKey** — `X-Admin-API-Key` header
 - **requireDashboardAuth** — any signed-in web user (dashboard Discord session or public Discord session)
@@ -156,7 +157,8 @@ Public (unauthenticated, registered before the auth-gated mount):
 |--------|------|------|-------------|
 | GET | `/api/guilds/public` | public (guildsListLimiter) | Directory fields only (`?q=&recruitment=&cursor=&limit=`); never rosters, chat, MOTD or settings |
 
-Authenticated endpoints (`requireClientAuth` on the whole router):
+Authenticated endpoints (`requireClientOrWebUser` on the whole router, so the overlay and the
+signed-in website share them):
 
 | Method | Path | Limiter | Description |
 |--------|------|---------|-------------|

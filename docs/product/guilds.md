@@ -158,6 +158,12 @@ Migrations are additive and idempotent (`IF NOT EXISTS`, `DO $$` constraint guar
 
 ## REST API (`/api/guilds`, behind client auth and `GUILDS_ENABLED`)
 
+Authentication is `requireClientOrWebUser`: the overlay sends `X-Auth-Token` (checked by
+`requireClientAuth` exactly as before), and the signed-in website is accepted through its Discord
+browser session when that Discord account is linked to a game user (the same server-side mapping
+`/auth/ws-ticket` uses for website chat). A website session with no linked game user gets 403
+"Link your Discord account in the overlay to use this feature."; no session gets 401.
+
 | Method and path | Who | Purpose |
 | --------------- | --- | ------- |
 | `GET /api/guilds?q=&recruitment=&cursor=` | any | Ranked directory |

@@ -7502,7 +7502,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7562,7 +7562,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7622,7 +7622,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7682,7 +7682,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7742,7 +7742,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7802,7 +7802,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -8083,7 +8083,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8"
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995"
           },
           {
             "identity": {
@@ -8205,7 +8205,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8"
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995"
           },
           {
             "identity": {
@@ -9121,7 +9121,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": []
           }
         ]
@@ -9497,7 +9497,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": []
           }
         ]
@@ -9616,7 +9616,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": []
           }
         ]
@@ -9834,7 +9834,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": []
           }
         ]
@@ -9953,7 +9953,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": []
           }
         ]
@@ -10555,7 +10555,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": []
           }
         ]
@@ -10608,7 +10608,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "1d569db0792922f478aaa29845f47fa566f2b84f0e9ca16964f53173c88c54cb",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [],
       "originalLine": 2338,
       "sdkReference": "@filesystem:default.existsSync",
@@ -10626,7 +10626,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "4d7e819b48c838e69f33392357e56b760057f61c16ad2e028f728f8b781511fb",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [],
       "originalLine": 2338,
       "sdkReference": "@filesystem:default.mkdirSync",
@@ -10638,7 +10638,7 @@
             "file": "backend/src/server.ts",
             "owner": "<module>"
           },
-          "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+          "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
           "contract": "fenced-application-startup-filesystem"
         }
       ],
@@ -10654,7 +10654,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "f14e0918814371e1a794feb4add2b431f9ebf590bbf5f3febb28abba2e38c7db",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [],
       "originalLine": 2387,
       "sdkReference": "@filesystem:default.existsSync",
@@ -10672,7 +10672,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "289d858af42fc29022b29b47b1536d4f85b8af9040947b8ab24ab7c02e8634ab",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [],
       "originalLine": 2388,
       "sdkReference": "@filesystem:default.copyFileSync",
@@ -10708,7 +10708,7 @@
       },
       "family": "filesystem-upload-configuration",
       "operationFingerprint": "2a7ab900bdf95988a84614db0459dbb71d8cf8b645feaa3f4f6e12e69dbd2706",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [],
       "originalLine": 2413,
       "sdkReference": "@filesystem-upload:createRuntimeDiskUpload",
@@ -10748,7 +10748,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -10768,7 +10768,7 @@
       },
       "family": "filesystem-upload-middleware",
       "operationFingerprint": "3a094493161d504dfebc810dacad224f2827d23de77b8c2a0053f0599b96cd81",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [],
       "originalLine": 2449,
       "sdkReference": "@filesystem-upload:createRuntimeDiskUpload().single",
@@ -10808,7 +10808,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+            "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -10848,7 +10848,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "5a769e520b87a24bf7a593f4a7a49c80f804543c3676dc4762bafd092b5e9f10",
-      "ownerFingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "ownerFingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "boundaries": [
         "runtime.required"
       ],
@@ -36333,7 +36333,7 @@
         "file": "backend/src/middleware/requireClientAuth.ts",
         "owner": "<module>"
       },
-      "fingerprint": "b9e96b984cba3767dadd5212358b2b603204d4cbabdc284e56c1209ec0a771b4",
+      "fingerprint": "4513d5e250fbdf196cd4f4f3d042136d6c4fa1b05d38f6d4e4e64d2badcdc5c5",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36493,7 +36493,7 @@
         "file": "backend/src/server.ts",
         "owner": "<module>"
       },
-      "fingerprint": "d16418443a465f92f9e39fc32c5d5cb6cac742a2e0f3d72c6336d060852102f8",
+      "fingerprint": "bc1eb9bcd99208d5c75b1038a36cb299fb53054971134c2522f3b7ca362db995",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

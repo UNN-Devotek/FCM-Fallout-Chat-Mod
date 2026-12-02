@@ -35,7 +35,7 @@ import { errorHandler, createError } from './middleware/errorHandler';
 import { requireCookieRequestOrigin } from './middleware/cookieRequestOrigin';
 import { apiLimiter, authLimiter, debugReportLimiter, channelsLimiter, guildsListLimiter } from './middleware/rateLimiter';
 import { requireAdminKey } from './middleware/requireAdminKey';
-import { requireClientAuth } from './middleware/requireClientAuth';
+import { requireClientAuth, requireClientOrWebUser } from './middleware/requireClientAuth';
 import { query as dbQueryFn, pool as dbPool } from './config/database';
 import { getHealth } from './controllers/healthController';
 
@@ -1958,10 +1958,11 @@ app.use('/api/camp', campRouter);
 
 // Public, unauthenticated, read-only guild directory (logged-out website).
 // Registered BEFORE the auth-gated /api/guilds mount so it is not captured by
-// requireClientAuth. Directory fields only: never rosters, chat, motd or settings.
+// the client auth below. Directory fields only: never rosters, chat, motd or settings.
 // /api/parties is gone, so old clients get 404 and hide the Party tab.
 app.get('/api/guilds/public', guildsListLimiter, listPublicGuilds);
-app.use('/api/guilds', requireClientAuth, guildsRouter);
+// Overlay (X-Auth-Token) or signed-in website user with a linked game account.
+app.use('/api/guilds', requireClientOrWebUser, guildsRouter);
 app.use('/api/giveaways', requireClientAuth, giveawaysRouter);
 app.use('/api/block', requireClientAuth, blockRouter);
 app.use('/api/reports', reportsRouter);
