@@ -360,13 +360,23 @@ async function finalizeAdmittedMessage(opts: {
       opts.mentions,
       hasMetadata ? (effectiveMetadata ?? undefined) : undefined,
       messageId,
-      Array.isArray(payload.badges)
-        ? { badges: payload.badges as RelayAuthorCosmetics['badges'] }
-        : undefined,
+      relayAuthorCosmetics(payload),
       createdAt,
     );
     relayPromise.catch((err) => logger.warn({ err }, '[finalizeMessage] Discord relay failed (non-fatal)'));
   }
 
   return { messageId, createdAt };
+}
+
+/**
+ * The server-resolved author decoration the Discord relay may show: supporter
+ * badges (immutable star) and the guild tag. Undefined when neither is present
+ * so undecorated authors relay exactly as before.
+ */
+export function relayAuthorCosmetics(payload: Record<string, unknown>): RelayAuthorCosmetics | undefined {
+  const cosmetics: RelayAuthorCosmetics = {};
+  if (Array.isArray(payload.badges)) cosmetics.badges = payload.badges as RelayAuthorCosmetics['badges'];
+  if (typeof payload.guildTag === 'string' && payload.guildTag) cosmetics.guildTag = payload.guildTag;
+  return Object.keys(cosmetics).length > 0 ? cosmetics : undefined;
 }

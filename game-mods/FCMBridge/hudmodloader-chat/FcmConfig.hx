@@ -374,6 +374,32 @@ class FcmConfig {
     }
 
     /**
+     * Guild tags are 2-5 characters of A-Z/0-9 (server-validated). Re-validate on the
+     * HUD so a malformed carrier can never inject arbitrary text before the name.
+     */
+    public static function validGuildTag(tag:String):String {
+        if (tag == null) return "";
+        return ~/^[A-Z0-9]{2,5}$/.match(tag) ? tag : "";
+    }
+
+    /** Guild colour accompanies a valid guild tag only; anything else is dropped. */
+    public static function validGuildColor(tag:String, color:String):String {
+        return validGuildTag(tag).length > 0 && parseHexColor(color, -1) >= 0 ? color : "";
+    }
+
+    /**
+     * Guild tag rides on `gt=`. The single-letter `g=` key is the private command-feedback
+     * line in send ACKs, so it must never carry the tag (older widgets would show it).
+     */
+    public static function hudTransportGuildTag(wire:String):String {
+        return validGuildTag(hudTransportValue(wire, "gt"));
+    }
+
+    public static function hudTransportGuildColor(wire:String):String {
+        return validGuildColor(hudTransportGuildTag(wire), hudTransportValue(wire, "gc"));
+    }
+
+    /**
      * Read a JSON string member without depending on the unavailable GFx JSON parser.
      *
      * ZFE normally returns compact JSON, but some native paths re-emit event objects

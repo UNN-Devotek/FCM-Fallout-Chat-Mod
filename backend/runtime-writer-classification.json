@@ -17203,7 +17203,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17279,7 +17279,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17375,7 +17375,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17451,7 +17451,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17527,7 +17527,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17603,7 +17603,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17679,7 +17679,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17755,7 +17755,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17893,7 +17893,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -17948,7 +17948,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -18055,7 +18055,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -18131,7 +18131,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -18207,7 +18207,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -18283,7 +18283,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
             "calls": []
           }
         ]
@@ -19077,7 +19077,7 @@
       },
       "family": "canonical-queue-acceptance",
       "operationFingerprint": "4a595fd31f18472a22ea914e1214d9cfc9774e73514eb4ad611a7264d6754ecc",
-      "ownerFingerprint": "3642025a197c7ad562e4b05f3eb0cc1318d2669d07f1ad0cdc0c4d0e4bd8fc29",
+      "ownerFingerprint": "bf623ce0f1b8f15cbded58a82367f1265fb42a37addda63226a575b02984374e",
       "boundaries": [],
       "originalLine": 340,
       "disposition": "delegated",
@@ -19116,7 +19116,7 @@
               "file": "backend/src/services/ingestMessage.ts",
               "owner": "<module>"
             },
-            "fingerprint": "840f05b7724ca6ec800879b16d88347d6919712d260f75ba7496d952ab73ba2d",
+            "fingerprint": "48b1229e4596af5721cc2a121c5820af8fd670beea244c9ca087832b9b595142",
             "calls": []
           }
         ]
@@ -36651,7 +36651,7 @@
         "file": "backend/src/services/discordService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "dfc57c326b0c460d136c5bc5c6a8887efe755b93acf224b139048fc81726f4cc",
+      "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36691,7 +36691,7 @@
         "file": "backend/src/services/ingestMessage.ts",
         "owner": "<module>"
       },
-      "fingerprint": "840f05b7724ca6ec800879b16d88347d6919712d260f75ba7496d952ab73ba2d",
+      "fingerprint": "48b1229e4596af5721cc2a121c5820af8fd670beea244c9ca087832b9b595142",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
