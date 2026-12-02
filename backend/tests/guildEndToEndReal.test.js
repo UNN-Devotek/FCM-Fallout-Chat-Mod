@@ -32,7 +32,6 @@ const { WebSocket, WebSocketServer } = require('ws');
 
 const runtimeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fcm-guild-e2e-'));
 process.env.FCM_RUNTIME_CONTROL_DIR = runtimeDir;
-process.env.GUILDS_ENABLED = 'true';
 
 const REDIS_DB = 11;
 let mockDatabase, mockRedis;

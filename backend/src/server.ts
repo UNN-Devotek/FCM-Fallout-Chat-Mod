@@ -96,7 +96,6 @@ import { getAvatarObject, getPartyImageObject } from './config/storage';
 import * as roleVerificationService from './services/roleVerificationService';
 import { handleConnection, broadcast, broadcastMessageDeletion, broadcastReportAlert, broadcastChannelUpdate, broadcastCommandsUpdate, getClientCount, initPubSub, snapshotActiveClients, resolveDisplayName, pushToUser, isUserWsConnected, isPendingDisconnect, refreshClientIdentity, broadcastToUsers, refreshClientBlocks } from './websocket/handlers';
 import { startGuildActivityJob } from './jobs/guildActivity';
-import { guildsEnabled } from './config/features';
 import { startWikiIngestJob } from './jobs/wikiIngest';
 import { startWikiSyncSchedule } from './jobs/wikiSyncSchedule';
 import { triggerWikiIngest, getWikiUpdates } from './controllers/wikiAdminController';
@@ -109,7 +108,6 @@ import giveawaysRouter, { adminCancelGiveaway } from './routes/giveaways';
 import * as giveawayService from './services/giveawayService';
 import { finalizeMessage } from './services/ingestMessage';
 import {
-  requireGuildsEnabled,
   listPublicGuilds,
   adminListGuilds,
   adminGetGuild,
@@ -2023,7 +2021,7 @@ app.use('/admin/debug/community-stats', communityStatsDebugRouter);
 app.use('/admin/migration', requireMigrationKey, migrationRouter);
 
 // Guild staff tools (owner|admin|moderator). Every action is audited in guildService.
-const guildStaff = [requireGuildsEnabled, requireDiscordRole('owner', 'admin', 'moderator')];
+const guildStaff = [requireDiscordRole('owner', 'admin', 'moderator')];
 app.get('/api/admin/guilds', ...guildStaff, adminListGuilds);
 app.get('/api/admin/guilds/reserved-tags', ...guildStaff, adminGetGuildReservedTags);
 app.put('/api/admin/guilds/reserved-tags', ...guildStaff, adminSetGuildReservedTags);
@@ -2040,9 +2038,9 @@ app.post('/api/admin/guilds/:id/disband', ...guildStaff, adminDisbandGuild);
 app.delete('/api/admin/giveaways/:shortId', requireDiscordRole('owner', 'admin', 'moderator'), adminCancelGiveaway);
 
 // X-Admin-API-Key debug mirrors (CLI tooling, read-only)
-app.get('/admin/debug/guilds', apiLimiter, requireGuildsEnabled, requireAdminKey, adminListGuilds);
-app.get('/admin/debug/guilds/:id', apiLimiter, requireGuildsEnabled, requireAdminKey, adminGetGuild);
-app.get('/admin/debug/guilds/:id/messages', apiLimiter, requireGuildsEnabled, requireAdminKey, adminListGuildMessages);
+app.get('/admin/debug/guilds', apiLimiter, requireAdminKey, adminListGuilds);
+app.get('/admin/debug/guilds/:id', apiLimiter, requireAdminKey, adminGetGuild);
+app.get('/admin/debug/guilds/:id/messages', apiLimiter, requireAdminKey, adminListGuildMessages);
 
 // Wiki catalog — admin endpoints (owner|admin only)
 // POST /api/admin/wiki/ingest  — trigger ingestion (incremental default or full)
@@ -2612,7 +2610,7 @@ if (shouldStartBackgroundJobs(env.NODE_ENV) && !runtime.isFrozen()) {
 
   // Guild activity — every 10 min: directory ranking, invite/application expiry,
   // name/tag hold release and the Guild Master succession sweep.
-  if (guildsEnabled()) startGuildActivityJob();
+  startGuildActivityJob();
 
   // Giveaway service — restore draw timers for any in-flight giveaways after restart.
   void runProducer('giveaway-startup', () => giveawayService.init({

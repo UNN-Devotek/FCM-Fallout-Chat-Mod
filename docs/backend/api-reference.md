@@ -145,9 +145,7 @@ Guilds replaced parties (product spec: [docs/product/guilds.md](../product/guild
 user, enforced by the unique `guild_members.user_id` index. `/api/parties` and `/api/admin/parties`
 are gone (404), so old clients hide their Party tab.
 
-Feature-gated: every guild route returns 404 when `GUILDS_ENABLED=false`. The flag defaults
-**on** outside production and **off** in production; an explicit `GUILDS_ENABLED` value always
-wins (`config/features.ts`, read per request). Errors are RFC 7807 with the guild rule's message
+Guilds are always on (there is no feature flag). Errors are RFC 7807 with the guild rule's message
 in `detail` and, for client errors, a stable `code` (below); success bodies are wrapped in
 `{ "data": … }`. Malformed guild ids return 404 (`guild_not_found`).
 

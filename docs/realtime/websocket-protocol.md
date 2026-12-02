@@ -548,8 +548,8 @@ Marks the caller's read watermark for one conversation. The server echoes a `pm:
 ## Guild Chat
 
 Guilds replaced parties ([product spec](../product/guilds.md)). A user is in at most one guild,
-so guild frames carry no guild id: the server resolves the sender's own guild. Requires
-`GUILDS_ENABLED` (on outside production by default; see [API reference](../backend/api-reference.md#guilds-apiguilds)).
+so guild frames carry no guild id: the server resolves the sender's own guild. Guilds are always
+on; see the [API reference](../backend/api-reference.md#guilds-apiguilds).
 
 ### Retired `party:*` frames
 Old clients may still send `party:send`, `party:history`, `party:typing` and other `party:*`

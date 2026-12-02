@@ -1,7 +1,7 @@
 /**
- * Guild feature availability. The backend mounts `/api/guilds` only when
- * `GUILDS_ENABLED` is on, so an explicit 404 is the one signal that hides the
- * Guild tab. Auth, network and server failures stay retryable: they are not
+ * Guild feature availability. Guilds are always on, but a backend that
+ * predates them (no `/api/guilds`) answers 404, so an explicit 404 is the one
+ * signal that hides the Guild tab. Auth, network and server failures stay retryable: they are not
  * evidence that the feature is off. (Replaces the old partyAvailability.ts.)
  */
 import { normalizeGuildDirectory, normalizeGuildMe } from './guildHelpers';

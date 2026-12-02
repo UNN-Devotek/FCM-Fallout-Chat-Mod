@@ -8554,8 +8554,8 @@ export default function ChatOverlay() {
               sub-channels (General/Trading/Events/Raids) render in the row below. */}
           {mainChannels.map(ch => renderMainTab(ch))}
 
-          {/* Synthetic Guild main tab — shown when GUILDS_ENABLED (a 404 from the
-              guild API hides it). In public (logged-out) mode it only shows the
+          {/* Synthetic Guild main tab — always shown (only a 404 from a backend
+              that predates guilds hides it). In public (logged-out) mode it only shows the
               read-only guild directory. */}
           {guildsAvailable !== false && (
             <GuildErrorBoundary fallback={null}>{renderGuildMainTab()}</GuildErrorBoundary>

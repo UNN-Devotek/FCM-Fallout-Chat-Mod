@@ -29,7 +29,7 @@ function loader(root){
     aliases.push(alias+'.'+String(key));return value;
    }});
   }
-  return vm.runInNewContext(transform(expr?'('+exact+')':exact+'\n'+name),scope,{filename:f,importModuleDynamically:async spec=>{if(!spec.includes('features'))throw Error('Unbound dynamic import '+spec);const mod=new vm.SyntheticModule(['guildsEnabled'],function(){this.setExport('guildsEnabled',()=>true)});await mod.link(()=>{});await mod.evaluate();return mod}});
+  return vm.runInNewContext(transform(expr?'('+exact+')':exact+'\n'+name),scope,{filename:f,importModuleDynamically:async spec=>{throw Error('Unbound dynamic import '+spec)}});
  }
  return{load,selected,hashes,aliases,bind:r=>runtime=r};
 }
@@ -37,7 +37,7 @@ async function execute(root,group,mode){
  const m=loader(root),dir=fs.mkdtempSync(path.join(os.tmpdir(),'v21-review-')),runtime=new(m.load('runtime/coordinator').RuntimeCoordinator)(dir);m.bind(runtime);const fx=m.load('lib/requiredEffects');
  const state={writes:0,notices:0,acks:0,errors:0,audits:0},logs=[],prisma={},logger=Object.fromEntries(['warn','error','info','debug'].map(k=>[k,(...args)=>logs.push({level:k,detail:args.map(a=>a?.err?.message||a?.message||a)})]));
  const fault=()=>new Error('synthetic-private-secret');
- const common={...fx,prisma,logger,runtime,__importStar:x=>x,require:n=>n.includes('features')?{guildsEnabled:()=>true}:n.includes('userRoleService')?{isPrivilegedRole:()=>false}:(()=>{throw Error('Unbound require '+n)})()};
+ const common={...fx,prisma,logger,runtime,__importStar:x=>x,require:n=>n.includes('userRoleService')?{isPrivilegedRole:()=>false}:(()=>{throw Error('Unbound require '+n)})()};
  const fn=(r,n,b={})=>m.selected(r,n,{...common,...b});
  const getRedisClient=async()=>{if(mode==='client-fail')throw fault();return {publish:async()=>{if(mode==='publish-fail')throw fault();state.notices++;return 1}}};
  let action;const held=[];
@@ -62,8 +62,8 @@ async function execute(root,group,mode){
   const assertAllowedByAutoMod=fn('services/messageEditService','assertAllowedByAutoMod',{MessageEditError,engineEvaluate});
   const editOwnedMessage=fn('services/messageEditService','editOwnedMessage',{MessageEditError,validateContent,assertAllowedByAutoMod,EDITABLE_MESSAGE_MAX_LENGTH:500,EDITABLE_PRIVATE_MESSAGE_MAX_LENGTH:255});
   const broadcastToGuildMembers=fn('websocket/handlers','broadcastToGuildMembers',{clients:new Map(),pubsubActive:true,INSTANCE_ID:'fixture',PUBSUB_CHANNEL:'fixture',getRedisClient,isGuildChatFrame:()=>false});
-  const sendGuildMessage=fn('services/guilds/guildChatService','sendGuildMessage',{guildsEnabled:()=>true,GUILD_MESSAGE_MAX:500,NOT_IN_GUILD_MESSAGE:'You are not in a guild.',emojifyShortcodes,getMembership,engineEvaluate,displayNameOf:u=>u.username,uuidv4:()=>pid,v4:()=>pid,buildAvatarUrl:()=>null,attachCosmetics:async()=>{},handlers:()=>({broadcastToGuildMembers})});
-  const entry=fn('websocket/handlers',group==='admin-guild-edit'?'ws:admin':'ws:game',{ws,user,token,clients,displayName:'fixture',identity:{discordId:'fixture'},UUID_RE:/^[a-f0-9-]+$/,MessageEditError,editOwnedMessage,broadcastToGuildMembers,sendGuildMessage,getMembership,guildsEnabled:()=>true,touchGuildActivity:()=>{},checkWsRateLimit:async()=>false,engineEvaluate,emojifyShortcodes,uuidv4:()=>pid,v4:()=>pid,sendWsError:(_,message)=>{state.errors++;state.lastError=message},buildAvatarUrl:()=>null,CLIENT_TIMESTAMP_SKEW_MS:30000,incrementMessageCount:()=>{}});
+  const sendGuildMessage=fn('services/guilds/guildChatService','sendGuildMessage',{GUILD_MESSAGE_MAX:500,NOT_IN_GUILD_MESSAGE:'You are not in a guild.',emojifyShortcodes,getMembership,engineEvaluate,displayNameOf:u=>u.username,uuidv4:()=>pid,v4:()=>pid,buildAvatarUrl:()=>null,attachCosmetics:async()=>{},handlers:()=>({broadcastToGuildMembers})});
+  const entry=fn('websocket/handlers',group==='admin-guild-edit'?'ws:admin':'ws:game',{ws,user,token,clients,displayName:'fixture',identity:{discordId:'fixture'},UUID_RE:/^[a-f0-9-]+$/,MessageEditError,editOwnedMessage,broadcastToGuildMembers,sendGuildMessage,getMembership,touchGuildActivity:()=>{},checkWsRateLimit:async()=>false,engineEvaluate,emojifyShortcodes,uuidv4:()=>pid,v4:()=>pid,sendWsError:(_,message)=>{state.errors++;state.lastError=message},buildAvatarUrl:()=>null,CLIENT_TIMESTAMP_SKEW_MS:30000,incrementMessageCount:()=>{}});
   const frame=group==='guild-send'?{type:'guild:send',payload:{content:'fixture'}}:{type:'chat:edit',payload:{messageId:pid,channelId:pid,source:'guild',content:'edited'}};
   action=()=>entry(Buffer.from(JSON.stringify(frame)));
  } else if(group==='mcp-blacklist'){

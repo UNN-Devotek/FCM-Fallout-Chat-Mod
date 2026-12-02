@@ -21,7 +21,6 @@ backend/src/
 │   ├── redis.ts            # Lazy Redis client (ioredis / node-redis)
 │   ├── storage.ts          # MinIO client (avatars + guild emblems / party-images prefix)
 │   ├── logger.ts           # Pino structured logger
-│   └── features.ts         # Runtime feature flags (e.g. GUILDS_ENABLED)
 ├── controllers/            # HTTP handler functions — called by routes
 ├── routes/                 # Express Router definitions — wire middleware + controllers
 ├── services/               # Business logic — called by controllers (and WS handlers)

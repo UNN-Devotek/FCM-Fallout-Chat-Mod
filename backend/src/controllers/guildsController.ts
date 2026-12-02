@@ -8,7 +8,6 @@ import { Request, Response, NextFunction, RequestHandler } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { createError } from '../middleware/errorHandler';
 import { paramStr } from '../utils/reqParams';
-import { guildsEnabled } from '../config/features';
 import { uploadPartyImage } from '../config/storage';
 import { resolveInternalActorId } from '../utils/resolveActorId';
 import { getEffectiveRole, isPrivilegedRole } from '../services/userRoleService';
@@ -16,12 +15,6 @@ import { loadGuildHistory } from '../services/guilds/guildChatService';
 import * as guilds from '../services/guilds/guildService';
 import { GuildError } from '../services/guilds/guildService';
 import { BASE_RESERVED_GUILD_TAGS } from '../services/guilds/guildPolicy';
-
-/** 404 every guild route while GUILDS_ENABLED is off. */
-export const requireGuildsEnabled: RequestHandler = (_req, _res, next) => {
-  if (guildsEnabled()) next();
-  else next(createError(404, 'Not found'));
-};
 
 function callerId(req: Request): string {
   return (req.user as { id?: string } | undefined)?.id ?? '';
@@ -69,7 +62,6 @@ function guildIdParam(req: Request): string {
 
 export const listGuilds = route(req => guilds.listDirectory(req.query as Record<string, unknown>));
 export const listPublicGuilds = route(async (req) => {
-  if (!guildsEnabled()) throw new GuildError(404, 'Not found');
   // Public mode: the directory only. No rosters, chat, motd or settings.
   return guilds.listDirectory(req.query as Record<string, unknown>);
 });

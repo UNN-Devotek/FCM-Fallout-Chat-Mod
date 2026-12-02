@@ -28,7 +28,6 @@ import {
   CosmeticRejection,
 } from './validation';
 import { defaultStarColor } from './star';
-import { guildsEnabled } from '../../config/features';
 import { resolveGuildColor } from '../guilds/guildPolicy';
 
 /** Resolved cosmetics as they appear on the wire and in the UI. */
@@ -118,12 +117,10 @@ export async function bustCosmeticsCache(userId: string): Promise<void> {
  */
 export async function resolveCosmetics(userId: string): Promise<ResolvedCosmetics> {
   if (!userId) return EMPTY_COSMETICS(userId);
-  // Kill switch: return defaults without touching Redis or the DB, so the feature
-  // costs literally nothing while it is off. Guild tags are decorated through
-  // the same pipeline but have their own switch (GUILDS_ENABLED).
+  // Supporter cosmetics follow the kill switch (no supporter tables are read
+  // while it is off). Guild tags are always on and share this pipeline, so the
+  // resolver still runs to attach `guildTag` / `guildColor`.
   const supporterOn = cosmeticsEnabled();
-  const guildsOn = guildsEnabled();
-  if (!supporterOn && !guildsOn) return EMPTY_COSMETICS(userId);
 
   try {
     const redis = await getRedisClient();
@@ -180,21 +177,19 @@ export async function resolveCosmetics(userId: string): Promise<ResolvedCosmetic
     }
   }
 
-  if (guildsOn) {
-    try {
-      const guildRow = await prisma.guildMember.findUnique({
-        where: { userId },
-        select: { guild: { select: { tag: true, colorPresetId: true, disbandedAt: true } } },
-      });
-      const guildInfo = guildRow?.guild;
-      if (guildInfo && !guildInfo.disbandedAt && guildInfo.tag) {
-        resolved.guildTag = guildInfo.tag;
-        const hex = resolveGuildColor(guildInfo.colorPresetId);
-        if (hex) resolved.guildColor = hex;
-      }
-    } catch (err) {
-      logger.warn({ err, userId }, '[cosmetics] guild tag resolve failed (non-fatal)');
+  try {
+    const guildRow = await prisma.guildMember.findUnique({
+      where: { userId },
+      select: { guild: { select: { tag: true, colorPresetId: true, disbandedAt: true } } },
+    });
+    const guildInfo = guildRow?.guild;
+    if (guildInfo && !guildInfo.disbandedAt && guildInfo.tag) {
+      resolved.guildTag = guildInfo.tag;
+      const hex = resolveGuildColor(guildInfo.colorPresetId);
+      if (hex) resolved.guildColor = hex;
     }
+  } catch (err) {
+    logger.warn({ err, userId }, '[cosmetics] guild tag resolve failed (non-fatal)');
   }
 
   try {
@@ -211,8 +206,8 @@ export async function resolveCosmetics(userId: string): Promise<ResolvedCosmetic
  *
  * When `SUPPORTER_TIER_ENABLED` is false — which is the DEFAULT, including in
  * production — the feature is fully inert:
- *   - no cosmetics are attached to any chat message (chat renders exactly as it did
- *     before this feature existed, byte for byte)
+ *   - no supporter cosmetics (colour, effect, tag, badges) are attached to any chat
+ *     message; guild tags are not part of this switch and are always attached
  *   - the cosmetics/supporter REST routes 404
  *   - the `/cosmetics` Discord command is not registered
  *   - the supporter role-sync listeners and reconcile job do not start
@@ -265,7 +260,7 @@ export async function attachCosmetics(
 export async function attachCosmeticsToHistory<T extends Record<string, unknown>>(
   payloads: T[],
 ): Promise<T[]> {
-  if ((!cosmeticsEnabled() && !guildsEnabled()) || payloads.length === 0) return payloads;
+  if (payloads.length === 0) return payloads;
 
   const userIds = new Set<string>();
   for (const payload of payloads) {
@@ -527,7 +522,6 @@ export async function pushCosmeticsUpdate(userId: string, cosmetics: ResolvedCos
  * re-render names without reconnecting. Never throws.
  */
 export async function refreshCosmeticsFor(userIds: string[]): Promise<void> {
-  if (!cosmeticsEnabled() && !guildsEnabled()) return;
   for (const userId of [...new Set(userIds.filter(Boolean))]) {
     try {
       await bustCosmeticsCache(userId);
@@ -571,7 +565,6 @@ export async function resolveGuildIdentities(
   userIds: string[],
 ): Promise<Map<string, { guildTag: string; guildColor?: string }>> {
   const out = new Map<string, { guildTag: string; guildColor?: string }>();
-  if (!guildsEnabled()) return out;
   await Promise.all([...new Set(userIds.filter(Boolean))].map(async (userId) => {
     try {
       const cosmetics = await resolveCosmetics(userId);
