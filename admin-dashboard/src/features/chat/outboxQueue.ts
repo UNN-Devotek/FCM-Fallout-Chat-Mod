@@ -6,7 +6,7 @@
  *  - Max 50 entries (oldest dropped when exceeded — newest intent matters most).
  *  - Max age 5 minutes on flush (stale messages are silently discarded).
  *  - `now` is always injected so tests are fully deterministic.
- *  - party:send and all non-user-chat frames are NEVER queued here.
+ *  - guild:send and all non-user-chat frames are NEVER queued here.
  *  - Inert in public mode (caller must gate on isPublicMode before enqueueing).
  */
 

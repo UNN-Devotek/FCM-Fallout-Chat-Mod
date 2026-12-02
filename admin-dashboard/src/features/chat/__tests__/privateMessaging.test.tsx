@@ -162,8 +162,8 @@ describe('ChatOverlay private messaging', () => {
       if (path.startsWith('/api/presence/same-server')) {
         return Promise.resolve({ serverEndpoint: null, users: [], totalChatMod: 0, allPlayers: null });
       }
-      if (path.startsWith('/api/parties/invites')) return Promise.resolve({ invites: [] });
-      if (path.startsWith('/api/parties')) return Promise.resolve({ parties: [] });
+      if (path === '/api/guilds/me') return Promise.resolve({ guild: null, rank: null, invites: [], applications: [] });
+      if (path.startsWith('/api/guilds')) return Promise.resolve({ guilds: [], nextCursor: null });
       if (path.startsWith('/api/block/search')) {
         return Promise.resolve({ results: searchResultsForTest });
       }
@@ -241,7 +241,7 @@ describe('ChatOverlay private messaging', () => {
     fireEvent.keyDown(composer, { key: 'Enter', code: 'Enter' });
     const sent = wsInstances[wsInstances.length - 1].sentFrames;
     expect(sent.some(frame => frame.type === 'pm:send' && frame.payload?.content === 'private reply')).toBe(true);
-    expect(sent.some(frame => frame.type === 'chat:send' || frame.type === 'party:send')).toBe(false);
+    expect(sent.some(frame => frame.type === 'chat:send' || frame.type === 'guild:send')).toBe(false);
   });
 
   it('renders sender-aware PM inbox previews without avatars', async () => {

@@ -21,7 +21,7 @@ everywhere simultaneously.
 - `user` is provided by `useOutletContext<{ user?: AuthUser }>()`.
 - Connects to the backend over **WSS** immediately on mount.
 - Full read/write: message input, slash commands, moderation controls for
-  staff, party system, settings modal.
+  staff, guild system, settings modal.
 - Settings persist to `localStorage` (key `fcm_web_overlay_settings`).
 
 ### 2. Public Website — Landing page CHAT tab
@@ -33,11 +33,11 @@ everywhere simultaneously.
 - **Read-only REST polling** at 3-second intervals — no WebSocket is opened
   (`ChatOverlay.tsx:2340`).
 - Channel messages fetched from `GET /api/messages/public?channelId=<id>&limit=300`.
-- Public party messages fetched from `GET /api/parties/public/<id>/messages?limit=200`
-  at 4-second intervals (`ChatOverlay.tsx:5200+`). The public-party poll is capped at 50 party
-  IDs, never overlaps a previous poll, and ignores results that arrive after the view is unmounted.
-- All write actions and party join/invite actions are disabled (see Public Mode
-  Lockdown below).
+- Public messages carry `guildTag` / `guildColor`, so the `[GUILD]` chip renders on the public
+  feed too. Guild chat itself is never polled publicly.
+- The Guild tab shows a read-only directory from `GET /api/guilds/public` (plain `fetch`, no
+  auth). There is no join, apply, roster, chat or settings in public mode.
+- All write actions are disabled (see Public Mode Lockdown below).
 
 ### 3. Electron Overlay
 
@@ -172,7 +172,7 @@ badges, even while the overlay is hidden or collapsed. General's combined feed
 does not clear other channels' dots. Repeated/history/self messages do not badge.
 Appearance → Channel layout → **Show unread channel dots** defaults on; turning it
 off clears existing dots and ignores unread arrivals until enabled again. Reduced-motion preferences
-disable the opacity pulse. Existing mention badges and Party/PM controls remain.
+disable the opacity pulse. Existing mention badges and Guild/PM controls remain.
 
 Regression coverage: `serverModeration.test.ts`, `overlayStability.test.tsx`, backend
 authorization/connection/wiring/Redis suites, and the isolated Electron interaction
@@ -191,11 +191,10 @@ Server enforcement is primary; these client-side checks are a backstop.
 | Send message | Never called |
 | Slash commands | Not available |
 | Username context menu | Shows Copy items only; no moderation/account actions |
-| Party tab (PARTY) | Public-only, read-only — lists `isPrivate=false` parties only; action is VIEW not JOIN |
+| Guild tab (GUILD) | Read-only directory from `GET /api/guilds/public` (plain `fetch`); no Join/Apply/Create, no pending invites, no roster, chat or settings. `GET /api/guilds/me` and every other authed guild endpoint are never called. |
 | PM tab | Hidden entirely — no inbox, no PM conversation view, no `Message` context-menu item |
-| Party join/invite | Disabled; clicking VIEW navigates to party browser |
-| Party right-click | Suppressed (`ChatOverlay.tsx:4168`) |
-| Combined feed party inclusion | Public parties only (`feedPartyIds = publicPartyIdKey.split(',')`, `ChatOverlay.tsx:3464`) |
+| Guild chips | `[GUILD]` chips render from the public message payload's `guildTag` / `guildColor` |
+| Combined feed guild inclusion | None — `shouldShowInMainFeed` never admits `source: 'guild'` in public mode |
 | WebSocket | Never opened — `isPublicMode` is folded into the connect gate (`deriveWsShouldConnect`), so public mode can never open the authed socket and a **session expiry** (`user` → null flips `isPublicMode` true) immediately tears down an already-open socket via the gate rather than leaving it open. Pure helper unit-tested in `wsGate.test.ts`. |
 | Authenticated REST endpoints | Never called |
 | Tag click navigation | `target = isPublicMode ? null : ...` — tags are not clickable (`ChatOverlay.tsx:4904`) |
@@ -209,15 +208,14 @@ channel (`parentId === null`). Clicking a main tab shows the combined feed for
 that main channel plus all its sub-channels.
 
 **Row 2 — Sub-channels + special views**: sub-channel tabs (`children` of the
-active main) or the PARTY browser/joined-party row. The **PM tab renders no
-sub-tab row** (inbox is the default view; return-to-inbox lives in the
-open-conversation header). The
-active party tab can be right-clicked for context actions (Invite, Leave,
-Delete). An overflow ellipsis (`…`) appears when joined-party tabs exceed the
-available row width (`ChatOverlay.tsx:1260–1268`).
+active main) or the Guild sub-tab row (`data-fcm-subtab-row="guild"`). Members see
+**chat** (`[TAG] Name`), **roster**, **settings** and **directory**; everyone else sees
+only **directory** (`guildSubTabs` / `resolveGuildView` in `guilds/guildHelpers.ts`). The
+**PM tab renders no sub-tab row** (inbox is the default view; return-to-inbox lives in the
+open-conversation header).
 
-The special constant `PARTY_MAIN_ID = '__party__'` (`ChatOverlay.tsx:760`) is
-used as the `activeMainId` sentinel when the PARTY main tab is selected.
+The constant `GUILD_MAIN_ID = '__guild__'` (`guilds/guildHelpers.ts`) is used as the
+`activeMainId` sentinel when the GUILD main tab is selected (it replaced `PARTY_MAIN_ID`).
 `PM_MAIN_ID = '__pm__'` is the matching sentinel for private messages.
 
 ## Private messages
@@ -225,19 +223,19 @@ used as the `activeMainId` sentinel when the PARTY main tab is selected.
 The shared `ChatOverlay.tsx` owns PM UI too — there is no separate DM panel or
 forked component.
 
-- **Top-level tab:** `PM` sits beside `FALLOUT 76` and `PARTY`.
+- **Top-level tab:** `PM` sits beside `FALLOUT 76` and `GUILD`.
 - **Second row:** PM renders **no sub-tab row** at all (the old single `INBOX` sub-tab was removed as redundant). The inbox is the default view; per-user PM tabs are never added.
 - **Inbox view:** search box (`Type to search...`), text-only conversation rows, no avatars, ordered by most-recent `lastMessageAt`, unread badge per row, and a sender-prefixed preview (`You: <message>` when the current user sent the latest PM, otherwise `<OtherUserDisplayName>: <message>`). Inbox filtering matches the participant name, raw preview text, and the sender-prefixed preview text. Typing at least two characters also searches eligible users through `GET /api/block/search`; selecting a result clears the search and sends `pm:open` with the returned database user UUID.
 - **Conversation view:** a `< BACK TO INBOX` row, then the other participant's display name as the header, followed by the normal shared message renderer plus the normal 255-character composer/counter.
-- **Composer routing:** when `activeMainId === PM_MAIN_ID` and `pmView !== 'inbox'`, Enter sends `pm:send` only. PM content never reuses `chat:send` or `party:send`.
+- **Composer routing:** when `activeMainId === PM_MAIN_ID` and `pmView !== 'inbox'`, Enter sends `pm:send` only. PM content never reuses `chat:send` or `guild:send`.
 - **Context menu:** authenticated message rows add a `Message` item near the top. Selecting it switches to PM and sends `pm:open` for the sender's database user UUID; it is hidden for self, missing `userId`, bots/system rows, and public mode. If the socket is still connecting, the action reports that state instead of silently doing nothing.
-- **Self-edit:** authenticated users get an `Edit message` item when right-clicking their own persisted channel, party, or PM message. The composer is prefilled, `Enter` sends `chat:edit`, and a successful update shows an `(edited)` marker. The server re-checks ownership, participation, deletion state, length, mute/rate policy, and AutoMod; bot/system/server-feed messages and public mode never expose the action. Public channel edits mirror the bot-authored Discord copy when one exists, while human edits made in Discord arrive through the same `chat:edit` patch and update the overlay in real time.
+- **Self-edit:** authenticated users get an `Edit message` item when right-clicking their own persisted channel, guild, or PM message. The composer is prefilled, `Enter` sends `chat:edit`, and a successful update shows an `(edited)` marker. The server re-checks ownership, participation, deletion state, length, mute/rate policy, and AutoMod; bot/system/server-feed messages and public mode never expose the action. Public channel edits mirror the bot-authored Discord copy when one exists, while human edits made in Discord arrive through the same `chat:edit` patch and update the overlay in real time.
 - **HUD auto-events:** right-click a player's chat message to mute or unmute their automatic HUD
   event announcements as a moderator, admin, or owner. Admins and owners can also mute or unmute
   automatic announcements for everyone from the same menu. The menu loads the current state from
   the relay and the desktop uses its signed-in session. Players can still chat and use manual event commands.
 - **WebSocket state:** the overlay requests `pm:list` when the authenticated user opens the `PM` tab (and rehydrates it after a reconnect while that tab is active), not during ordinary overlay startup; opening a conversation requests `pm:history`; incoming `pm:message` frames update the inbox summary and active thread in place; active-thread receives trigger `pm:read`. A background `pm:list` failure is kept out of the startup action-toast stream; the PM tab shows an inline temporary-unavailable message with a `RETRY` action so transient hydration failures do not interrupt ordinary overlay activation.
-- **Isolation:** The server-feed and server-roster views require an active channel tab; a remembered Server sub-tab must not render over PM or Party views. Public channel history and live @mentions stay in their original channels and never create PM conversations. PM messages live only in `privateMessages` state. They never merge into the shared `messages` array, so they cannot leak into the combined feed, sub-channel views, party views, or public-mode REST polling.
+- **Isolation:** The server-feed and server-roster views require an active channel tab; a remembered Server sub-tab must not render over PM or Guild views. Public channel history and live @mentions stay in their original channels and never create PM conversations. PM messages live only in `privateMessages` state. They never merge into the shared `messages` array, so they cannot leak into the combined feed, sub-channel views, guild chat, or public-mode REST polling.
 
 ### Message-line wrapping
 
@@ -248,25 +246,87 @@ instead of starting every continuation line at a flex-sibling offset to the righ
 `data-fcm-message-line` and `data-fcm-message-body` markers are covered by the chat identity
 alignment test.
 
-## Party moderation visibility
+## Guilds
 
-Privileged users (role `owner`, `admin`, or `moderator`) see every party's messages **inline** in the main feed — the website **Feed** tab and the overlay **General** channel (both are `isMainFeedView`). There is no separate "All Parties" sub-tab.
+The Guild tab replaced the Party tab (spec: [docs/product/guilds.md](../product/guilds.md)).
+All guild UI lives in `admin-dashboard/src/features/chat/guilds/` and renders inside the one
+`ChatOverlay` (never forked); `GuildErrorBoundary` contains any guild render error.
 
-- **Gate:** active only when `isMod && !isPublicMode` — completely inert in public mode, completely inert for regular users.
-- **Mechanism:** the `visibleMessages` useMemo main-feed branch calls the exported pure helper `shouldShowInMainFeed`, which adds an extra inclusion rule: when `isMod && !isPublicMode`, any message with `source === 'party'` is included regardless of whether its `channelId` is in `feedPartyIds`. This means foreign-party messages (`_modObserver: true`) flow into the General/Feed view alongside the mod's own party messages.
-- **Scope is General/Feed only:** mod-observed party messages appear **only** in the `isMainFeedView` branch. They never surface in individual sub-channel views (Trading, Events, Raids) or the party in-chat view. This is a deliberate restriction inside `shouldShowInMainFeed` — the party in-chat branch (`m.channelId === partyView`) and the single-sub-channel fallback (`m.channelId === activeSubId`) are unchanged.
-- **Rendering:** party messages already carry `[PartyName]` tags via the existing tag logic (each `source === 'party'` message renders its party's name and colour as a prefix). No separate rendering path is needed.
-- **Read/write:** the input bar remains active for the mod's own joined parties. Foreign-party messages are read-only by the nature of how party send works (requires membership — server-enforced).
-- **Server-enforced visibility:** the backend controls which `chat:message` frames reach the client. Privileged users receive foreign-party frames with `_modObserver: true`; regular users never receive them. The client filter is defence-in-depth only.
-- **Per-moderator mute:** authenticated owners, admins, and moderators can choose **Mute in General** from a party tab or party-message context menu. The same list is available under the built-in settings modal's **PARTY FEED** section. Muted IDs are stored in the viewer's `fcm_web_overlay_settings` local preference and are never sent to the backend, so the choice affects only that moderator/device. It removes the party from the aggregate General/Feed view and mention notifications, but never blocks delivery or direct party views; **Show in General** reverses it.
+| File | Role |
+|------|------|
+| `guildTypes.ts` | Client shapes for `/api/guilds` responses (`GuildSummary`, `GuildDetail`, `GuildMember`, `GuildMe`, invites, applications). |
+| `guildHelpers.ts` | Pure rules: tag input (`normalizeGuildTagInput`, `validateGuildTag`), rank permissions, roster actions/sort, directory filter and row action, `/c` parsing, name-row order, payload normalizers, frames (`guildSendFrame`, `guildHistoryFrame`), feed inclusion, settings migration. |
+| `guildAvailability.ts` | `loadGuildMe` / `loadGuildDirectory`: only an explicit 404 hides the Guild tab; other failures retry every 30 s. Replaces `partyAvailability.ts`. |
+| `guildColors.ts` | `GUILD_COLOR_PRESETS`, a mirror of the backend `FREE_COLORS`; `guildColors.test.ts` fails on drift. |
+| `GuildChip.tsx` | `[TAG]` chip (`.fcm-guild-tag`) in the guild color. |
+| `GuildPanel.tsx` | Directory (search, recruitment filter, Join / Apply with optional 200-char message / INVITE ONLY / FULL, Create Guild dialog, pending invites and applications), roster, settings, MOTD banner, tag input. |
+
+**Directory.** `GET /api/guilds?q=&recruitment=` in server order (activity ranking is the
+server's). Rows show emblem, `[TAG]` chip, name, member count / cap, members active in 7 days,
+recruitment mode and description. Search and the recruitment filter also apply locally while
+the debounced request is in flight, without reordering.
+
+**Membership.** `GET /api/guilds/me` returns `{ guild, rank, invites, applications }` and drives
+the tab, permissions and the pending badge. Pending invites (accept / decline via
+`POST /api/guilds/invites/:id/accept|decline`) and the user's own applications (withdraw via
+`DELETE /api/guilds/applications/:id`) list above the directory. A live `guild:invite` frame shows
+a non-focus-stealing accept/decline toast.
+
+**Guild chat.** The chat sub-tab sends `guild:send { content, clientCreatedAt }` and loads
+history with `guild:history { before? }` (re-requested after reconnect). Messages arrive as
+`chat:message` with `source: 'guild'` and `channelId` = guild id. The message of the day renders
+as a banner above guild chat. Guild sends are never queued in the outbox.
+
+**Roster** (`GET /api/guilds/:id/members`). Ranks (Guild Master / Officer / Member), online dots,
+and per-row actions from `guildMemberActions`: the GM can promote, demote, transfer (confirmed) and
+kick; Officers kick Members only. Officers and the GM review applications
+(`GET /api/guilds/:id/applications`, approve / deny) and invite players (name search through
+`GET /api/block/search`, then `POST /api/guilds/:id/invite`). Member actions POST `{ userId }` to
+`/api/guilds/:id/{promote,demote,transfer,kick}`.
+
+**Settings.** Officers edit the MOTD. The GM edits name, tag, color (free presets), description,
+emblem (`POST /api/guilds/upload-emblem`, multipart field `image`), recruitment and member cap
+(clamped 2-50), sending only changed fields in `PATCH /api/guilds/:id`. The tag field is disabled
+for 30 days after a change. Officers and Members can leave; the GM cannot leave and instead
+transfers leadership or disbands (`DELETE /api/guilds/:id`). While any guild dialog is open,
+`onModalOpenChange` holds idle collapse.
+
+**Tag input.** 2-5 characters, auto-uppercased, `A-Z0-9` only, validated live. Server rejection
+codes map to readable reasons in `guildErrorMessage` (`tag_reserved`, `tag_blocked`,
+`tag_taken`, `tag_held`, `tag_cooldown` / `tag_changed_recently`, plus name and membership
+codes); any other problem `detail` is shown verbatim.
+
+**`[GUILD]` chip.** Message rows render the guild chip, then the supporter `[tag]`, then the
+star, then the name (`composeNameRow` documents the order). `guildTag` / `guildColor` come from
+message payloads, history rows and `user:identity_updated`, which re-renders history already on
+screen. Only `#RRGGBB` colors are accepted (`safeGuildHex`).
+
+**Live frames.** `guild:application` refreshes the review list; `guild:member-update` refreshes
+(or replaces, when it carries `members`) the roster; `guild:updated` refreshes membership and the
+directory; `guild:disbanded` clears that guild's cached data and chat.
+
+**`/c <message>`** sends to the caller's guild through `guild:send`. It is in autocomplete and
+tints the input with the guild color. Without a guild the client shows "You are not in a guild."
+`/recent`, `/rp` and `/p1`-`/p3` were removed. `/g` stays General.
+
+## Guild moderation visibility
+
+Privileged users (role `owner`, `admin`, or `moderator`) see every guild's messages **inline** in the main feed — the website **Feed** tab and the overlay **General** channel (both are `isMainFeedView`).
+
+- **Gate:** active only when `isMod && !isPublicMode` — inert in public mode and for regular users.
+- **Mechanism:** the `visibleMessages` main-feed branch calls the pure helper `shouldShowInMainFeed` (`guilds/guildHelpers.ts`, re-exported from `ChatOverlay.tsx`). Members see their own guild's messages (`source === 'guild'`, `channelId === myGuildId`); privileged viewers also see foreign guild messages (observer copies from the server).
+- **Scope is General/Feed only:** observed guild messages never surface in sub-channel views or another guild's chat view.
+- **Rendering:** guild messages carry a `[GuildName]` channel tag in the guild color (`channelTag`).
+- **Server-enforced visibility:** the backend decides which `chat:message` frames reach the client. The client filter is defence-in-depth only.
+- **Per-moderator mute:** privileged viewers can choose **Mute in General** from a guild message's context menu, or use the settings modal's **GUILD FEED** section. Muted IDs live in `fcm_web_overlay_settings.mutedGuildIds` on that device only. Muting removes the guild from the aggregate feed and mention notifications but never blocks delivery.
 
 ### Key exported helpers
 
 | Export | Signature | Purpose |
 |--------|-----------|---------|
 | `isPrivilegedRole` | `(role: string) => boolean` | Returns true for owner/admin/moderator. Single source of truth, backed by `MOD_ROLES`. |
-| `isPartyMutedForModerator` | `(m, ctx) => boolean` | Pure gate shared by aggregate-feed rendering and live mention notifications. Only authenticated privileged viewers can mute party-source messages. |
-| `shouldShowInMainFeed` | `(m, ctx) => boolean` | Pure: determines whether a message belongs in the main feed. Handles feedParent, child ids, joined party ids, and mod-observer inclusion. Testable without React. |
+| `isGuildMutedForModerator` | `(m, ctx) => boolean` | Pure gate shared by aggregate-feed rendering and live mention notifications. Only authenticated privileged viewers can mute guild-source messages. |
+| `shouldShowInMainFeed` | `(m, ctx) => boolean` | Pure: determines whether a message belongs in the main feed. Handles feedParent, child ids, the caller's guild, moderator mutes and mod-observer inclusion. Testable without React. |
 | `formatMessageTimestamp` | `(value, format, opts?) => string` | Pure: formats a message's UTC timestamp in the VIEWER's local time. `format` is `'12h'`/`'24h'`; `opts.timeZone`/`opts.locale` exist for tests only. Returns `''` for missing/unparseable input. |
 | `isProdRelayHost` | `(host) => boolean` | Pure: true only for the prod relay host (`falloutchatmod.com`/`www.`), case-insensitive, port-ignored. Drives the footer `[DEV]` indicator so a build on any non-prod relay self-identifies. |
 
@@ -277,9 +337,9 @@ set includes:
 
 - Messages whose `channelId === feedParent.id` (the main channel itself)
 - Messages in any child sub-channel of that main
-- Messages from joined parties (auth mode) or public parties (public mode)
-- **Privileged users only (auth mode):** all party messages (`source === 'party'`), including foreign parties observed via `_modObserver`. See [Party moderation visibility](#party-moderation-visibility).
-- **Moderator party mutes:** any party ID in `settings.mutedPartyIds` is excluded for privileged viewers before joined-party or foreign-party inclusion is applied. This does not affect regular users or public mode.
+- Messages from the caller's guild (auth mode only; never in public mode)
+- **Privileged users only (auth mode):** all guild messages (`source === 'guild'`), including foreign guilds. See [Guild moderation visibility](#guild-moderation-visibility).
+- **Moderator guild mutes:** any guild ID in `settings.mutedGuildIds` is excluded for privileged viewers before own-guild or foreign-guild inclusion is applied. This does not affect regular users or public mode.
 
 Each message in the combined feed is prefixed with a coloured `[TagName]` label:
 
@@ -287,7 +347,7 @@ Each message in the combined feed is prefixed with a coloured `[TagName]` label:
 |---------------|----------|-----------|
 | Discord-relayed | `Discord` | `#B57AFF` (purple) |
 | Server (dormant) | `Server` | `#FFB000` (amber) |
-| Party | Party's `name` | Party's `color` field |
+| Guild | Guild's `name` | Guild's `color` (free preset hex) |
 | Sub-channel (Trading) | `Trade` | Channel's `color` field |
 | Any other sub-channel | Channel's `name` | Channel's `color` field |
 
@@ -349,7 +409,7 @@ No `#XXXX` discriminator is ever appended.
 - Lazy load (scroll to top) fetches older pages until a matching nonempty batch is
   smaller than `HISTORY_PAGE`. Legacy history replies lack request IDs, so only
   rows for the requested channel at/before its captured oldest timestamp consume
-  the pagination lock. Unrelated recovery/party replies use the normal merge path.
+  the pagination lock. Unrelated recovery/guild replies use the normal merge path.
   Ambiguous empty replies leave the lock to expire after five seconds instead of
   falsely marking a channel complete. Disconnect/tab changes invalidate pending
   scroll restoration; reconnect preserves cached-channel pagination baselines.
@@ -398,16 +458,21 @@ local time for every reader, with zero extra wire data.
   `WEB_SETTINGS_KEY` as `showTimestamps` / `timestampFormat`). The 12h/24h picker
   only appears while the toggle is on.
 
-## Moderator Party Feed Mutes
+## Moderator Guild Feed Mutes
 
-`WebOverlaySettings.mutedPartyIds` is a list of party IDs that an authenticated
+`WebOverlaySettings.mutedGuildIds` is a list of guild IDs that an authenticated
 owner/admin/moderator does not want to see in the aggregate General/Feed view.
 It defaults to `[]`, is persisted alongside the other local overlay settings, and
 is mirrored through the Electron shell so shell-setting changes cannot erase it.
 The preference is intentionally client-side: it does not alter server delivery,
-party membership, moderation visibility for anyone else, or the direct party view.
-The Party Feed section in the settings modal and the party/message context menus
+guild membership, or moderation visibility for anyone else.
+The Guild Feed section in the settings modal and the message context menu
 provide the same mute/unmute action.
+
+**Migration.** The retired `mutedPartyIds` is dropped on load: `loadSettings` runs
+`migrateLegacyPartySettings` (website) and the shell runs `migrateGuildShellSettings`
+(overlay). Party ids do not map to guilds, so nothing is carried over. Both migrations are
+idempotent and run on every load.
 
 ## Reconnect / Auth-Terminal Behavior
 
@@ -434,7 +499,7 @@ the retry loop stops and the component enters **terminal auth state**
 
 All authenticated Discord guild members may obtain a ticket. Staff tickets enter
 the privileged admin-observer handler; regular-member `web` tickets enter the same
-permission-checked client handler as the desktop overlay, including party/private
+permission-checked client handler as the desktop overlay, including guild/private
 chat, block, ban, mute, and frame-level authorization enforcement.
 
 Pure helpers exported for testing:
@@ -568,7 +633,8 @@ retain the component itself. `resetRememberedChatSelection()` clears the saved
 selection on account changes/login-wall transitions, alongside the query cache.
 The website route manages its own selection state independently. Next/previous
 commands have one owner in the shared component; the shell only resets idle time.
-The eligible order excludes hidden channels and wraps across joined parties.
+The eligible order excludes hidden channels and wraps through the caller's guild chat
+(`channelNavigation.ts`: `{ kind: 'guild' }` slot; skipped for users without a guild).
 
 ## Wiki Lookup Panel (P3)
 
@@ -603,7 +669,7 @@ Inline component (not a separate file) portalled to `<body>` at `zIndex 20000`, 
 
 **Actions bar:** Share to Chat (hidden in `isPublicMode`) · View Article `↗` (uses `relayBridge.openExternal` in Electron, `window.open` on web) · Copy Link (uses `relayBridge.writeClipboard` in Electron; 2s "COPIED!" flash). All action buttons show a `primaryColor` outline + faint background when keyboard-focused via the roving-focus system.
 
-**Share-to-Chat modal:** Clicking "Share to Chat" opens a Pip-Boy-styled modal (portalled to `<body>`, `zIndex 9100`) instead of posting immediately. The modal contains a `<select>` listing the four FO76 built-in channels (General / Trade / Events / Raids) followed by a separator and then the user's joined parties. The Fallout 76 main channel is never listed. Confirming sends `chat:send` with `metadata.type = 'wiki_share'` to the chosen `channelId`. Cancel or clicking the backdrop closes without posting. `WIKI_SHARE_CHANNELS` constant holds the four seeded UUIDs. `handleWikiShareToChat(entry, channelId)` in the parent now accepts the target channel/party ID directly. The modal state is: `shareModalOpen` (bool) + `shareTargetId` (string, defaults to General UUID). Hidden entirely when `isPublicMode`.
+**Share-to-Chat modal:** Clicking "Share to Chat" opens a Pip-Boy-styled modal (portalled to `<body>`, `zIndex 9100`) instead of posting immediately. The modal contains a `<select>` listing the four FO76 built-in channels (General / Trade / Events / Raids) followed by a separator and then the user's guild (when they have one). The Fallout 76 main channel is never listed. Confirming sends `chat:send` with `metadata.type = 'wiki_share'` to the chosen `channelId`; sharing to the guild sends `guild:send` with the plain `[WIKI] <name>` text (the guild contract carries no card metadata). Cancel or clicking the backdrop closes without posting. `WIKI_SHARE_CHANNELS` constant holds the four seeded UUIDs. `handleWikiShareToChat(entry, channelId)` in the parent now accepts the target channel or guild ID directly. The modal state is: `shareModalOpen` (bool) + `shareTargetId` (string, defaults to General UUID). Hidden entirely when `isPublicMode`.
 
 **Keyboard hint footer:** A thin row below the actions bar always shows: `↑↓ navigate · ←→ images/move · Enter select · Backspace back · Del close`. Styled in `secondaryColor` at 45% opacity so it is visible but unobtrusive.
 
@@ -648,7 +714,7 @@ Metadata-bearing messages render through two shared components in `components/`,
 
 - **Ephemeral / sender-only responses → boxed `ChatEmbedCard`** (`.fcm-embed*`). Used by `nuke_codes`, `server_status`, `camp_item`, and `minerva` (the private `/nukecodes`, `/serverstatus`, `/camp`, and `/minerva` replies). Distinct accent per type, a `tag`, optional `title`/`badges`/`inlineMeta`/`actions`, and an auto-fitting label→value `fields` grid. Container-query responsive: one row when wide, wraps as it narrows. Each card sets `--fcm-accent` + font-size custom properties; layout lives in CSS. Minerva carries a structured attribution link to Fallout Builds: `{ sourceName: "Fallout Builds", sourceUrl: "https://www.falloutbuilds.com/fo76/minerva" }`.
 
-- **Static, broadcast-to-everyone messages → inline `ChatInlineEmbed`** (`.fcm-inline*`). Used by `wiki_share`, `card_share`, and `party_invite`. These DON'T render a box — they're built as the message **content** and returned via the `inlineContent` variable so the message falls through to the **normal message renderer**; the channel tag + sender name are therefore the exact same code as every other message. Composition: `[icon] [lead] [title (link+glow)] [badge] · [meta link] [action]`. Wiki: `◈ <name> [KIND] · Fallout Wiki ↗` (name opens the WikiPanel via `openWikiPanel`; the meta link opens the article externally for attribution). Card shares re-run the supported command in the clicked message's channel; the source meta link opens its external attribution. Party: `✦ invited everyone to <PartyName> [PARTY] [JOIN/JOINED]`.
+- **Static, broadcast-to-everyone messages → inline `ChatInlineEmbed`** (`.fcm-inline*`). Used by `wiki_share` and `card_share` (the party-invite embed was removed with parties). These DON'T render a box — they're built as the message **content** and returned via the `inlineContent` variable so the message falls through to the **normal message renderer**; the channel tag + sender name are therefore the exact same code as every other message. Composition: `[icon] [lead] [title (link+glow)] [badge] · [meta link] [action]`. Wiki: `◈ <name> [KIND] · Fallout Wiki ↗` (name opens the WikiPanel via `openWikiPanel`; the meta link opens the article externally for attribution). Card shares re-run the supported command in the clicked message's channel; the source meta link opens its external attribution.
 
 Minerva uses `MinervaCard` inside that shared card shell, rather than putting inventory into the metadata grid. The visit summary groups location, arrival/departure countdown, and both start/end dates with the viewer's local timezone. A full-width table lists every item, with wrapping names on the left and right-aligned gold bullion prices. Prices sort numerically from highest to lowest; equal prices keep source order. The frontend splits only the existing ` — N Gold` suffix, preserving the API's string inventory format. Missing or unrecognized prices remain visible at the end as `Unknown`; unavailable inventory leaves the visit summary visible and offers retry guidance. List number, the next visit during an active sale, source attribution, and the share action sit below inventory. The source and share actions support keyboard activation. The table keeps its name/price columns at narrow overlay widths. `MinervaCard.test.tsx` covers these states and runs in the existing dashboard `unit-vitest` CI job.
 
@@ -694,8 +760,8 @@ anywhere in the flush loop.
   wiki shares, card shares from the CAMP/NukeCrypt/ServerStatus cards.
 
 **What is NOT queued:**
-- `party:send` — party state (membership, party ID) may be stale after a reconnect; silently
-  discarded if the WS is down.
+- `guild:send` — membership may be stale after a reconnect; the send reports failure instead
+  of queueing when the WS is down.
 - `openSharedCard` re-runs — ephemeral; only relevant to the local session.
 - `chat:typing`, keepalive/`client:status`, history requests — not user messages.
 
@@ -744,7 +810,8 @@ socket closes.
 ## Supporter chat cosmetics
 
 `ChatMessage` carries `nameColor`, `effectId`, `tag`, `badges` and `starColor`, resolved server-side
-in `ingestMessage.attachCosmetics()`. Channel and party `chat:history` batches resolve the
+in `ingestMessage.attachCosmetics()`, plus the optional guild identity `guildTag` / `guildColor`
+(hex) that renders the `[GUILD]` chip (see [Guilds](#guilds)). Channel and guild history batches resolve the
 same fields per distinct author before they are sent, and the frontend preserves those
 additive fields while normalising both live and history frames. Switching tabs or reloading
 history therefore cannot flatten a selected appearance. Absent for the vast majority of
@@ -915,8 +982,8 @@ offline outbox. Retired presence REST panels and UUID history pagination are exc
 bridge room. See [background bridge](../overlay/zfe/background-server-bridge.md) for setup and
 remaining hosted/runtime acceptance.
 
-Party is independent of Server discovery. Only an explicit HTTP 404 disables its tab. Network,
-authentication, rate-limit, server and malformed-response failures retain retryable query state,
-one immediate retry and a 30-second focused-window recovery interval. The Party browser offers
-manual retry. Public visitors still use only the read-only public endpoint; account changes reset
+Guilds are independent of Server discovery. Only an explicit HTTP 404 from `/api/guilds/me`
+(or `/api/guilds/public` in public mode) disables the tab. Network, authentication,
+rate-limit, server and malformed-response failures retain retryable query state, one immediate
+retry and a 30-second recovery interval. The guild directory offers manual retry. Public visitors still use only the read-only public endpoint; account changes reset
 feature discovery and use a separate query key.

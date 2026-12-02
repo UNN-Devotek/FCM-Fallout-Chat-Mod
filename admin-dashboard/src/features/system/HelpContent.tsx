@@ -38,8 +38,7 @@ interface BuiltIn {
 // NOTE: this list is user-facing documentation and MUST match the backend, which is the
 // source of truth: `commandService.ts` CHANNEL_SHORTCUTS + the trigger branches. The
 // channel shortcuts are PUBLIC channels and relay to Discord — never describe one as a
-// party command. (`/r` was previously documented here as "most recent party"; it is the
-// public Raids channel. The party alias is `/rp`.)
+// guild command. (`/r` is the public Raids channel; `/c` is the private guild command.)
 export const BUILTIN_COMMANDS: BuiltIn[] = [
   { trigger: '/help',          description: 'List all available commands',                                        notes: 'Always enabled — cannot be disabled' },
   // ── Channel commands (PUBLIC — these also relay to Discord) ───────────────────
@@ -49,12 +48,8 @@ export const BUILTIN_COMMANDS: BuiltIn[] = [
   { trigger: '/r',             description: 'Send a message to the Raids channel',                                 notes: 'Public channel — alias: /raid'      },
   { trigger: '/i',             description: 'Send a message to the Infests channel'                                                                           },
   { trigger: '/s',             description: 'Send a message to your server channel',                               notes: 'Currently disabled'                 },
-  // ── Party commands (PRIVATE — only your party sees these) ─────────────────────
-  { trigger: '/recent',        description: 'Send a message to your most recent party'                                                                        },
-  { trigger: '/rp',            description: 'Send a message to your most recent party (short for /recent)'                                                    },
-  { trigger: '/p1',            description: 'Send a message to your 1st joined party (Party-tab order, left to right)'                                        },
-  { trigger: '/p2',            description: 'Send a message to your 2nd joined party (Party-tab order, left to right)'                                        },
-  { trigger: '/p3',            description: 'Send a message to your 3rd joined party (Party-tab order, left to right)'                                        },
+  // ── Guild command (PRIVATE — only your guild sees it) ──────────────────────────
+  { trigger: '/c',             description: 'Send a message to your guild',                                        notes: 'Private — never relays to Discord'  },
   // ── Utility commands ──────────────────────────────────────────────────────────
   { trigger: '/report bug',    description: 'Submit a bug report (title, description, steps, expected vs actual)'                                             },
   { trigger: '/report player', description: 'Submit a player report (player name, reason, description)'                                                       },
@@ -273,11 +268,10 @@ export default function HelpContent({ variant = 'dashboard' }: HelpContentProps)
                 { key: 'Ctrl+Shift+]',              action: 'Next channel' },
                 { key: 'Ctrl+Shift+[',              action: 'Previous channel' },
                 { key: 'Ctrl+Shift+X',              action: 'Toggle click-through' },
-                // Navigation — channels & parties
-                { key: 'Page Up / Page Down',        action: 'Cycle through channels AND joined parties' },
-                { key: 'Recent party keybind',       action: 'Jump to your most recent party (configurable in Settings → Keybinds)' },
+                // Navigation — channels & guild chat
+                { key: 'Page Up / Page Down',        action: 'Cycle through channels AND your guild chat' },
+                { key: 'Guild chat keybind',         action: 'Open your guild chat (blank by default — set in Settings → Keybinds)' },
                 { key: 'Fallout 76 tab keybind',     action: 'Jump back to the Fallout 76 tab (default: /, configurable in Settings → Keybinds)' },
-                { key: 'Party 1 / 2 / 3 keybind',   action: 'Jump to a specific joined party slot (blank by default — set in Settings → Keybinds)' },
                 // In the chat input
                 { key: 'Escape',                    action: 'Close chat input' },
                 { key: 'Tab / ↑ / ↓',              action: 'Navigate command autocomplete' },

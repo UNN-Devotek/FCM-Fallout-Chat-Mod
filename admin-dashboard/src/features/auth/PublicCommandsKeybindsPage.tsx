@@ -62,7 +62,7 @@ interface CmdRow {
 
 // NOTE: these lists are user-facing documentation. The backend is the source of truth
 // (`commandService.ts` CHANNEL_SHORTCUTS + trigger branches) — keep them in sync.
-// Channel shortcuts are PUBLIC and relay to Discord; the party shortcuts below are private.
+// Channel shortcuts are PUBLIC and relay to Discord; the guild shortcut below is private.
 export const CHANNEL_CMDS: CmdRow[] = [
   { trigger: '/g', args: '<message>', description: 'Send to General' },
   { trigger: '/t', args: '<message>', description: 'Send to Trading' },
@@ -71,11 +71,8 @@ export const CHANNEL_CMDS: CmdRow[] = [
   { trigger: '/i', args: '<message>', description: 'Send to Infests' },
 ];
 
-export const PARTY_CMDS: CmdRow[] = [
-  { trigger: '/recent', args: '<message>', description: 'Send to your most recent party', note: 'alias: /rp' },
-  { trigger: '/p1', args: '<message>', description: 'Send to your 1st joined party (Party-tab order, left to right)' },
-  { trigger: '/p2', args: '<message>', description: 'Send to your 2nd joined party' },
-  { trigger: '/p3', args: '<message>', description: 'Send to your 3rd joined party' },
+export const GUILD_CMDS: CmdRow[] = [
+  { trigger: '/c', args: '<message>', description: 'Send to your guild' },
 ];
 
 export const FO76_CMDS: CmdRow[] = [
@@ -114,9 +111,8 @@ const KEYBIND_ROWS: KbRow[] = [
   { action: 'nextChannel',  default: 'PageDown',  description: 'Cycle to the next channel tab (overlay focused only)' },
   { action: 'prevChannel',  default: 'PageUp',    description: 'Cycle to the previous channel tab (overlay focused)' },
   { action: 'settings',     default: 'Home',      description: 'Open the settings panel (overlay focused only)' },
-  { action: 'recentParty',  default: '(unbound)', description: 'Switch to your most recently active party tab' },
+  { action: 'guildChat',    default: '(unbound)', description: 'Open your guild chat (the guild directory if you have no guild)' },
   { action: 'goFo76',       default: '(unbound)', description: 'Jump to the Fallout 76 main channel tab' },
-  { action: 'party1–8',     default: '(unbound)', description: 'Switch directly to party slots 1 through 8' },
 ];
 
 // ── Sub-component: command table ──────────────────────────────────────────────
@@ -172,11 +168,11 @@ export default function PublicCommandsKeybindsPage() {
       </p>
       <CmdTable rows={CHANNEL_CMDS} />
 
-      <p style={sSection}>PARTY SHORTCUTS</p>
+      <p style={sSection}>GUILD CHAT</p>
       <p style={{ fontSize: '12px', color: MUTED, marginBottom: '10px' }}>
-        Private — only members of that party see the message. These never relay to Discord.
+        Private — only members of your guild see the message. It never relays to Discord.
       </p>
-      <CmdTable rows={PARTY_CMDS} />
+      <CmdTable rows={GUILD_CMDS} />
 
       <p style={sSection}>FALLOUT 76 TOOLS</p>
       <p style={{ fontSize: '12px', color: MUTED, marginBottom: '10px' }}>

@@ -4,7 +4,7 @@
  * which can't be expressed inline. The React component only sets content + the
  * --fcm-accent / font-size custom properties; all layout + reflow lives here.
  *
- * Standard for every chat embed card (wiki_share, party_invite, nuke_codes,
+ * Standard for every chat embed card (wiki_share, nuke_codes,
  * server_status, and anything added later).
  */
 
@@ -256,8 +256,7 @@
 .fcm-minerva__source:focus-visible { outline: 2px solid var(--fcm-accent); outline-offset: 2px; }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   INLINE EMBED — for STATIC, broadcast-to-everyone messages (wiki shares, party
-   invites). Renders as message CONTENT (no box) so it reads like a normal post.
+   INLINE EMBED — for STATIC, broadcast-to-everyone messages (wiki shares). Renders as message CONTENT (no box) so it reads like a normal post.
    (Ephemeral/sender-only responses use the boxed .fcm-embed card above instead.)
    ════════════════════════════════════════════════════════════════════════════ */
 .fcm-inline { font-family: var(--fcm-ff); }

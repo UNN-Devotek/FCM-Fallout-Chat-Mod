@@ -1,9 +1,9 @@
 // Two concerns covered here:
 //   1. computePickerAnchor — pure anchor math (viewport edges, zoom flip/clamp).
 //   2. Public-mode lockdown — isPublicMode = !user && !getOverlayShell().
-//      Must never open the authed WebSocket or expose private party/account data.
+//      Must never open the authed WebSocket or expose private guild/account data.
 //
-// Mock seams: api module (no network), globalThis.fetch (party browser + ws-ticket),
+// Mock seams: api module (no network), globalThis.fetch (public guild directory + ws-ticket),
 // globalThis.WebSocket (spy — must never be constructed in public mode),
 // EmojiPicker/GifPicker/ChatEmbedCard (cheap stubs, network-free).
 //
@@ -171,8 +171,8 @@ describe('ChatOverlay — public-mode lockdown', () => {
 
     fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url.includes('/api/parties/public')) {
-        return Promise.resolve(jsonResponse({ data: { parties: [] } }));
+      if (url.includes('/api/guilds/public')) {
+        return Promise.resolve(jsonResponse({ data: { guilds: [], nextCursor: null } }));
       }
       if (url.includes('/ws-ticket')) {
         // Reaching this in public mode means the WS gate was breached.
@@ -250,15 +250,22 @@ describe('ChatOverlay — public-mode lockdown', () => {
     expect(apiDelete).not.toHaveBeenCalled();
   });
 
-  it('does not query private party invites / members in public mode', async () => {
+  it('does not query guild membership, rosters or applications in public mode', async () => {
     renderPublic();
     await new Promise(r => setTimeout(r, 0));
     const getPaths = apiGet.mock.calls.map(([p]) => String(p));
     // Auth-only endpoints must never be hit in public mode.
-    expect(getPaths.some(p => p.includes('/api/parties/invites'))).toBe(false);
-    expect(getPaths.some(p => /\/api\/parties\/[^/]+\/members/.test(p))).toBe(false);
-    // Public read-only listing uses raw fetch, not api.get.
-    expect(getPaths.some(p => p.startsWith('/api/parties?'))).toBe(false);
+    expect(getPaths.some(p => p.startsWith('/api/guilds'))).toBe(false);
+    expect(getPaths.some(p => /\/api\/guilds\/[^/]+\/(members|applications)/.test(p))).toBe(false);
+  });
+
+  it('reads the guild directory only from the public read-only endpoint', async () => {
+    renderPublic();
+    await waitFor(() => expect(
+      fetchMock.mock.calls.some(([u]) => String(u).startsWith('/api/guilds/public')),
+    ).toBe(true));
+    const guildFetches = fetchMock.mock.calls.map(([u]) => String(u)).filter(u => u.includes('/api/guilds'));
+    expect(guildFetches.every(u => u.startsWith('/api/guilds/public'))).toBe(true);
   });
 
   it('renders NO message composer / send input in public mode', async () => {

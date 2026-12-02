@@ -417,6 +417,19 @@
 .fcm-name-badge--supporter { color: #7ea8f7; }
 .fcm-name-badge--overseer  { color: #fd4da6; }
 
+/* Guild [TAG] chip, rendered before the supporter tag, the star and the name. */
+.fcm-guild-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  font-size: 0.82em;
+  font-weight: bold;
+  height: 1em;
+  line-height: 1;
+  vertical-align: middle;
+  text-shadow: var(--fcm-name-outline, 0 0 2px #000);
+}
+
 /* Overseer custom tag, rendered before the name. */
 .fcm-name-tag {
   display: inline-flex;

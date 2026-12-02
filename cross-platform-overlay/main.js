@@ -798,7 +798,7 @@ const APP_UA = `FalloutChatMod-Overlay/${APP_VERSION} (Electron ${process.versio
 //   PageDown (nextChannel)  - advance to the next sub-channel tab (renderer-driven).
 //   PageUp   (prevChannel)  - go to the previous sub-channel tab (renderer-driven).
 //   Home     (settings)     - open the settings panel (renderer-driven).
-//   \        (recentParty)  - jump to the party that last posted in the General feed.
+//   (unbound) (guildChat)   - open guild chat (the directory when not in a guild).
 //   /        (goFo76)       - jump to the Fallout 76 (General) tab.
 //
 // Toggle show/hide of the overlay window. Hide = to tray (not quit).
@@ -812,8 +812,9 @@ const FOCUS_SHORTCUT = 'Insert';
 const NEXT_CHANNEL_SHORTCUT = 'PageDown';
 const PREV_CHANNEL_SHORTCUT = 'PageUp';
 const SETTINGS_SHORTCUT = 'Home';
-// Jump to the party that last posted in the General feed (renderer-driven).
-const RECENT_PARTY_SHORTCUT = '\\';
+// Open guild chat (renderer-driven). Unbound by default; the retired party
+// binds (recentParty / party1-8) are folded into it by migrateGuildKeybinds.
+const GUILD_CHAT_SHORTCUT = '';
 // Jump to the Fallout 76 (General) tab — single printable char, focus-gated.
 const GO_FO76_SHORTCUT = '/';
 // Bump to force every existing user's keybinds back to these defaults ONCE.
@@ -822,10 +823,8 @@ const KEYBIND_RESET_VERSION = 4;
 const DEFAULT_KEYBINDS = {
   focus: FOCUS_SHORTCUT, toggle: TOGGLE_SHORTCUT, clickThrough: CLICKTHROUGH_SHORTCUT,
   prevChannel: PREV_CHANNEL_SHORTCUT, nextChannel: NEXT_CHANNEL_SHORTCUT,
-  settings: SETTINGS_SHORTCUT, recentParty: RECENT_PARTY_SHORTCUT,
+  settings: SETTINGS_SHORTCUT, guildChat: GUILD_CHAT_SHORTCUT,
   goFo76: GO_FO76_SHORTCUT,
-  party1: '', party2: '', party3: '', party4: '',
-  party5: '', party6: '', party7: '', party8: '',
 };
 // The currently-registered keybind map (pushed to the renderer for the footer).
 let currentKeybinds = { ...DEFAULT_KEYBINDS };
@@ -1191,7 +1190,7 @@ function onGamePresenceChanged(found) {
   refreshShortcuts();
   // Push the updated game state to the renderer so it can report inGame via
   // client:status over the WS — this is how the backend knows whether to count
-  // this user as "online" for party presence.
+  // this user as "online" for guild presence.
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('overlay:game-state', gameRunning);
   }
@@ -1598,7 +1597,7 @@ function writeDurableFile(target, content) {
 // watches it and reloads shortcuts live — no restart needed.
 //
 // Format:  action=KeyName   (one per line; blank value = unbound; # = comment)
-// Example: focus=Insert     nextChannel=PageDown   party1=Shift+F1
+// Example: focus=Insert     nextChannel=PageDown   guildChat=Shift+F1
 
 const CFG_HEADER = `# Fallout Chat Mod — Overlay Keybinds
 # Edit this file to customise your hotkeys. Changes are picked up live.
@@ -1620,9 +1619,7 @@ const CFG_HEADER = `# Fallout Chat Mod — Overlay Keybinds
 const CFG_ACTIONS = [
   'toggle', 'focus', 'clickThrough',
   'nextChannel', 'prevChannel', 'settings',
-  'recentParty', 'goFo76',
-  'party1', 'party2', 'party3', 'party4',
-  'party5', 'party6', 'party7', 'party8',
+  'guildChat', 'goFo76',
 ];
 
 function parseKeybindsCfg(raw) {
@@ -2053,7 +2050,7 @@ function registerForToken(state, clientKey) {
               // Role field (null for regular users). Added backend v1.3.57.
               userRole: json.data.role || null,
               // Server-stored avatar URL (Discord CDN or same-origin /avatars path).
-              // Same field the chat/party UI uses; surfaced to the renderer user ctx.
+              // Same field the chat/guild UI uses; surfaced to the renderer user ctx.
               avatarUrl: json.data.avatarUrl || null,
             });
           } catch (e) { reject(e); }
@@ -3630,7 +3627,7 @@ function showWindow() {
 }
 
 // Like showWindow() but does NOT activate/focus the overlay — used by the tab-
-// navigation keybinds (/, \, per-party) so they make the overlay visible/topmost
+// navigation keybinds (/, guild chat) so they make the overlay visible/topmost
 // while leaving keyboard focus with the GAME (the user presses Insert to type).
 // mainWindow.show() focuses the window (and the input regains DOM focus);
 // showInactive() avoids that.
@@ -3809,7 +3806,7 @@ function focusToChat() {
 // Channel navigation + settings are owned by the React component; the renderer
 // translates these commands into tab clicks / the settings ⚙ button.
 //
-// nextChannel / prevChannel / recentParty / goFo76 / goPartyIndex: show the
+// nextChannel / prevChannel / guildChat / goFo76: show the
 // overlay (so it is visible/topmost) and fire the renderer command, but do NOT
 // steal keyboard focus or disable click-through. The user presses Insert
 // (focusToChat) when they actually want to type. This mirrors how the desktop
@@ -3817,21 +3814,16 @@ function focusToChat() {
 // view on top of the game and switches tabs, but the game keeps keyboard focus.
 function nextChannel() { _doShow(); sendToRenderer('overlay:command', 'channel:next'); }
 function prevChannel() { _doShow(); sendToRenderer('overlay:command', 'channel:prev'); }
-// Jump to the party that last posted in the General feed (renderer owns the
-// "last party" tracking + the tab switch). Show only — no focus steal.
-function recentParty() {
+// Open guild chat (renderer owns the guild tab + directory fallback).
+// Show only — no focus steal.
+function guildChat() {
   showWindowInactive();
-  sendToRenderer('overlay:command', 'party:recent');
+  sendToRenderer('overlay:command', 'guild:open');
 }
 // Jump to the Fallout 76 (General) tab — show + tab:fo76 command, no focus.
 function goFo76() {
   showWindowInactive();
   sendToRenderer('overlay:command', 'tab:fo76');
-}
-// Jump directly to a numbered party (1-based index). Show only — no focus.
-function goPartyIndex(n) {
-  showWindowInactive();
-  sendToRenderer('overlay:command', 'party:index:' + n);
 }
 function openSettings() { _doShow(); setClickThrough(false); sendToRenderer('overlay:command', 'settings:open'); }
 
@@ -3900,7 +3892,7 @@ function refreshShortcuts() {
     return; // another app is foreground — let it have the (non-summon) keys
   }
   // Register EVERY bind while the game or overlay is the active context — including the
-  // channel-cycle (PageUp/PageDown), settings (Home), and party/preset binds. These were
+  // channel-cycle (PageUp/PageDown), settings (Home), and guild/preset binds. These were
   // previously suppressed unless the overlay itself was focused, which made them dead while
   // in-game (only Insert/Delete/End worked). Per product decision, all keybinds must work
   // in-game. They are STILL released for OTHER apps: when neither the game nor overlay is
@@ -3928,7 +3920,7 @@ function registerHotkeys(kb, presets) {
     nextChannel: NEXT_CHANNEL_SHORTCUT,
     prevChannel: PREV_CHANNEL_SHORTCUT,
     settings: SETTINGS_SHORTCUT,
-    recentParty: RECENT_PARTY_SHORTCUT,
+    guildChat: GUILD_CHAT_SHORTCUT,
     goFo76: GO_FO76_SHORTCUT,
   });
   currentKeybinds = map;
@@ -3978,15 +3970,8 @@ function registerHotkeys(kb, presets) {
   bind(map.nextChannel, () => nextChannel(),   true);
   bind(map.prevChannel, () => prevChannel(),   true);
   bind(map.settings,    () => openSettings(),  true);
-  bind(map.recentParty, () => recentParty());
+  bind(map.guildChat,   () => guildChat());
   bind(map.goFo76,      () => goFo76());
-  for (let i = 1; i <= 8; i++) {
-    const accel = map['party' + i];
-    if (accel) {
-      const n = i; // capture loop var
-      bind(accel, () => goPartyIndex(n), true);
-    }
-  }
 
   // Position-preset hotkeys (Shift+F1..F8): snap the window to a saved rect.
   if (Array.isArray(presets)) {

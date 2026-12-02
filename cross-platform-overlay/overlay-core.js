@@ -133,13 +133,37 @@ function resolveAppVersion(fs, dir, path) {
 // Pure form of registerHotkeys' `map` build + the per-bind `accelToAction` and
 // `isChar` derivation. Given a (possibly partial) keybind map, returns:
 //   { map, binds } where `map` is the fully-resolved accelerator map (defaults
-//   filled in, party1..8 included) and `binds` is an array of
+//   filled in; retired party binds folded into guildChat) and `binds` is an array of
 //   { accel, action, isChar } for every non-blank, registerable accelerator.
 //   `actionToFn` wiring stays in main.js; this is just the decision/derivation.
 //   `defaults` supplies the fallback accelerator per action (main.js's *_SHORTCUT
 //   constants). goFo76 uses `!== undefined` so an explicitly-blank goFo76 unbinds.
+// Retired party keybind actions (replaced by the single `guildChat` bind).
+const LEGACY_PARTY_KEYBINDS = [
+  'recentParty', 'party1', 'party2', 'party3', 'party4', 'party5', 'party6', 'party7', 'party8',
+];
+
+// Parties -> guilds keybind migration: drop every legacy party action and carry
+// the user's guildChat (else recentParty, else party1) accelerator into
+// `guildChat`. Idempotent and non-mutating. Mirrors src/shell-core.ts
+// migrateGuildKeybinds (renderer copy).
+function migrateGuildKeybinds(kb) {
+  const src = (kb && typeof kb === 'object') ? kb : {};
+  const out = {};
+  for (const k of Object.keys(src)) {
+    if (!LEGACY_PARTY_KEYBINDS.includes(k)) out[k] = src[k];
+  }
+  const pick = (v) => (typeof v === 'string' && v.trim() !== '' ? v : '');
+  out.guildChat = pick(src.guildChat) || pick(src.recentParty) || pick(src.party1);
+  return out;
+}
+
 function buildKeybindMap(kb, defaults) {
-  kb = kb || {};
+  const raw = (kb && typeof kb === 'object') ? kb : {};
+  // An explicit (even blank) guildChat or legacy party bind is a user choice;
+  // only a map with none of them falls back to the default.
+  const hasGuildBind = ['guildChat', ...LEGACY_PARTY_KEYBINDS].some(k => raw[k] !== undefined);
+  kb = migrateGuildKeybinds(raw);
   defaults = defaults || {};
   const map = {
     toggle:       (kb.toggle       !== undefined) ? kb.toggle       : defaults.toggle,
@@ -148,13 +172,9 @@ function buildKeybindMap(kb, defaults) {
     nextChannel:  (kb.nextChannel  !== undefined) ? kb.nextChannel  : defaults.nextChannel,
     prevChannel:  (kb.prevChannel  !== undefined) ? kb.prevChannel  : defaults.prevChannel,
     settings:     (kb.settings     !== undefined) ? kb.settings     : defaults.settings,
-    recentParty:  (kb.recentParty  !== undefined) ? kb.recentParty  : defaults.recentParty,
+    guildChat:    hasGuildBind ? kb.guildChat : (defaults.guildChat ?? ''),
     goFo76:       (kb.goFo76       !== undefined) ? kb.goFo76       : defaults.goFo76,
   };
-  for (let i = 1; i <= 8; i++) {
-    const key = 'party' + i;
-    map[key] = (kb[key] !== undefined) ? kb[key] : '';
-  }
   return map;
 }
 
@@ -1374,6 +1394,8 @@ module.exports = {
   buildDiscordUnlinkStatePatch,
   buildSteamUnlinkStatePatch,
   isCfChallenge,
+  LEGACY_PARTY_KEYBINDS,
+  migrateGuildKeybinds,
   isSinglePrintableChar,
   resolveAppClientKey,
   resolveAppVersion,

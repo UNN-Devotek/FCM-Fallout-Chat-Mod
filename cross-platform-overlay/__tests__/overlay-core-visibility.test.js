@@ -9,6 +9,8 @@ import core from '../overlay-core.js';
 
 const {
   buildKeybindMap,
+  migrateGuildKeybinds,
+  LEGACY_PARTY_KEYBINDS,
   accelToAction,
   visibilityDecision,
   emitVisibilityDecision,
@@ -49,7 +51,7 @@ const DEFAULTS = {
   nextChannel: 'PageDown',
   prevChannel: 'PageUp',
   settings: 'Delete',
-  recentParty: 'CommandOrControl+R',
+  guildChat: 'CommandOrControl+G',
   goFo76: '/',
 };
 
@@ -62,15 +64,14 @@ describe('buildKeybindMap', () => {
     expect(map.nextChannel).toBe('PageDown');
     expect(map.prevChannel).toBe('PageUp');
     expect(map.settings).toBe('Delete');
-    expect(map.recentParty).toBe('CommandOrControl+R');
+    expect(map.guildChat).toBe('CommandOrControl+G');
     expect(map.goFo76).toBe('/');
   });
 
-  it('includes party1..party8 keys, all blank by default', () => {
-    const map = buildKeybindMap({}, DEFAULTS);
-    for (let i = 1; i <= 8; i++) {
-      expect(map).toHaveProperty('party' + i);
-      expect(map['party' + i]).toBe('');
+  it('never produces the retired party keybind actions', () => {
+    const map = buildKeybindMap({ recentParty: 'F2', party1: 'F3', party8: 'F9' }, DEFAULTS);
+    for (const k of ['recentParty', 'party1', 'party2', 'party3', 'party4', 'party5', 'party6', 'party7', 'party8']) {
+      expect(map).not.toHaveProperty(k);
     }
   });
 
@@ -84,7 +85,7 @@ describe('buildKeybindMap', () => {
 
   it('explicit blank unbinds any action (all fields use !== undefined)', () => {
     // All non-party actions now use !== undefined so '' explicitly unbinds them.
-    const actions = ['toggle', 'clickThrough', 'focus', 'nextChannel', 'prevChannel', 'settings', 'recentParty', 'goFo76'];
+    const actions = ['toggle', 'clickThrough', 'focus', 'nextChannel', 'prevChannel', 'settings', 'guildChat', 'goFo76'];
     for (const action of actions) {
       const map = buildKeybindMap({ [action]: '' }, DEFAULTS);
       expect(map[action]).toBe('');
@@ -98,15 +99,17 @@ describe('buildKeybindMap', () => {
     expect(map.nextChannel).toBe('PageDown');
   });
 
-  it('explicit party override is kept; omitted party stays blank', () => {
-    const map = buildKeybindMap({ party3: 'F3' }, DEFAULTS);
-    expect(map.party3).toBe('F3');
-    expect(map.party4).toBe('');
+  it('carries a legacy recentParty bind into guildChat (then party1)', () => {
+    expect(buildKeybindMap({ recentParty: 'F7' }, DEFAULTS).guildChat).toBe('F7');
+    expect(buildKeybindMap({ party1: 'F3', party2: 'F4' }, DEFAULTS).guildChat).toBe('F3');
+    expect(buildKeybindMap({ recentParty: 'F7', party1: 'F3' }, DEFAULTS).guildChat).toBe('F7');
+    // An explicit guildChat always wins over the legacy binds.
+    expect(buildKeybindMap({ guildChat: 'F1', recentParty: 'F7' }, DEFAULTS).guildChat).toBe('F1');
   });
 
-  it('explicit blank party stays blank (not registered)', () => {
-    const map = buildKeybindMap({ party1: '' }, DEFAULTS);
-    expect(map.party1).toBe('');
+  it('legacy party binds that were all blank leave guildChat unbound (no default re-bind)', () => {
+    const map = buildKeybindMap({ recentParty: '', party1: '' }, DEFAULTS);
+    expect(map.guildChat).toBe('');
   });
 
   it('tolerates empty defaults object (undefined fallbacks)', () => {
@@ -122,13 +125,24 @@ describe('buildKeybindMap', () => {
   });
 });
 
+describe('migrateGuildKeybinds (main-process copy)', () => {
+  it('folds legacy party binds into guildChat, drops them, and is idempotent', () => {
+    const once = migrateGuildKeybinds({ toggle: 'Delete', recentParty: '', party1: 'F3', party5: 'F6' });
+    expect(once.guildChat).toBe('F3');
+    expect(once.toggle).toBe('Delete');
+    for (const k of LEGACY_PARTY_KEYBINDS) expect(once).not.toHaveProperty(k);
+    expect(migrateGuildKeybinds(once)).toEqual(once);
+    expect(migrateGuildKeybinds(null)).toEqual({ guildChat: '' });
+  });
+});
+
 describe('accelToAction', () => {
-  const map = buildKeybindMap({ toggle: 'Home', focus: 'Insert', party1: 'F1' }, DEFAULTS);
+  const map = buildKeybindMap({ toggle: 'Home', focus: 'Insert', guildChat: 'F1' }, DEFAULTS);
 
   it('returns the first action whose accelerator matches', () => {
     expect(accelToAction(map, 'Home')).toBe('toggle');
     expect(accelToAction(map, 'Insert')).toBe('focus');
-    expect(accelToAction(map, 'F1')).toBe('party1');
+    expect(accelToAction(map, 'F1')).toBe('guildChat');
     expect(accelToAction(map, '/')).toBe('goFo76');
   });
 
@@ -146,11 +160,11 @@ describe('accelToAction', () => {
     expect(accelToAction(undefined, 'X')).toBe('X');
   });
 
-  it('does not match blank accelerators to blank party slots', () => {
-    // A real blank party would match '' — but bind() guards on truthiness, so we
-    // only verify the reverse-lookup itself: '' matches the first blank party.
-    const m = buildKeybindMap({}, DEFAULTS);
-    expect(accelToAction(m, '')).toBe('party1');
+  it('reverse-lookup of a blank accelerator matches the first blank action', () => {
+    // bind() guards on truthiness, so a blank accel is never registered; this only
+    // verifies the reverse-lookup itself.
+    const m = buildKeybindMap({ guildChat: '' }, DEFAULTS);
+    expect(accelToAction(m, '')).toBe('guildChat');
   });
 });
 

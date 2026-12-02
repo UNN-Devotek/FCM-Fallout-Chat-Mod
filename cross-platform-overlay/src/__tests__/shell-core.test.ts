@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  migrateGuildKeybinds,
+  migrateGuildShellSettings,
+  LEGACY_PARTY_KEYBINDS,
   BASE_FONT,
   RESIZE_MIN_WIDTH,
   RESIZE_MIN_HEIGHT,
@@ -487,7 +490,7 @@ describe('shellToWebSettings (mirror)', () => {
     showTimestamps: true,
     timestampFormat: '24h' as const,
     channelFilters: ['Trading', 'Events'],
-    mutedPartyIds: ['party-1'],
+    mutedGuildIds: ['guild-1'],
     notifyKeywords: ['nuke'],
     showTypingWhenCollapsed: true,
     notifySoundEnabled: true,
@@ -518,10 +521,11 @@ describe('shellToWebSettings (mirror)', () => {
     expect(w.channelFilters).toEqual(['Trading', 'Events']);
     expect(w.channelFilters).not.toBe(input.channelFilters); // copied, not aliased
   });
-  it('carries (a copy of) muted party IDs into the mirror', () => {
+  it('carries (a copy of) muted guild IDs into the mirror', () => {
     const w = shellToWebSettings(input);
-    expect(w.mutedPartyIds).toEqual(['party-1']);
-    expect(w.mutedPartyIds).not.toBe(input.mutedPartyIds);
+    expect(w.mutedGuildIds).toEqual(['guild-1']);
+    expect(w.mutedGuildIds).not.toBe(input.mutedGuildIds);
+    expect(w).not.toHaveProperty('mutedPartyIds');
   });
   it('forces windowOpacity=1 and base font (shell drives those itself)', () => {
     const w = shellToWebSettings(input);
@@ -992,5 +996,36 @@ describe('revealCollapsedElements (#327 full reveal on expand)', () => {
     const root = elWith('collapsed');
     expect(() => revealCollapsedElements(root, [])).not.toThrow();
     expect(root.set.has('collapsed')).toBe(false);
+  });
+});
+
+describe('parties -> guilds settings migration', () => {
+  it('folds recentParty (then party1) into guildChat and drops every legacy bind', () => {
+    const legacy = { focus: 'Insert', goFo76: '', recentParty: '\\', party1: 'F3', party2: 'F4', party8: '' };
+    const kb = migrateGuildKeybinds(legacy);
+    expect(kb.guildChat).toBe('\\');
+    expect(kb.focus).toBe('Insert');
+    for (const k of LEGACY_PARTY_KEYBINDS) expect(kb).not.toHaveProperty(k);
+    expect(migrateGuildKeybinds({ recentParty: '', party1: 'F3' }).guildChat).toBe('F3');
+    expect(migrateGuildKeybinds({ recentParty: '   ', party1: '' }).guildChat).toBe('');
+    expect(legacy).toHaveProperty('recentParty'); // input not mutated
+  });
+  it('keeps an explicit guildChat over the legacy binds and is idempotent', () => {
+    const once = migrateGuildKeybinds({ guildChat: 'F1', recentParty: 'F7', toggle: 'Delete' });
+    expect(once.guildChat).toBe('F1');
+    expect(migrateGuildKeybinds(once)).toEqual(once);
+  });
+  it('tolerates missing or malformed keybinds', () => {
+    expect(migrateGuildKeybinds(null)).toEqual({ guildChat: '' });
+    expect(migrateGuildKeybinds(undefined)).toEqual({ guildChat: '' });
+    expect(migrateGuildKeybinds({ recentParty: 42 as unknown as string }).guildChat).toBe('');
+  });
+  it('drops mutedPartyIds and sanitises mutedGuildIds idempotently', () => {
+    const once = migrateGuildShellSettings({ themeId: 'amber', mutedPartyIds: ['p-1'], mutedGuildIds: ['g-1', 'g-1', 3, ''] as unknown[] });
+    expect(once).not.toHaveProperty('mutedPartyIds');
+    expect(once.mutedGuildIds).toEqual(['g-1']);
+    expect(once.themeId).toBe('amber');
+    expect(migrateGuildShellSettings(once)).toEqual(once);
+    expect(migrateGuildShellSettings({ mutedPartyIds: ['p-1'] }).mutedGuildIds).toEqual([]);
   });
 });
