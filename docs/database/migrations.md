@@ -129,6 +129,16 @@ relation in the active schema and checks the exact quoted `web` literal, so
 repeat application, every allowed source and preserved UUID/time are tested on
 real PostgreSQL by the required backend Jest gate.
 
+## Retiring parties (data wipe)
+
+Guilds replaced parties without migrating any party data. `20261202000100_retire_parties_wipe`
+deletes every row from `party_messages`, `party_invites`, `party_members` and `parties`, each guarded
+by `to_regclass(...) IS NOT NULL` so it is a no-op on a fresh or already-dropped schema. Because
+hosted startup can record a migration as applied without replaying its SQL, the same statement
+ships as the `retire-parties-wipe` rule in `applyPostPushPatches`; repeating it is harmless. The
+party tables themselves stay until a later release drops them. `20261202000000_add_guilds` creates
+the guild tables, enums and indexes with `IF NOT EXISTS` and the `DO $$` constraint guard.
+
 ## Generating a New Migration
 
 ```bash

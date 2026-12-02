@@ -272,6 +272,14 @@ for (const provider of ['xscal', 'zfe']) {
     expect(log).not.toContain('COSMETICS-HISTORY FAIL');
   });
 
+  test(`renders the guild chip before the supporter tag through ${provider}`, async ({ page }) => {
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=guild-tag`);
+    await expect(page.locator('#log')).toContainText(/GUILD-TAG (PASS|FAIL)/, { timeout: 25_000 });
+    const log = await page.locator('#log').textContent();
+    expect(log).toContain(`GUILD-TAG PASS ${provider} order=guild-tag-name color=solid legacy=identical feedback=ignored echo=own`);
+    expect(log).not.toContain('GUILD-TAG FAIL');
+  });
+
   test(`acknowledges contiguous ${provider} retention without weakening gap recovery`, async ({ page }) => {
     await page.goto(`/?mode=harness&provider=${provider}&scenario=queue-loss`);
     await expect(page.locator('#log')).toContainText(/QUEUE-(RETENTION PASS|DIAGNOSTIC FAIL)/, { timeout: 25_000 });

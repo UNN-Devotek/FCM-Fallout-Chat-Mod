@@ -8,7 +8,7 @@ client and the chat relay service operated at `falloutchatmod.com`
 (collectively, the **Service**). The Service is operated by the Fallout Chat Mod project maintainer
 (the **Developer**) and made available to the *Fallout 76* community.
 
-**Every feature of the Service is free.** Chat, channels, parties, moderation, the
+**Every feature of the Service is free.** Chat, channels, guilds, moderation, the
 desktop overlay, and the optional in-game HUD mods are and will remain available at no
 charge. An optional paid **Supporter** subscription exists solely to help fund hosting
 and development; it unlocks **cosmetic personalisation only** (how your name appears in
@@ -177,7 +177,7 @@ for your chat name, visual effects on your name, a short tag, and a badge.
 
 It does **not** include, and will never include:
 
-- Any chat, channel, party, moderation, or overlay functionality;
+- Any chat, channel, guild, moderation, or overlay functionality;
 - Any in-game HUD mod functionality;
 - Early access to features, builds, or downloads;
 - Any advantage within *Fallout 76* itself.

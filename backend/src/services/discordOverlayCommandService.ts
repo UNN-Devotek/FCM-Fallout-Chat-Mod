@@ -187,6 +187,11 @@ async function replyForCommand(interaction: ChatInputCommandInteraction, result:
     await interaction.reply({ content: `Sent: ${clip(result.relayContent)}`, flags: MessageFlags.Ephemeral });
     return;
   }
+  if (result.actionType === 'guild') {
+    // Guild chat is private and never bridged to Discord; confirm privately.
+    await interaction.reply({ content: 'Sent to your guild chat.', flags: MessageFlags.Ephemeral });
+    return;
+  }
 
   const card = result.metadata ? buildDiscordOverlayCard(result.metadata) : null;
   if (card) {
@@ -212,14 +217,14 @@ async function replyForCommand(interaction: ChatInputCommandInteraction, result:
 
 function buildKeybindsEmbed(): EmbedBuilder {
   return new EmbedBuilder().setTitle('Fallout Chat Mod Default Keybinds').setColor(0xf1c40f).addFields(
-    { name: 'Overlay', value: '`Insert` Focus chat · `Delete` Show/hide · `End` Click-through\n`PageUp/PageDown` Previous/next channel · `Home` Settings\n`\\` Recent party · `/` Fallout 76 / General tab', inline: false },
+    { name: 'Overlay', value: '`Insert` Focus chat · `Delete` Show/hide · `End` Click-through\n`PageUp/PageDown` Previous/next channel · `Home` Settings\n`/` Fallout 76 / General tab', inline: false },
     { name: 'HUD Mod (optional .ba2)', value: '`Insert` Open chat · `Enter` Send · `Escape` / `Tab` Cancel\n`PageUp/PageDown` Change FCM channel · `ArrowUp/ArrowDown` Scroll feed\n`F11` HUDModLoader menu', inline: false },
   ).setFooter({ text: 'All overlay binds can be changed in Settings.' });
 }
 
 async function handleOverlayCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (interaction.commandName === 'help') {
-    await replyWithPrivatePages(interaction, buildHelpResponse(await getCommands(), { includeParty: false, discordUsage: true }));
+    await replyWithPrivatePages(interaction, buildHelpResponse(await getCommands(), { discordUsage: true }));
     return;
   }
   if (interaction.commandName === 'appearance') {

@@ -310,6 +310,16 @@ reconnect and stay queued. Finally, an accepted send whose echo arrived must nev
 backdating the send. Whether a real xScal/ZFE reconnect restores a dead native socket remains
 in-game acceptance.
 
+The provider-paired `guild-tag` scenario feeds relay events through `parseAndRenderEvents` on
+xScal and ZFE. A record with `gt=ABC;gc=%2300C8FF;t=VIP` must render `[ABC] ` before `[VIP] `
+and the name, with the chip in `0x00C8FF` and the supporter tag in the theme text colour, and no
+StyleSheet or filters on the row. A record without `gt=` must match the legacy
+`FcmFeedText.compose` output byte for byte. A `g=ABC` feedback carrier and an invalid `gt=`
+value must not render a chip. An ACK carrying a guild must make the next optimistic self-row show
+it, and an ACK without one must clear it. Pure `TestFcmConfig`/`TestFcmFeedText` cover the carrier
+validation and the text ranges. Real GFx font metrics for the chip and the colour as drawn in
+game remain in-game acceptance.
+
 The provider-paired `feed-reuse` scenario (2.10.154) checks the poll interval (xScal
 `xscalPollMs` 1000 ms, ZFE `pollMs`) and that unchanged feed rows are kept as the same display
 objects at their laid-out positions. An optimistic own send must keep every earlier row, its

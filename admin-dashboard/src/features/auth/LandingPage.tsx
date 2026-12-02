@@ -8,7 +8,6 @@ import { Player } from '@remotion/player';
 import { ChatFeedGif } from '@promo/ChatFeedGif';
 import { WikiFlowGif } from '@promo/WikiFlowVideo';
 import { CommandsGif } from '@promo/CommandsGif';
-import { PartyGif } from '@promo/PartyGif';
 import { InfestGif } from '@promo/InfestGif';
 import ChatOverlay from '../chat/ChatOverlay';
 import { ModerationTab, MODERATION_SUBTABS } from './ModerationTab';
@@ -982,16 +981,6 @@ const PROMO_FEATURES = [
     compositionWidth: 480,
     compositionHeight: 490,
     body: 'The full command suite lives at your fingertips: /nukecodes pulls active silo codes, /serverstatus checks if FO76 is online, /g /t /e /r /i route your message to any channel. New commands ship with every update.',
-  },
-  {
-    id: 'party',
-    title: 'PARTY SYSTEM',
-    Component: PartyGif,
-    durationInFrames: 240,
-    fps: 30,
-    compositionWidth: 480,
-    compositionHeight: 490,
-    body: 'Create a party, invite members by username, and manage your squad without tabbing out. The party panel shows who\'s in, who\'s online, and lets you promote or remove members — all from inside the overlay.',
   },
   {
     id: 'infest',

@@ -80,7 +80,7 @@ This is enforced on all three evidence surfaces:
 
 TimescaleDB hypertable (`backend/db/init.sql:154-177`). Composite PK `(id, created_at)`. **90-day retention** policy via `add_retention_policy`.
 
-`actor_id` is `NULL` for system-generated entries (auto-mod, sweeps). `target_id` is **polymorphic** — it can reference a user, party, message, or other entity. There is **no FK constraint** on `target_id` (the FK was dropped in `20260601_drop_audit_target_fkey` to prevent P2003 errors when the target was a party or message). `target_type` identifies the entity class.
+`actor_id` is `NULL` for system-generated entries (auto-mod, sweeps). `target_id` is **polymorphic** — it can reference a user, guild, message, or other entity. There is **no FK constraint** on `target_id` (the FK was dropped in `20260601_drop_audit_target_fkey` to prevent P2003 errors when the target was a party or message). `target_type` identifies the entity class.
 
 Common `action` values:
 

@@ -159,7 +159,7 @@ These are non-negotiable. Each links to the doc with the full context.
   renders on all three surfaces (auth dashboard, public website, Electron overlay). Branch only on
   `overlayShell` and `isPublicMode` — never duplicate the component. See
   [docs/frontend/chat-overlay.md](docs/frontend/chat-overlay.md).
-- **Public mode is a hard lockdown.** When `isPublicMode`, never expose private parties/members/
+- **Public mode is a hard lockdown.** When `isPublicMode`, never expose guild rosters/chat/
   invites/account data and never open the authed WebSocket. Public REST endpoints are read-only and
   hard-filtered. See [docs/frontend/chat-overlay.md](docs/frontend/chat-overlay.md).
 - **Prisma migrations MUST be idempotent.** `baseline-migrations.sh` runs `db push` before

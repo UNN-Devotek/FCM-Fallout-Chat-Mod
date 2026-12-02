@@ -7,9 +7,9 @@
 | `backend` | Node.js 20, Express, raw `ws`, Prisma ORM, Discord.js, Bull, node-cron | Auth, messaging, Discord bridge, REST API; also serves the dashboard SPA |
 | `admin-dashboard` | React 18, Vite, Tailwind CSS, TanStack Query, React Router v6 | Admin/moderation portal **and** the single `ChatOverlay` component |
 | `cross-platform-overlay` | Electron (Windows + Linux), React renderer via `@dashboard/*` alias | Transparent in-game overlay; window management in `shell.ts` + `main.js` |
-| PostgreSQL | via Prisma + `pg` | Primary data store — messages, users, channels, moderation, parties |
+| PostgreSQL | via Prisma + `pg` | Primary data store — messages, users, channels, moderation, guilds |
 | Redis | `ioredis` / `connect-redis` | Session store, rate-limit counters, Bull job queue, pub/sub fan-out |
-| MinIO | S3-compatible object store | Discord avatar cache, party chat images |
+| MinIO | S3-compatible object store | Discord avatar cache, guild emblems (`party-images/` prefix) |
 | Discord.js bot | Attached to the backend process | Bi-directional relay bridge, temp voice channels, embed builder, reaction roles |
 
 ---

@@ -1,6 +1,15 @@
 import { nextConversation, type NavigationSlot } from './channelNavigation';
 import { isOlderHistoryBatch } from './historyPagination';
-import { loadPartyDirectory, readPublicPartyDirectory, partyRecoveryInterval } from './partyAvailability';
+import { loadGuildMe, loadGuildDirectory, readPublicGuildDirectory, guildRecoveryInterval, guildDirectoryQuery } from './guilds/guildAvailability';
+import {
+  GUILD_MAIN_ID, guildPermissions, guildSubTabs, resolveGuildView, guildErrorMessage, resolveGuildCommand,
+  guildSendFrame, guildHistoryFrame, guildIdentityFromPayload, historyRowChannelId, historyRowSource,
+  isGuildMutedForModerator, shouldShowInMainFeed, migrateLegacyPartySettings, normalizeGuildInvite,
+  type GuildTabView,
+} from './guilds/guildHelpers';
+import type { GuildInvite, GuildRecruitment } from './guilds/guildTypes';
+import { GuildChip } from './guilds/GuildChip';
+import { GuildPanel, GuildMotdBanner, type GuildUi } from './guilds/GuildPanel';
 import { FONT_OPTIONS, FONT_SAMPLE, normalizeFontId, resolveFontFamily, OVERLAY_SETTINGS_EVENT, type FontId } from './overlayFonts';
 import { INACTIVE_BRIDGE, readBridgeState, mergeBridgeRows, clearBridgeSessionRows, bridgeReplayRowsInMainFeed, bridgeSendPayload, type BridgeState } from './bridgeFeed';
 import { serverRoomLabel, readModeratorRows, mergeModeratorRows, normalizeMutedRooms, readMutedRoomPreferences, shouldMarkChannelUnread } from './serverModeration';
@@ -282,9 +291,13 @@ type MessageCosmetics = {
   tag?: string | null;
   badges?: string[];
   starColor?: string | null;
+  // Guild identity from the same name-decoration pipeline. The server omits
+  // both fields for users without a tagged guild, so absence means "no guild".
+  guildTag?: string | null;
+  guildColor?: string | null;
 };
 
-const COSMETIC_FIELDS = ['nameColor', 'effectId', 'tag', 'badges', 'starColor'] as const;
+const COSMETIC_FIELDS = ['nameColor', 'effectId', 'tag', 'badges', 'starColor', 'guildTag', 'guildColor'] as const;
 
 /** Return a projection only when the server explicitly supplied cosmetic fields. */
 export function cosmeticsFromMessage(payload: Record<string, any>): MessageCosmetics | null {
@@ -295,6 +308,7 @@ export function cosmeticsFromMessage(payload: Record<string, any>): MessageCosme
     tag: payload.tag ?? null,
     badges: Array.isArray(payload.badges) ? payload.badges : [],
     starColor: payload.starColor ?? null,
+    ...guildIdentityFromPayload(payload),
   };
 }
 
@@ -505,9 +519,9 @@ export function resolveAvatarUrl(avatarUrl: string | null | undefined): string |
 }
 
 /**
- * Resolve a relative media URL (e.g. "/party-images/<id>") to an absolute URL.
+ * Resolve a relative media URL (e.g. a guild emblem path) to an absolute URL.
  *
- * Party-uploaded images are served as relative paths from the backend. On the
+ * Uploaded images are served as relative paths from the backend. On the
  * website the renderer shares the backend origin so the path loads as-is.
  * In the Electron overlay the renderer is a different origin, so we prefix with
  * the relay HTTP base (same as avatar URLs).
@@ -807,9 +821,10 @@ interface WebOverlaySettings {
   // "Hidden channels" filter, mirrored here). Their messages are excluded from
   // the feed AND per-channel views. Case-insensitive match on channel name.
   channelFilters: string[];
-  // Party IDs this moderator has muted from the aggregate General/feed view.
-  // This is a local view preference; direct party views remain available.
-  mutedPartyIds: string[];
+  // Guild IDs this moderator has muted from the aggregate General/feed view.
+  // This is a local view preference; the moderator's own guild chat stays available.
+  // (Replaces the retired `mutedPartyIds`, dropped by loadSettings.)
+  mutedGuildIds: string[];
   // Extra words that highlight a message the same way an @mention of you does
   // (issue #422). Bare words — no leading @ — matched case-insensitively on word
   // boundaries. Empty by default: @mentions of your own names always trigger
@@ -837,7 +852,7 @@ const DEFAULT_SETTINGS: WebOverlaySettings = {
   disableNameMotion: false,
   timestampFormat: '12h',
   channelFilters: [],
-  mutedPartyIds: [],
+  mutedGuildIds: [],
   notifyKeywords: [],
   showTypingWhenCollapsed: false,
   notifySoundEnabled: false,
@@ -850,7 +865,8 @@ export function loadSettings(): WebOverlaySettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    const stored = JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    const stored = migrateLegacyPartySettings(parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {});
     return { ...DEFAULT_SETTINGS, ...stored, ...(stored.fontId === undefined ? {} : { fontId: normalizeFontId(stored.fontId) }) };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -921,12 +937,6 @@ export function hexAlpha(hex: string, alpha: number): string {
 // text would be unreadable over the see-through chat/game behind it.
 export function menuBgColor(theme: WebTheme, chromeBgAlpha: number, mult = 1.4): string {
   return hexToRgba(theme.chromeColor, Math.max(0.9, Math.min(1, theme.chromeAlpha * mult * chromeBgAlpha)));
-}
-
-/** Bound public-party fan-out for both polling and the aggregated feed. */
-export function boundedPublicPartyIds(key: string, max = 50): string[] {
-  if (!Number.isFinite(max) || max <= 0) return [];
-  return key ? key.split(',').filter(Boolean).slice(0, Math.floor(max)) : [];
 }
 
 /**
@@ -1156,12 +1166,12 @@ interface SettingsModalProps {
   // the shell's own settings panel is the source of truth for those.
   hideShellSliders?: boolean;
   chromeBgAlpha?: number;
-  // Party-feed mute controls are shown only to moderators/admins.
+  // Guild-feed mute controls are shown only to moderators/admins.
   isMod?: boolean;
-  parties?: Party[];
+  guilds?: { id: string; name: string; color?: string | null; tag?: string | null }[];
 }
 
-function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, selfName, onBlockChange, hideShellSliders = false, chromeBgAlpha = 1, isMod = false, parties = [] }: SettingsModalProps) {
+function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, selfName, onBlockChange, hideShellSliders = false, chromeBgAlpha = 1, isMod = false, guilds = [] }: SettingsModalProps) {
   const primary = theme.primaryColor;
   const panelBg = hexToRgba(theme.backgroundColor, Math.min(1, theme.bgAlpha * 1.4));
   const chromeBg = hexToRgba(theme.chromeColor, Math.min(1, theme.chromeAlpha * chromeBgAlpha));
@@ -1405,16 +1415,16 @@ function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, self
 
           {isMod && (
             <>
-              <div style={{ ...sectionStyle, marginTop: '20px' }}>PARTY FEED</div>
+              <div style={{ ...sectionStyle, marginTop: '20px' }}>GUILD FEED</div>
               <div style={{ fontSize: '11px', color: dimText, marginBottom: '10px', lineHeight: 1.45 }}>
-                Mute party chats from the aggregate General feed without leaving the party. Direct party views are never muted.
+                Mute guild chats from the aggregate General feed. Your own guild chat is never muted.
               </div>
-              {parties.length > 0 ? parties.map(p => {
-                const muted = settings.mutedPartyIds.includes(p.id);
+              {guilds.length > 0 ? guilds.map(p => {
+                const muted = settings.mutedGuildIds.includes(p.id);
                 const toggle = () => onChange({
-                  mutedPartyIds: muted
-                    ? settings.mutedPartyIds.filter(id => id !== p.id)
-                    : [...settings.mutedPartyIds, p.id],
+                  mutedGuildIds: muted
+                    ? settings.mutedGuildIds.filter(id => id !== p.id)
+                    : [...settings.mutedGuildIds, p.id],
                 });
                 return (
                   <div
@@ -1439,6 +1449,7 @@ function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, self
                     }}>
                       {muted && <span style={{ color: primary, fontSize: '10px', lineHeight: 1 }}>✓</span>}
                     </div>
+                    {p.tag && <GuildChip tag={p.tag} color={p.color} fallbackColor={primary} />}
                     <span style={{ color: theme.textColor, fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {p.name}
                     </span>
@@ -1446,21 +1457,21 @@ function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, self
                   </div>
                 );
               }) : (
-                <div style={{ fontSize: '11px', color: dimText }}>No party chats are available yet.</div>
+                <div style={{ fontSize: '11px', color: dimText }}>No guilds are listed yet.</div>
               )}
-              {settings.mutedPartyIds
-                .filter(id => !parties.some(p => p.id === id))
+              {settings.mutedGuildIds
+                .filter(id => !guilds.some(p => p.id === id))
                 .map(id => (
                   <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                     <button
                       type="button"
-                      onClick={() => onChange({ mutedPartyIds: settings.mutedPartyIds.filter(partyId => partyId !== id) })}
+                      onClick={() => onChange({ mutedGuildIds: settings.mutedGuildIds.filter(guildId => guildId !== id) })}
                       style={{
                         background: hexAlpha(primary, 0.12), border: `1px solid ${hexAlpha(primary, 0.45)}`,
                         color: primary, cursor: 'pointer', fontFamily: theme.fontFamily, fontSize: '10px', padding: '3px 7px',
                       }}
                     >SHOW</button>
-                    <span style={{ color: dimText, fontSize: '10px' }}>Muted party · {id.slice(0, 8)}…</span>
+                    <span style={{ color: dimText, fontSize: '10px' }}>Muted guild · {id.slice(0, 8)}…</span>
                   </div>
                 ))}
             </>
@@ -1504,14 +1515,8 @@ function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, self
 
 // ── Data types ────────────────────────────────────────────────────────────────
 
-// Structured metadata attached to special messages (e.g. the party-invite
+// Structured metadata attached to special messages (e.g. the nuke-codes
 // embed). null/undefined for normal chat messages.
-interface PartyInviteMetadata {
-  type: 'party_invite';
-  partyId: string;
-  partyName: string;
-  color?: string | null;
-}
 interface NukeCodesMetadata {
   type: 'nuke_codes';
   alpha: string;
@@ -1620,7 +1625,7 @@ interface ScheduledEventMetadata {
   /** Client-local viewer state from a private event:attendance-viewer frame. */
   isViewerInterested?: boolean | null;
 }
-type ChatMessageMetadata = PartyInviteMetadata | NukeCodesMetadata | ServerStatusMetadata | CampItemMetadata | CardShareMetadata | WikiShareMetadata | GiveawayMetadata | GiveawayWinnerMetadata | GiveawayListMetadata | GiveawayHistoryMetadata | ScheduledEventMetadata | { type?: string; [k: string]: unknown } | null;
+type ChatMessageMetadata = NukeCodesMetadata | ServerStatusMetadata | CampItemMetadata | CardShareMetadata | WikiShareMetadata | GiveawayMetadata | GiveawayWinnerMetadata | GiveawayListMetadata | GiveawayHistoryMetadata | ScheduledEventMetadata | { type?: string; [k: string]: unknown } | null;
 
 interface ChatMessage {
   serverDisplayId?: string;
@@ -1646,6 +1651,10 @@ interface ChatMessage {
   badges?: string[];
   /** Validated catalog colour for the immutable supporter star. */
   starColor?: string | null;
+  /** Guild tag (uppercase) rendered as a `[TAG]` chip before the supporter tag. */
+  guildTag?: string | null;
+  /** Guild colour, `#rrggbb` (one of the free name-colour presets). */
+  guildColor?: string | null;
 }
 
 /**
@@ -1743,6 +1752,9 @@ interface PrivateConversationSummary {
   conversationId: string;
   otherUserId: string;
   otherDisplayName: string;
+  /** The other participant's guild tag/color (`pm:list`); absent without a tagged guild. */
+  otherGuildTag?: string | null;
+  otherGuildColor?: string | null;
   lastMessagePreview: string;
   lastMessageSenderId: string | null;
   lastMessageAt: string;
@@ -1787,9 +1799,9 @@ interface Channel {
   allowEmojis?: boolean;
 }
 
-// ── Party interfaces ──────────────────────────────────────────────────────────
+// ── Main-tab ids ──────────────────────────────────────────────────────────────
+// GUILD_MAIN_ID ('__guild__') lives in guilds/guildHelpers.
 
-const PARTY_MAIN_ID = '__party__';
 const PM_MAIN_ID = '__pm__';
 
 // Per-channel initial history batch size (also the lazy-load page size). When a
@@ -1828,40 +1840,6 @@ function formatPrivateConversationPreview(
   return previewText;
 }
 
-interface Party {
-  id: string;
-  name: string;
-  color: string;
-  isPrivate: boolean;
-  reapPolicy: 'persistent' | 'ephemeral';
-  ownerId: string;
-  memberCount: number;
-  onlineCount: number;
-  recentMsgCount: number;
-  lastMessageAt: string | null;
-  isMember: boolean;
-  role: 'owner' | 'comod' | 'member' | null;
-  pendingInvite: boolean;
-  maxMembers: number | null;
-  category?: string;
-  description?: string;
-}
-
-interface PartyMember {
-  userId: string;
-  username: string;
-  role: 'owner' | 'comod' | 'member';
-  online: boolean;
-  avatarUrl?: string | null;
-}
-
-interface PartyInvite {
-  id: string;
-  partyId: string;
-  partyName: string;
-  inviterName: string;
-  createdAt: string;
-}
 
 interface ServerFeedMessage {
   id: string;
@@ -1925,12 +1903,8 @@ export const BUILTIN_FORMS: SlashCommand[] = [
   { trigger: '/minerva',      description: 'Show Minerva\'s current or next Big Sale — location, list number, and dates',     requiresArgs: false, actionType: 'message' },
   { trigger: '/wiki',         description: 'Search the Fallout 76 wiki — weapons, armor, items, creatures, locations, quests…',  requiresArgs: true,  actionType: 'wiki'    },
   { trigger: '/camp',         description: 'Look up a CAMP item — category, sub-category, budget cost, and plan requirement',       requiresArgs: true,  actionType: 'message' },
-  // Party shortcuts — resolved dynamically at send time; listed here for autocomplete only.
-  { trigger: '/recent',  description: 'Send to most-recent party',                                    requiresArgs: true,  actionType: 'message' },
-  { trigger: '/rp',      description: 'Send to most-recent party (alias of /recent)',                 requiresArgs: true,  actionType: 'message' },
-  { trigger: '/p1',      description: 'Send to 1st joined party',                                     requiresArgs: true,  actionType: 'message' },
-  { trigger: '/p2',      description: 'Send to 2nd joined party',                                     requiresArgs: true,  actionType: 'message' },
-  { trigger: '/p3',      description: 'Send to 3rd joined party',                                     requiresArgs: true,  actionType: 'message' },
+  // Guild chat — routed client-side to guild:send (tinted with the guild color).
+  { trigger: '/c',       description: 'Send to your guild',                                           requiresArgs: true,  actionType: 'message' },
   // Giveaways
   { trigger: '/giveaway start', description: 'Start a community item raffle (1–60 min, default 5)',   requiresArgs: true,  actionType: 'message' },
   { trigger: '/giveaway list',  description: 'Show all active giveaways',                             requiresArgs: false, actionType: 'message' },
@@ -1948,56 +1922,8 @@ export function isPrivilegedRole(role: string): boolean {
   return MOD_ROLES.includes(role);
 }
 
-/** Pure gate shared by rendering and live-notification paths. */
-export function isPartyMutedForModerator(
-  m: { channelId: string; source?: string },
-  ctx: { isMod: boolean; isPublicMode: boolean; mutedPartyIds?: readonly string[] | ReadonlySet<string> },
-): boolean {
-  const mutedPartyIds = ctx.mutedPartyIds ?? [];
-  const mutedArray = Array.isArray(mutedPartyIds) ? mutedPartyIds : null;
-  const mutedSet = mutedArray ? null : mutedPartyIds as ReadonlySet<string>;
-  return ctx.isMod
-    && !ctx.isPublicMode
-    && m.source === 'party'
-    && (mutedSet ? mutedSet.has(m.channelId) : mutedArray?.includes(m.channelId) ?? false);
-}
-
-/**
- * Pure helper: determines whether a message should appear in the main feed
- * (website "Feed" tab / overlay "General" channel).
- *
- * Inclusion rules (first match wins):
- *  1. Message belongs to the feed-parent channel itself.
- *  2. Message belongs to a child sub-channel of that parent.
- *  3. Message belongs to one of the user's joined (or public) parties.
- *  4. Privileged mod visibility: when `isMod && !isPublicMode`, all party
- *     messages (source === 'party') flow into the main feed so mods can
- *     observe foreign-party conversations inline. Server-enforced — regular
- *     users never receive foreign-party frames.
- *  5. A moderator's muted party IDs are excluded from this aggregate view.
- *     This check deliberately happens before joined-party inclusion so a mod
- *     can mute one of their own parties as well as a foreign party.
- */
-export function shouldShowInMainFeed(
-  m: { channelId: string; source?: string },
-  ctx: {
-    feedParentId: string;
-    childIds: string[];
-    feedPartyIds: string[];
-    isMod: boolean;
-    isPublicMode: boolean;
-    mutedPartyIds?: readonly string[];
-  },
-): boolean {
-  if (m.channelId === ctx.feedParentId) return true;
-  if (ctx.childIds.includes(m.channelId)) return true;
-  if (isPartyMutedForModerator(m, ctx)) return false;
-  if (ctx.feedPartyIds.includes(m.channelId)) return true;
-  // Privileged moderation visibility: all party messages flow into the main
-  // feed (website Feed tab + overlay General). Never in public mode.
-  if (ctx.isMod && !ctx.isPublicMode && m.source === 'party') return true;
-  return false;
-}
+// Guild feed rules live in guilds/guildHelpers; re-exported for existing importers.
+export { shouldShowInMainFeed, isGuildMutedForModerator };
 
 /**
  * Resolve hidden-channel NAMES (the user's "Hidden channels" filter) to the set of
@@ -2307,7 +2233,7 @@ export function messageTriggersNotify(
  *   - system messages (source 'bot') → no tag (null label, defaultColor)
  *   - discord-relayed → purple [Discord]
  *   - server messages (source 'server' or channelId starting "server:") → [Server] amber
- *   - party messages (source 'party') → [PartyName] (party.color if set, else defaultColor)
+ *   - guild messages (source 'guild') → [GuildName] (guild.color if set, else defaultColor)
  *   - otherwise → channel name (Trading renamed to "Trade"), channel.color if set
  * `channels` is the flattened channel list; `defaultColor` is the theme's
  * inactive-tab color used when nothing overrides it.
@@ -2316,7 +2242,7 @@ export interface ChannelTag { label: string | null; color: string }
 export function channelTag(
   msg: Pick<ChatMessage, 'source' | 'channelId'>,
   channels: Pick<Channel, 'id' | 'name' | 'color'>[],
-  parties: Pick<Party, 'id' | 'name' | 'color'>[],
+  guilds: readonly { id: string; name: string; color?: string | null }[],
   defaultColor = '',
   activeChannelId?: string,
 ): ChannelTag {
@@ -2345,10 +2271,10 @@ export function channelTag(
     } else if (isServerMsg) {
       label = 'Server';
       color = '#FFB000';
-    } else if (msg.source === 'party') {
-      const party = parties.find(p => p.id === msg.channelId);
-      label = party ? party.name : 'Party';
-      if (party?.color && party.color.trim()) color = party.color;
+    } else if (msg.source === 'guild') {
+      const guild = guilds.find(g => g.id === msg.channelId);
+      label = guild ? guild.name : 'Guild';
+      if (guild?.color && guild.color.trim()) color = guild.color;
     } else {
       const ch = channels.find(c => c.id === msg.channelId);
       if (ch) {
@@ -2408,14 +2334,14 @@ export function computePickerAnchor(
   return { bottom, right, maxHeight, maxWidth };
 }
 
-// ── Party error boundary ──────────────────────────────────────────────────────
+// ── Guild error boundary ──────────────────────────────────────────────────────
 //
-// Isolates ALL party UI (main-tab content, browser, in-party view, member
-// panel, invite toasts, create modal). If anything inside throws during render,
+// Isolates ALL guild UI (main-tab content, directory, roster, settings,
+// invite toasts, dialogs). If anything inside throws during render,
 // this catches it and renders a tiny inline fallback instead of letting the
 // exception bubble up and unmount the entire (transparent) chat overlay.
-// A party-feature bug must NEVER take down chat.
-class PartyErrorBoundary extends React.Component<
+// A guild-feature bug must NEVER take down chat.
+class GuildErrorBoundary extends React.Component<
   { children: React.ReactNode; fallback?: React.ReactNode },
   { hasError: boolean }
 > {
@@ -2429,7 +2355,7 @@ class PartyErrorBoundary extends React.Component<
   componentDidCatch(error: unknown, info: unknown) {
     // Log but never rethrow — the overlay must keep rendering.
     // eslint-disable-next-line no-console
-    console.error('[PartyErrorBoundary] party UI threw — contained:', error, info);
+    console.error('[GuildErrorBoundary] guild UI threw — contained:', error, info);
   }
   render() {
     if (this.state.hasError) {
@@ -2438,7 +2364,7 @@ class PartyErrorBoundary extends React.Component<
           padding: '10px 12px', fontSize: '10px', opacity: 0.6,
           fontFamily: 'inherit',
         }}>
-          Party unavailable
+          Guild unavailable
         </div>
       );
     }
@@ -2738,7 +2664,8 @@ interface WikiPanelProps {
    */
   exactTitle?: boolean;
   onShareToChat: (entry: WikiEntry, channelId: string) => Promise<void>;
-  joinedParties: Pick<Party, 'id' | 'name' | 'color'>[];
+  /** The caller's guild, offered as a share target (sent as guild chat). */
+  myGuild: { id: string; name: string } | null;
 }
 
 // Channel options for the Share modal — FO76 built-in subs (no Main channel).
@@ -2750,7 +2677,7 @@ const WIKI_SHARE_CHANNELS: { id: string; label: string }[] = [
 ];
 
 function WikiPanel({
-  theme, chromeBgAlpha, primaryColor, isPublicMode, onClose, initialTerm, exactTitle = false, onShareToChat, joinedParties,
+  theme, chromeBgAlpha, primaryColor, isPublicMode, onClose, initialTerm, exactTitle = false, onShareToChat, myGuild,
 }: WikiPanelProps) {
   const { panelBg, chromeBg, borderCol, dimText } = deriveThemeTokens(theme, primaryColor, chromeBgAlpha);
   const glowEnabled = theme.glowEnabled;
@@ -3070,16 +2997,16 @@ function WikiPanel({
     }
   }
 
-  // Flat option list for the share target picker (channels + a separator + parties).
+  // Flat option list for the share target picker (channels + a separator + guild).
   const shareOptions = React.useMemo(() => {
     const opts: { id: string; label: string; selectable: boolean }[] =
       WIKI_SHARE_CHANNELS.map(ch => ({ id: ch.id, label: ch.label, selectable: true }));
-    if (joinedParties.length > 0) {
-      opts.push({ id: '__sep__', label: '── Your Parties ──', selectable: false });
-      for (const p of joinedParties) opts.push({ id: p.id, label: p.name, selectable: true });
+    if (myGuild) {
+      opts.push({ id: '__sep__', label: '── Your Guild ──', selectable: false });
+      opts.push({ id: myGuild.id, label: myGuild.name, selectable: true });
     }
     return opts;
-  }, [joinedParties]);
+  }, [myGuild]);
 
   // Full keyboard control of the share modal: ↑↓ move, Enter share, Esc/Del close.
   React.useEffect(() => {
@@ -3639,7 +3566,7 @@ export default function ChatOverlay() {
   const queryClient = useQueryClient();
   const outletCtx = useOutletContext<{ user?: AuthUser }>() || {};
   const user = outletCtx.user;
-  // Public/logged-out mode: no auth, read-only REST polling, no parties/input.
+  // Public/logged-out mode: no auth, read-only REST polling, no guilds/input.
   // ONLY the public website — never the Electron overlay, which has no web `user`
   // but authenticates via its install-token session and must always use the WS.
   // The overlay shell global (__FCM_OVERLAY_SHELL__) distinguishes the two.
@@ -3717,7 +3644,7 @@ export default function ChatOverlay() {
       saveSettings(next);
       // Electron's native shell keeps a superset copy of these settings. The
       // event is ignored by the website and prevents a later shell slider
-      // change from restoring a stale party-mute list.
+      // change from restoring a stale guild-mute list.
       try { window.dispatchEvent(new CustomEvent('fcm-web-settings-changed', { detail: next })); } catch { /* non-browser test/runtime */ }
       return next;
     });
@@ -3807,20 +3734,11 @@ export default function ChatOverlay() {
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; msg: ChatMessage } | null>(null);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [editPending, setEditPending] = useState(false);
-  // Right-click menu for a joined-party sub-tab (Open / Invite / Leave|Delete).
-  const [partyTabCtx, setPartyTabCtx] = useState<{ x: number; y: number; partyId: string } | null>(null);
   const [subtabMenu, setSubtabMenu] = useState<{ id: string; scope: string; x: number; y: number } | null>(null);
   const [subtabSettings, setSubtabSettings] = useState(false);
   const [tabDrag, setTabDrag] = useState<{ source: string; target: string; parent: string; scope: string } | null>(null);
   const suppressTabClick = useRef(false);
   const pointerTabDrag = useRef<{ source: string; target: string; parent: string; scope: string; x: number; y: number; active: boolean } | null>(null);
-  // Invite modal (in-overlay, opened from the member panel "+ INVITE"). Holds
-  // the partyId being invited to.
-  const [inviteModalFor, setInviteModalFor] = useState<{ partyId: string } | null>(null);
-  // In-overlay delete/leave confirmation (replaces native confirm()).
-  const [leaveConfirmFor, setLeaveConfirmFor] = useState<{ partyId: string; isOwner: boolean } | null>(null);
-  // Right-click context menu on a member-panel user row (promote/demote/kick).
-  const [memberCtx, setMemberCtx] = useState<{ x: number; y: number; partyId: string; member: PartyMember } | null>(null);
   // Block list: set of userIds the caller has blocked (client-side filter
   // backstop; server enforcement is primary). Refreshed on block/unblock.
   const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set());
@@ -3829,23 +3747,6 @@ export default function ChatOverlay() {
   // reachable in the overlay, where the gear opens the shell panel (not the
   // React SettingsModal).
   const [blockManagerOpen, setBlockManagerOpen] = useState(false);
-  // Left-click "…" overflow menu listing joined parties that didn't fit in the
-  // sub-tab row. Opened from the trailing ellipsis button.
-  const [partyOverflowCtx, setPartyOverflowCtx] = useState<{ x: number; right: number; y: number } | null>(null);
-  // Measurement-based overflow for the joined-party sub-tab row. We measure the
-  // available width of the tabs container and each tab's width (refs below),
-  // then compute how many tabs fit (reserving room for the "…" button). The
-  // active party is always force-included so it can never hide inside "…".
-  const partyTabsRowRef = useRef<HTMLDivElement>(null);
-  const partyTabRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
-  const partyEllipsisRef = useRef<HTMLSpanElement>(null);
-  const [partyVisibleIds, setPartyVisibleIds] = useState<string[]>([]);
-  const [partyOverflowIds, setPartyOverflowIds] = useState<string[]>([]);
-  // Measured width of the parties-list container (browser view). Drives the
-  // responsive column layout — at narrow widths we progressively drop the
-  // least-important stat columns (category → max → online). 0 until measured.
-  const partyListRef = useRef<HTMLDivElement>(null);
-  const [partyListWidth, setPartyListWidth] = useState(0);
   // Desktop-shell parity: measured geometry of the active main tab, used to draw
   // the "cutout" divider (full width except under the active tab). Updated on a
   // RAF while the shell is active so it tracks resize/relayout. (overlayShell only.)
@@ -3907,8 +3808,8 @@ export default function ChatOverlay() {
     };
   }, [settings.notifySoundEnabled, settings.notifySoundVolume]);
   const myUserIdRef = useRef<string>('');
-  const mutedPartyIdsRef = useRef<Set<string>>(new Set());
-  const viewCtxRef  = useRef<{ activeSubId: string; feedId: string | null; feedChildIds: string[]; activePartyId: string | null }>({ activeSubId: '', feedId: null, feedChildIds: [], activePartyId: null });
+  const mutedGuildIdsRef = useRef<Set<string>>(new Set());
+  const viewCtxRef  = useRef<{ activeSubId: string; feedId: string | null; feedChildIds: string[]; activeGuildId: string | null }>({ activeSubId: '', feedId: null, feedChildIds: [], activeGuildId: null });
   const jumpIdxRef  = useRef(0);
   // When a mention badge is clicked we switch channel first, then need to run
   // the scroll AFTER the new channel's messages have rendered. This flag tells
@@ -3936,13 +3837,13 @@ export default function ChatOverlay() {
     myDiscordIdRef.current = user?.discordId || '';
   }, [user]);
   useEffect(() => {
-    mutedPartyIdsRef.current = new Set(
-      isMod && !isPublicMode ? (settings.mutedPartyIds ?? []) : [],
+    mutedGuildIdsRef.current = new Set(
+      isMod && !isPublicMode ? (settings.mutedGuildIds ?? []) : [],
     );
-  }, [settings.mutedPartyIds, isMod, isPublicMode]);
+  }, [settings.mutedGuildIds, isMod, isPublicMode]);
   useEffect(() => {
-    if (!isMod || isPublicMode || !settings.mutedPartyIds?.length) return;
-    const muted = new Set(settings.mutedPartyIds);
+    if (!isMod || isPublicMode || !settings.mutedGuildIds?.length) return;
+    const muted = new Set(settings.mutedGuildIds);
     setUnreadMentions(prev => {
       let changed = false;
       const next = { ...prev };
@@ -3954,26 +3855,16 @@ export default function ChatOverlay() {
       }
       return changed ? next : prev;
     });
-  }, [settings.mutedPartyIds, isMod, isPublicMode]);
-  // ── Party state ──────────────────────────────────────────────────────────────
-  const [partyView, setPartyView] = useState<'browser' | string>('browser');
-  const [partySearch, setPartySearch] = useState('');
-  const [partySort, setPartySort] = useState<'online' | 'active'>('online');
-  // Multi-select category filter for the browser. Empty = show ALL categories.
-  // Applied client-side (filter THEN existing search+sort pipeline) in both
-  // authed and public mode.
-  const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
-  // Filters popover anchor (null = closed). Opens below the FILTERS button; new
-  // filter sections slot into the popover over time.
-  const [filtersAnchor, setFiltersAnchor] = useState<{ top: number; right: number } | null>(null);
-  const [memberPanelOpen, setMemberPanelOpen] = useState(false);
-  const [memberPanelWidth, setMemberPanelWidth] = useState<number>(() => {
-    try { const s = localStorage.getItem('fcm-member-panel-width'); if (s) return Math.max(80, Math.min(320, Number(s))); } catch { /* ignore */ }
-    return 140;
-  });
-  const memberPanelDragRef = useRef<{ startX: number; startW: number } | null>(null);
-  const [createPartyOpen, setCreatePartyOpen] = useState(false);
-  const [partyInviteToasts, setPartyInviteToasts] = useState<PartyInvite[]>([]);
+  }, [settings.mutedGuildIds, isMod, isPublicMode]);
+  // ── Guild state ──────────────────────────────────────────────────────────────
+  // Which Guild sub-tab is showing. Resolved against membership below
+  // (effectiveGuildView) so a stale 'roster' never renders for a non-member.
+  const [guildView, setGuildView] = useState<GuildTabView>('chat');
+  const [guildSearch, setGuildSearch] = useState('');
+  const [guildRecruitmentFilter, setGuildRecruitmentFilter] = useState<GuildRecruitment | 'all'>('all');
+  const [guildInviteToasts, setGuildInviteToasts] = useState<GuildInvite[]>([]);
+  // True while a GuildPanel dialog (create / confirm) is open — holds idle collapse.
+  const [guildModalOpen, setGuildModalOpen] = useState(false);
   // Transient bottom-right toast for one-off action feedback (success/error) —
   // replaces the native alert() so no OS dialog ever steals focus from the game.
   const [actionToast, setActionToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -4021,22 +3912,7 @@ export default function ChatOverlay() {
       action: () => updateHudMute.mutate({ path, muted: !state.data, scope }),
     };
   }
-  const [partiesAvailable, setPartiesAvailable] = useState<boolean | null>(null); // null = unknown
-  // Image upload state (party chat only — shows "Uploading…" in the input area)
-  const [imageUploading, setImageUploading] = useState(false);
-  const [ctxMenuInviteSubmenu, setCtxMenuInviteSubmenu] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  // Inline error banner shown in the Public Parties browser (under FILTERS, above
-  // the list) when a JOIN / Accept is rejected — surfaces the backend message
-  // verbatim (e.g. "Party is full", the 8-party cap). Cleared on success, on
-  // switching view, and after a ~6s timeout.
-  const [partyActionError, setPartyActionError] = useState<string | null>(null);
-  // Inline "set member limit" editor opened from the party-tab right-click menu.
-  const [partyLimitEditor, setPartyLimitEditor] = useState<{ partyId: string; x: number; y: number } | null>(null);
-  // Description editor modal (owner/co-mod).
-  const [partyDescriptionEditor, setPartyDescriptionEditor] = useState<{ partyId: string } | null>(null);
-  // live party:member-update cache
-  const [partyMemberCache, setPartyMemberCache] = useState<Record<string, PartyMember[]>>({});
   const [pmView, setPmView] = useState<'inbox' | string>('inbox');
   const [privateConversations, setPrivateConversations] = useState<PrivateConversationSummary[]>([]);
   const [privateMessages, setPrivateMessages] = useState<Record<string, ChatMessage[]>>({});
@@ -4095,11 +3971,7 @@ export default function ChatOverlay() {
 
   useEffect(() => {
     const onCollapsed = () => {
-      setMemberPanelOpen(false);
       setCtxMenu(null);
-      setPartyTabCtx(null);
-      setMemberCtx(null);
-      setPartyOverflowCtx(null);
     };
     window.addEventListener('fcm-overlay-collapsed', onCollapsed);
     return () => window.removeEventListener('fcm-overlay-collapsed', onCollapsed);
@@ -4134,22 +4006,6 @@ export default function ChatOverlay() {
     refreshBlocked();
   }, [refreshBlocked]);
 
-  // Open the member panel automatically when the user enters a specific party view.
-  useEffect(() => {
-    if (!isPublicMode && partyView !== 'browser') {
-      setMemberPanelOpen(true);
-    }
-  }, [partyView, isPublicMode]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Clear the party action-error banner when the user navigates away (view/tab
-  // change) and auto-dismiss it after ~6s.
-  useEffect(() => { setPartyActionError(null); }, [partyView, activeMainId]);
-  useEffect(() => {
-    if (!partyActionError) return;
-    const t = setTimeout(() => setPartyActionError(null), 6000);
-    return () => clearTimeout(t);
-  }, [partyActionError]);
-
   // Desktop-shell parity: measure the active main tab vs its row so the divider
   // can be drawn full-width EXCEPT under the active tab (the "cutout" so the tab
   // sits ON the line). Re-measure on geometry changes. Runs on BOTH
@@ -4178,8 +4034,6 @@ export default function ChatOverlay() {
     });
   }, [activeMainId]);
 
-  const partyMeasureRowRef = useRef<HTMLDivElement>(null);
-
   // ── Picker state ──────────────────────────────────────────────────────────
   const [openPicker, setOpenPicker] = useState<'emoji' | 'gif' | null>(null);
 
@@ -4192,10 +4046,10 @@ export default function ChatOverlay() {
   // components must NOT also poke the flag, or they'd clobber this on unmount.)
   // Declared after all modal-state hooks so none hit the const TDZ.
   const anyOverlayUiOpen = !!(
-    ctxMenu || partyTabCtx || subtabMenu || serverMuteMenu || subtabSettings || tabDrag || memberCtx || partyOverflowCtx || partyDescriptionEditor ||
-    inviteModalFor || muteModalFor || kickModalFor || profileModalFor ||
-    modModal || leaveConfirmFor || partyLimitEditor ||
-    createPartyOpen || settingsOpen || blockManagerOpen ||
+    ctxMenu || subtabMenu || serverMuteMenu || subtabSettings || tabDrag ||
+    muteModalFor || kickModalFor || profileModalFor ||
+    modModal || guildModalOpen ||
+    settingsOpen || blockManagerOpen ||
     openPicker || lastNotice
   );
   useEffect(() => {
@@ -4379,9 +4233,7 @@ export default function ChatOverlay() {
   const knownDisplayNames = useRef<Map<string, string>>(new Map());
   // Parallel to knownDisplayNames: the latest cosmetics seen for a user, so a
   // colour/effect change back-applies to rendered history the same way a rename does.
-  const knownCosmetics = useRef<Map<string, {
-    nameColor?: string | null; effectId?: string | null; tag?: string | null; badges?: string[]; starColor?: string | null;
-  }>>(new Map());
+  const knownCosmetics = useRef<Map<string, MessageCosmetics>>(new Map());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContRef = useRef<HTMLDivElement>(null);
@@ -4556,10 +4408,13 @@ export default function ChatOverlay() {
   // wrap them with useCallback/useMemo before adding here.
 
   const activeSubIdRef = useRef(activeSubId);
-  const partyViewRef = useRef<string>('browser');
   const pmViewRef = useRef<'inbox' | string>('inbox');
-  // Track which party histories have been requested this WS session to avoid duplicate sends.
-  const requestedPartyHistoriesRef = useRef<Set<string>>(new Set());
+  // The caller's guild id (ref mirror for the once-registered WS/IPC handlers).
+  const myGuildIdRef = useRef<string | null>(null);
+  // Guild id whose history was requested this WS session (dedups guild:history).
+  const requestedGuildHistoryRef = useRef<string | null>(null);
+  // Whether guild chat is the visible view (ref mirror for keybind cycling).
+  const guildChatOpenRef = useRef(false);
   const allChannelsRef = useRef<Channel[]>([]);
   const refetchChannelsRef = useRef<(() => void) | null>(null);
   const presenceRefetchRef = useRef<(() => void) | null>(null);
@@ -4651,37 +4506,16 @@ export default function ChatOverlay() {
     return bridge?.onKeybinds?.((kb: Record<string, string>) => setShellKeybinds(kb));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The party that most recently posted into the General/combined feed — target
-  // of the /r command and the "recent party" keybind. Scans newest→oldest.
-  const recentPartyId = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i];
-      if (m.source === 'party' && m.channelId) return m.channelId;
-    }
-    return null;
-  }, [messages]);
-  // Ref mirror so the (once-registered) keybind listener always reads the latest.
-  const recentPartyIdRef = useRef<string | null>(null);
-  useEffect(() => { recentPartyIdRef.current = recentPartyId; }, [recentPartyId]);
-  const jumpToRecentParty = useCallback(() => {
-    const pid = recentPartyIdRef.current;
-    if (!pid) { showActionToast('err', 'No recent party activity'); return; }
-    setActiveMainId(PARTY_MAIN_ID);
-    setPartyView(pid);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // "Recent party" keybind → main sends 'party:recent' → shell dispatches this.
-  useEffect(() => {
-    if (!overlayShell) return;
-    const h = () => jumpToRecentParty();
-    window.addEventListener('fcm-recent-party', h);
-    return () => window.removeEventListener('fcm-recent-party', h);
-  }, [jumpToRecentParty]);
+  // Open guild chat (Guild main tab, chat sub-tab). Used by the "Guild chat"
+  // keybind, channel tags and after create/join/accept.
+  const openGuildChat = useCallback(() => {
+    setActiveMainId(GUILD_MAIN_ID);
+    setGuildView('chat');
+  }, []);
 
   // Ref mirrors for values that the once-registered onCommand handler needs to read fresh.
-  // joinedParties and fo76Subs change as parties/channels load; storing in refs avoids
-  // re-registering the IPC listener on every render.
-  // (activeSubIdRef already exists for other purposes and is kept in sync at line ~2672.)
-  const joinedPartiesRef = useRef<Party[]>([]);
+  // fo76Subs change as channels load; storing in refs avoids re-registering the
+  // IPC listener on every render.
   const fo76SubsRef     = useRef<SubChannel[]>([]);
   const fo76MainIdRef   = useRef<string | null>(null);
   const activeMainIdRef = useRef<string>('');
@@ -4691,10 +4525,11 @@ export default function ChatOverlay() {
   // ── Overlay command handler (Electron shell only) ────────────────────────────
   // Registered once on mount; reads fresh state via refs. Handles:
   //   channel:next / channel:prev  — unified cycle: FO76 subs (General…Raids) then
-  //                                   joined parties left-to-right, wrapping both ways.
+  //                                   the caller's guild chat, wrapping both ways.
   //   tab:fo76                     — switch to the FO76 main tab (General sub) + focus input.
-  //   party:index:N (1-based)      — switch to the Nth joined party; no-op if < N joined.
-  //   party:recent / settings:open — delegated to existing shell.ts handlers via DOM events.
+  //   guild:open                   — "Guild chat" keybind: open guild chat (directory
+  //                                   when the caller has no guild).
+  //   settings:open                — delegated to existing shell.ts handlers via DOM events.
   useEffect(() => {
     if (!overlayShell) return;
     const bridge = (window as any).relayBridge;
@@ -4713,44 +4548,41 @@ export default function ChatOverlay() {
         return;
       }
 
-      // party:index:N — switch to the Nth joined party (1-based).
-      const partyIdxMatch = cmd.match(/^party:index:(\d+)$/);
-      if (partyIdxMatch) {
-        const idx = parseInt(partyIdxMatch[1], 10) - 1;
-        const party = joinedPartiesRef.current[idx];
-        if (!party) return; // no-op: fewer than N parties joined
-        setActiveMainId(PARTY_MAIN_ID);
-        setPartyView(party.id);
+      // guild:open — the single "Guild chat" keybind.
+      if (cmd === 'guild:open') {
+        activeMainIdRef.current = GUILD_MAIN_ID;
+        setActiveMainId(GUILD_MAIN_ID);
+        setGuildView(myGuildIdRef.current ? 'chat' : 'directory');
         return;
       }
 
-      // channel:next / channel:prev — unified cycle across FO76 subs + joined parties.
+      // channel:next / channel:prev — unified cycle across FO76 subs + guild chat.
       if (cmd === 'channel:next' || cmd === 'channel:prev') {
         const dir = cmd === 'channel:next' ? 1 : -1;
         const fo76Subs    = fo76SubsRef.current;
-        const joined      = joinedPartiesRef.current;
+        const guildId     = myGuildIdRef.current;
         const curMainId   = activeMainIdRef.current;
         const curSubId    = activeSubIdRef.current;
-        const curPartyView = partyViewRef.current;
 
         const hidden = tabLayoutRef.current.ready
           ? new Set(fo76Subs.filter(sub => tabLayoutRef.current.prefs.hidden.includes(tabKey(sub.id))).map(sub => sub.id))
           : hiddenChannelIdSet(channelFiltersRef.current, fo76Subs);
         const slots: NavigationSlot[] = [
           ...fo76Subs.filter(sub => !hidden.has(sub.id)).map(sub => ({ kind: 'sub' as const, id: sub.id, parentId: sub.parentId ?? '' })),
-          ...joined.map(party => ({ kind: 'party' as const, id: party.id })),
+          ...(guildId ? [{ kind: 'guild' as const, id: guildId }] : []),
         ];
-        const next = nextConversation(slots, { mainId: curMainId, subId: curSubId, partyId: curPartyView }, PARTY_MAIN_ID, dir);
+        const next = nextConversation(slots, { mainId: curMainId, subId: curSubId, guildChatOpen: guildChatOpenRef.current }, GUILD_MAIN_ID, dir);
         if (!next) return;
-        bridge.logDiag?.(`[navigation] source=${cmd} from=${curMainId === PARTY_MAIN_ID ? curPartyView : curSubId} to=${next.id}`);
+        bridge.logDiag?.(`[navigation] source=${cmd} from=${curMainId === GUILD_MAIN_ID ? 'guild' : curSubId} to=${next.kind === 'guild' ? 'guild' : next.id}`);
         // Update refs synchronously too: two commands in one render turn must
         // advance twice, not both read the previous committed selection.
-        if (next.kind === 'party') {
-          activeMainIdRef.current = PARTY_MAIN_ID;
-          partyViewRef.current = next.id;
-          setActiveMainId(PARTY_MAIN_ID);
-          setPartyView(next.id);
+        if (next.kind === 'guild') {
+          activeMainIdRef.current = GUILD_MAIN_ID;
+          guildChatOpenRef.current = true;
+          setActiveMainId(GUILD_MAIN_ID);
+          setGuildView('chat');
         } else {
+          guildChatOpenRef.current = false;
           activeMainIdRef.current = next.parentId;
           activeSubIdRef.current = next.id;
           setActiveMainId(next.parentId);
@@ -4787,10 +4619,10 @@ export default function ChatOverlay() {
     }
   }, [channelsRaw]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // PM and Party retain the last channel selection for returning to chat.
+  // PM and Guild retain the last channel selection for returning to chat.
   // That remembered sub-tab must not activate the public server feed here.
   const isOnServerChannel = activeMainId !== PM_MAIN_ID
-    && activeMainId !== PARTY_MAIN_ID
+    && activeMainId !== GUILD_MAIN_ID
     && activeSubId.startsWith('server:');
   const isBridgeChannel = isOnServerChannel && bridgeState.status === 'ready' && activeSubId === bridgeState.channelId;
   // Canonical rooms remain bridge views even between a fresh binding and the
@@ -4828,170 +4660,117 @@ export default function ChatOverlay() {
     }
   }, [membersData, isOnServerChannel]);
 
-  // ── Party queries ────────────────────────────────────────────────────────────
-  const isOnPartyTab = activeMainId === PARTY_MAIN_ID;
-  const [debouncedPartySearch, setDebouncedPartySearch] = useState('');
+  // ── Guild queries ────────────────────────────────────────────────────────────
+  const isOnGuildTab = activeMainId === GUILD_MAIN_ID;
+  const [debouncedGuildSearch, setDebouncedGuildSearch] = useState('');
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedPartySearch(partySearch), 300);
+    const t = setTimeout(() => setDebouncedGuildSearch(guildSearch), 300);
     return () => clearTimeout(t);
-  }, [partySearch]);
+  }, [guildSearch]);
 
-  const { data: partiesData, refetch: refetchParties, isError: partiesError } = useQuery({
-    queryKey: ['parties', debouncedPartySearch, partySort, isPublicMode, user?.id],
-    queryFn: () => loadPartyDirectory<Party>(() => (
-      // Public (logged-out) visitors have no auth token — hit the public,
-      // read-only endpoint that returns ONLY public parties via a plain fetch
-      // (api.get would attach/expect auth). Auth users use the full endpoint.
-      isPublicMode
-        ? fetch(`/api/parties/public?search=${encodeURIComponent(debouncedPartySearch)}`)
-            .then(readPublicPartyDirectory)
-        : api.get<{ parties: Party[] }>(
-            `/api/parties?search=${encodeURIComponent(debouncedPartySearch)}&sort=${partySort}`
-          )
-    )),
-    enabled: isOnPartyTab || partiesAvailable === null,
+  // Caller membership + pending invites/applications. Auth only: public
+  // visitors never have membership data (public-mode hard lockdown).
+  const { data: guildMeData } = useQuery({
+    queryKey: ['guild-me', user?.id],
+    queryFn: () => loadGuildMe(() => api.get('/api/guilds/me')),
+    enabled: !isPublicMode,
     staleTime: 10_000,
     retry: 1,
-    refetchInterval: query => partyRecoveryInterval(query.state.status),
-  });
-  useEffect(() => { setPartiesAvailable(null); }, [isPublicMode, user?.id]);
-  useEffect(() => {
-    if (partiesData !== undefined) setPartiesAvailable(partiesData !== null);
-  }, [partiesData]);
-
-  const { data: partyInvitesData, refetch: refetchPartyInvites } = useQuery({
-    queryKey: ['party-invites'],
-    // Swallow any error (401/non-JSON/etc.) — invites are non-critical and the
-    // endpoint may not exist against the PROD backend the dev overlay targets.
-    queryFn: () => api.get<{ invites: PartyInvite[] }>('/api/parties/invites')
-      .then(d => (d && Array.isArray((d as any).invites) ? d : { invites: [] }))
-      .catch(() => ({ invites: [] as PartyInvite[] })),
-    // Public visitors have no auth token / no invites — never poll this.
-    enabled: !isPublicMode && partiesAvailable !== false,
-    refetchInterval: 30_000,
-    retry: false,
+    refetchInterval: query => guildRecoveryInterval(query.state.status),
   });
 
-  const activePartyId = isOnPartyTab && partyView !== 'browser' ? partyView : null;
-  const { data: partyMembersData } = useQuery({
-    queryKey: ['party-members', activePartyId],
-    queryFn: () => api.get<{ members: PartyMember[] }>(`/api/parties/${activePartyId}/members`),
-    // Member list is membership data — not exposed publicly. Auth only.
-    enabled: !isPublicMode && !!activePartyId && memberPanelOpen,
+  // Ranked directory (server order). Public visitors hit the read-only public
+  // endpoint through a plain fetch (api.get would expect auth).
+  const guildDirectoryKnownOff = isPublicMode ? false : guildMeData === null;
+  const {
+    data: guildDirectory, refetch: refetchGuildDirectory, isError: guildDirectoryError,
+  } = useQuery({
+    queryKey: ['guilds', debouncedGuildSearch, guildRecruitmentFilter, isPublicMode, user?.id],
+    queryFn: () => {
+      const query = guildDirectoryQuery({ q: debouncedGuildSearch, recruitment: guildRecruitmentFilter });
+      return loadGuildDirectory(() => (
+        isPublicMode
+          ? fetch(`/api/guilds/public${query}`).then(readPublicGuildDirectory)
+          : api.get(`/api/guilds${query}`)
+      ));
+    },
+    enabled: !guildDirectoryKnownOff && (isOnGuildTab || isPublicMode),
     staleTime: 10_000,
+    retry: 1,
+    refetchInterval: query => guildRecoveryInterval(query.state.status),
   });
 
-  // Merge HTTP + live-WS member cache; apply the client-side block filter
-  // backstop (hide blocked users, but never yourself).
-  const activePartyMembers: PartyMember[] = useMemo(() => {
-    if (!activePartyId) return [];
-    const live = partyMemberCache[activePartyId];
-    const base = live ?? partyMembersData?.members ?? [];
-    return base.filter(m => m.userId === (user?.id ?? '') || !blockedIds.has(m.userId));
-  }, [activePartyId, partyMemberCache, partyMembersData, blockedIds, user?.id]);
+  // The Guild tab hides only on an explicit 404 (feature disabled).
+  const guildsAvailable: boolean | null = isPublicMode
+    ? (guildDirectory === undefined ? null : guildDirectory !== null)
+    : (guildMeData === undefined ? null : guildMeData !== null);
+  const guildMe = isPublicMode ? null : (guildMeData ?? null);
+  const myGuild = guildMe?.guild ?? null;
+  const myGuildId = myGuild?.id ?? null;
+  const guildPerms = guildPermissions(guildMe?.rank ?? null);
+  const guildTabs = guildSubTabs({ hasGuild: !!myGuild, isPublicMode });
+  const effectiveGuildView = resolveGuildView(guildView, { hasGuild: !!myGuild, isPublicMode });
+  const inGuildChat = isOnGuildTab && effectiveGuildView === 'chat' && !!myGuild && !isPublicMode;
+  const pendingGuildCount = isPublicMode ? 0 : (guildMe?.invites.length ?? 0);
+  useEffect(() => { myGuildIdRef.current = myGuildId; }, [myGuildId]);
+  useEffect(() => { guildChatOpenRef.current = inGuildChat; }, [inGuildChat]);
 
-  const parties: Party[] = useMemo(() => partiesData?.parties ?? [], [partiesData]);
-  // Apply the category filter to the BROWSER list only. Search + sort already
-  // run server-side (authed) / search server-side (public); this layers the
-  // multi-select category filter on top. Empty selection = show all.
-  const displayedParties: Party[] = useMemo(() => {
-    if (categoryFilter.length === 0) return parties;
-    const set = new Set(categoryFilter);
-    return parties.filter(p => set.has(p.category ?? ''));
-  }, [parties, categoryFilter]);
-  const joinedParties = parties.filter(p => p.isMember);
-  const pendingInvites = partyInvitesData?.invites ?? [];
-  const pendingInviteCount = pendingInvites.length;
+  // id -> {name, color} for channel tags and the moderator guild-mute list.
+  const knownGuilds = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; color: string; tag: string | null }>();
+    for (const g of guildDirectory?.guilds ?? []) map.set(g.id, { id: g.id, name: g.name, color: g.color ?? primaryColor, tag: g.tag });
+    if (myGuild) map.set(myGuild.id, { id: myGuild.id, name: myGuild.name, color: myGuild.color ?? primaryColor, tag: myGuild.tag });
+    for (const id of settings.mutedGuildIds ?? []) {
+      if (!map.has(id)) map.set(id, { id, name: `Guild ${id.slice(0, 6)}`, color: primaryColor, tag: null });
+    }
+    return map;
+  }, [guildDirectory, myGuild, settings.mutedGuildIds, primaryColor]);
+  const knownGuildList = useMemo(() => [...knownGuilds.values()], [knownGuilds]);
 
-  // Stable, comma-joined list of PUBLIC party IDs — drives the public-mode
-  // party-message poll without re-running the effect on every array identity
-  // change. (In public mode every listed party is public, but filter anyway.)
-  const publicPartyIdKey = useMemo(
-    () => parties.filter(p => !p.isPrivate).map(p => p.id).sort().join(','),
-    [parties],
-  );
+  const guildUi: GuildUi = useMemo(() => ({
+    primaryColor, textColor: textRgba, dimText, fontFamily: theme.fontFamily, fontSize,
+    borderColor: hexToRgba(primaryColor, 0.35),
+    inputBg: 'rgba(0,0,0,0.45)',
+    panelBg: 'rgba(8,10,8,0.97)',
+  }), [primaryColor, textRgba, dimText, theme.fontFamily, fontSize]);
 
-  // ── Joined-party sub-tab overflow measurement ──────────────────────────────
-  // The joined-party tabs live in a `flex:1, minWidth:0` container that would
-  // otherwise just clip extra tabs. We measure the container's available width
-  // and each tab's natural width (from a hidden measurement row that always
-  // renders ALL tabs), then compute how many fit — reserving room for the "…"
-  // overflow button. The ACTIVE party is force-included so it never hides inside
-  // "…". Re-runs when the joined set, active party, or container size changes
-  // (ResizeObserver), so it tracks overlay resize + CSS-zoom relayout.
-  const joinedPartyKey = joinedParties.map(p => p.id).join(',');
-  React.useLayoutEffect(() => {
-    if (!isOnPartyTab) return;
-    const container = partyTabsRowRef.current;
-    const measureRow = partyMeasureRowRef.current;
-    if (!container || !measureRow) return;
+  const invalidateGuildQueries = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+    queryClient.invalidateQueries({ queryKey: ['guilds'] });
+    queryClient.invalidateQueries({ queryKey: ['guild-members'] });
+    queryClient.invalidateQueries({ queryKey: ['guild-applications'] });
+  }, [queryClient]);
 
-    const recompute = () => {
-      const ids = joinedParties.map(p => p.id);
-      if (ids.length === 0) { setPartyVisibleIds([]); setPartyOverflowIds([]); return; }
+  const respondToGuildInvite = useCallback(async (inv: GuildInvite, action: 'accept' | 'decline') => {
+    setGuildInviteToasts(prev => prev.filter(t => t.id !== inv.id));
+    try {
+      await api.post(`/api/guilds/invites/${encodeURIComponent(inv.id)}/${action}`);
+      if (action === 'accept') openGuildChat();
+    } catch (err) {
+      showActionToast('err', guildErrorMessage(err, `Could not ${action} the invite.`));
+    } finally {
+      invalidateGuildQueries();
+    }
+  }, [invalidateGuildQueries, openGuildChat, showActionToast]);
 
-      const containerW = container.getBoundingClientRect().width;
-      // Per-tab natural widths, measured from the hidden full-render row.
-      const widths = new Map<string, number>();
-      for (const id of ids) {
-        const el = partyTabRefs.current.get(id);
-        if (el) widths.set(id, el.getBoundingClientRect().width);
-      }
-      const ellipsisW = (partyEllipsisRef.current?.getBoundingClientRect().width ?? 28) + 4;
+  const inviteToGuild = useCallback(async (userId: string, username: string) => {
+    if (!myGuildId) return;
+    try {
+      await api.post(`/api/guilds/${encodeURIComponent(myGuildId)}/invite`, { userId });
+      showActionToast('ok', `Invited ${username} to ${myGuild?.name ?? 'your guild'}.`);
+    } catch (err) {
+      showActionToast('err', guildErrorMessage(err, `Could not invite ${username}.`));
+    }
+  }, [myGuildId, myGuild?.name, showActionToast]);
 
-      // First pass: does everything fit with NO ellipsis?
-      const totalW = ids.reduce((s, id) => s + (widths.get(id) ?? 0), 0);
-      if (totalW <= containerW + 0.5) {
-        setPartyVisibleIds(ids);
-        setPartyOverflowIds([]);
-        return;
-      }
-
-      // Overflow: reserve room for the "…" button. The active party is always
-      // visible; reserve its width first, then fill the rest in original order.
-      const activeId = (typeof partyView === 'string' && partyView !== 'browser'
-        && ids.includes(partyView)) ? partyView : null;
-      let budget = containerW - ellipsisW;
-      const visible: string[] = [];
-      if (activeId) {
-        budget -= (widths.get(activeId) ?? 0);
-        visible.push(activeId);
-      }
-      for (const id of ids) {
-        if (id === activeId) continue;
-        const w = widths.get(id) ?? 0;
-        if (w <= budget) { budget -= w; visible.push(id); }
-        else break; // stop at first non-fit so order stays contiguous
-      }
-      // Preserve original tab order for the visible set.
-      const visibleSet = new Set(visible);
-      const orderedVisible = ids.filter(id => visibleSet.has(id));
-      const overflow = ids.filter(id => !visibleSet.has(id));
-      setPartyVisibleIds(orderedVisible);
-      setPartyOverflowIds(overflow);
-    };
-
-    recompute();
-    const ro = new ResizeObserver(() => recompute());
-    ro.observe(container);
-    ro.observe(measureRow);
-    return () => ro.disconnect();
-    // joinedPartyKey captures membership changes; partyView captures active-tab
-    // changes; fontSize/overlayShell affect tab widths.
-  }, [isOnPartyTab, joinedPartyKey, partyView, fontSize, overlayShell]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Track the parties-list container width so the public-parties grid can drop
-  // stat columns responsively at narrow overlay widths. Re-attaches when the
-  // browser party view mounts/unmounts.
-  React.useLayoutEffect(() => {
-    const el = partyListRef.current;
-    if (!el) return;
-    const update = () => setPartyListWidth(el.getBoundingClientRect().width);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isOnPartyTab, partyView]);
+  const uploadGuildEmblem = useCallback(async (file: File): Promise<string> => {
+    const form = new FormData();
+    form.append('image', file);
+    const res = await api.post<{ url?: string; data?: { url?: string } }>('/api/guilds/upload-emblem', form);
+    const url = res?.url ?? res?.data?.url;
+    if (typeof url !== 'string' || !url) throw new Error('Upload failed');
+    return url;
+  }, []);
 
   // Fetch slash commands once on mount
   const { data: commandsRaw } = useQuery({
@@ -5014,21 +4793,13 @@ export default function ChatOverlay() {
     return [SYNTHETIC_HELP, ...BUILTIN_RELAYS.map(b => b.cmd), ...serverCommands, ...BUILTIN_FORMS, ...dbOnly.filter(c => !overlayShell || c.trigger !== '/s')];
   }, [commandsRaw, overlayShell]);
 
-  // Input text color — tint to channel/party badge color as soon as a relay trigger is recognised
+  // Input text color — tint to channel/guild badge color as soon as a relay trigger is recognised
   const inputRelayColor: string | null = useMemo(() => {
     const spaceIdx = inputText.indexOf(' ');
     const typedTrigger = (spaceIdx < 0 ? inputText : inputText.slice(0, spaceIdx)).toLowerCase();
     if (typedTrigger.length < 2) return null;
-    // Dynamic party shortcuts: /p1 /p2 /p3 tint to the target party's color
-    const partyIdxMatch = typedTrigger.match(/^\/p([123])$/);
-    if (partyIdxMatch) {
-      const idx = parseInt(partyIdxMatch[1], 10) - 1;
-      const party = joinedParties[idx];
-      if (party?.color && party.color.trim()) return party.color;
-      return primaryColor;
-    }
-    // /recent tints to primaryColor (recent party — color unknown until resolved)
-    if (typedTrigger === '/recent' || typedTrigger === '/rp') return primaryColor;
+    // /c tints to the caller's guild color.
+    if (typedTrigger === '/c') return myGuild?.color ?? primaryColor;
     const relay = BUILTIN_RELAYS.find(b => b.cmd.trigger === typedTrigger);
     if (!relay) return null;
     if (relay.channelId === null) return relay.fallbackColor || primaryColor;
@@ -5036,7 +4807,7 @@ export default function ChatOverlay() {
     const ch = allChs.find(c => c.id === relay.channelId);
     // prefer DB color; fall back to hardcoded default so tint always works
     return (ch?.color && ch.color.length > 0) ? ch.color : (relay.fallbackColor || primaryColor);
-  }, [inputText, channelsRaw, primaryColor, joinedParties]);
+  }, [inputText, channelsRaw, primaryColor, myGuild?.color]);
 
   const acSuggestions: SlashCommand[] = useMemo(() => {
     if (!inputText.startsWith('/')) return [];
@@ -5050,7 +4821,7 @@ export default function ChatOverlay() {
   const moderationEnabled = !!overlayShell && !isPublicMode && isMod;
   const liveViewRef = useRef({ visible: true, muted: [] as string[], enabled: false, unreadEnabled: true, selectedChannelId: '' });
   liveViewRef.current = { visible: overlayVisible && !shellCollapsed, muted: mutedServerRooms, enabled: moderationEnabled, unreadEnabled: settings.showUnreadDots !== false,
-    selectedChannelId: activeMainId === PARTY_MAIN_ID || activeMainId === PM_MAIN_ID ? '' : activeSubId };
+    selectedChannelId: activeMainId === GUILD_MAIN_ID || activeMainId === PM_MAIN_ID ? '' : activeSubId };
   useEffect(() => {
     if (settings.showUnreadDots === false) setUnreadChannels({});
   }, [settings.showUnreadDots]);
@@ -5260,7 +5031,7 @@ export default function ChatOverlay() {
     const container = messagesContRef.current;
     if (!container) return;
     return observeNameMotion(container, overlayVisible);
-  }, [activeMainId, activeSubId, partyView, overlayVisible]);
+  }, [activeMainId, activeSubId, effectiveGuildView, overlayVisible]);
 
   // Hybrid WS gate as ONE combined boolean. CRITICAL: the WS effect depends on
   // THIS, not on [overlayVisible, wsGameActive] separately — otherwise a flap in
@@ -5405,8 +5176,8 @@ export default function ChatOverlay() {
             lazyRequestGenerationRef.current++;
             lazyLoadingRef.current = false;
             pendingLazyChannelRef.current = null;
-            // Reset per-session party-history dedup on every (re)connect.
-            requestedPartyHistoriesRef.current = new Set();
+            // Reset per-session guild-history dedup on every (re)connect.
+            requestedGuildHistoryRef.current = null;
             // Request history for channels that haven't loaded yet this session.
             // Channels already in historyLoadedChsRef have existing messages — skip
             // them to avoid the visible "chat reload" flash on hide→show reconnects.
@@ -5436,14 +5207,12 @@ export default function ChatOverlay() {
                 socket.send(JSON.stringify({ type: 'chat:history', payload: { channelId, limit: 300 } }));
               }
             }
-            // If the user is currently viewing a specific party, also request its
-            // history. The party:history effect only fires on partyView CHANGES, so
-            // it doesn't re-fire on WS reconnect — making this the only place to
-            // hydrate party chat after a reconnect (or initial connect while already
-            // on a party tab).
-            const pv = partyViewRef.current;
-            if (pv && pv !== 'browser') {
-              ws!.send(JSON.stringify({ type: 'party:history', payload: { partyId: pv, limit: 200 } }));
+            // Re-hydrate guild chat on every (re)connect when the membership is
+            // already known; otherwise the membership effect requests it later.
+            const gid = myGuildIdRef.current;
+            if (gid) {
+              requestedGuildHistoryRef.current = gid;
+              ws!.send(JSON.stringify(guildHistoryFrame()));
             }
             // Refetch channels on every (re)connect so the list is always current
             // even if channels:refresh events were missed during a disconnect.
@@ -5624,6 +5393,7 @@ export default function ChatOverlay() {
                   tag: frame.payload.tag ?? null,
                   badges: frame.payload.badges ?? [],
                   starColor: frame.payload.starColor ?? null,
+                  ...guildIdentityFromPayload(frame.payload),
                 };
                 const liveCosmetics = cosmeticsFromMessage(frame.payload);
                 markLiveUnread(liveMessage, frame.payload.historyReplay === true);
@@ -5666,15 +5436,15 @@ export default function ChatOverlay() {
                 // Incoming messages from OTHERS must NOT un-auto-hide the overlay
                 // (otherwise a busy channel means it never idle-collapses). Only
                 // sent messages keep it open. Match the active view:
-                //   • party message (source 'party') → active party id
+                //   • guild message (source 'guild') → guild chat open
                 //   • channel message → active sub-tab, or active main-feed
                 //     parent + its children. History/lazy-load never reach here.
                 {
                   const v = viewCtxRef.current;
                   const chId: string = frame.payload.channelId;
                   let inActiveView = false;
-                  if (frame.payload.source === 'party') {
-                    inActiveView = !!v.activePartyId && chId === v.activePartyId;
+                  if (frame.payload.source === 'guild') {
+                    inActiveView = !!v.activeGuildId && chId === v.activeGuildId;
                   } else {
                     inActiveView = v.feedId
                       ? (chId === v.feedId || v.feedChildIds.includes(chId))
@@ -5694,18 +5464,20 @@ export default function ChatOverlay() {
                 {
                   const content: string = frame.payload.content || '';
                   const chId: string = frame.payload.channelId;
-                  const mutedParty = isPartyMutedForModerator(
+                  const mutedGuild = isGuildMutedForModerator(
                     { channelId: chId, source: frame.payload.source },
-                    { isMod, isPublicMode, mutedPartyIds: mutedPartyIdsRef.current },
+                    { isMod, isPublicMode, mutedGuildIds: mutedGuildIdsRef.current },
                   );
                   const mentionsMe = frame.payload.userId !== myUserIdRef.current
-                    && !mutedParty
+                    && !mutedGuild
                     && messageTriggersNotify(content, myNamesRef.current, notifyKeywordsRef.current, chatEntities(frame.payload.metadata ?? null), myDiscordIdRef.current);
                   if (mentionsMe && chId) {
                     const v = viewCtxRef.current;
-                    const inView = v.feedId
-                      ? (chId === v.feedId || v.feedChildIds.includes(chId))
-                      : chId === v.activeSubId;
+                    const inView = v.activeGuildId
+                      ? chId === v.activeGuildId
+                      : v.feedId
+                        ? (chId === v.feedId || v.feedChildIds.includes(chId))
+                        : chId === v.activeSubId;
                     // Auto-appear for ANY mention of me (active channel OR elsewhere):
                     // if the overlay is collapsed/hidden the user can't see even the
                     // active channel, so a mention there should still pop it out.
@@ -5772,8 +5544,8 @@ export default function ChatOverlay() {
                   const uid = m.user_id ?? m.userId;
                   const message: ChatMessage = {
                     id: m.id, content: m.content, username: m.username,
-                    userId: uid, channelId: m.channel_id ?? m.channelId,
-                    source: m.source || 'game', timestamp: m.created_at ?? m.createdAt,
+                    userId: uid, channelId: historyRowChannelId(m),
+                    source: historyRowSource(m), timestamp: m.created_at ?? m.createdAt,
                     editedAt: m.edited_at ?? m.editedAt ?? null,
                     avatarUrl: av,
                     metadata: m.metadata ?? null,
@@ -5782,6 +5554,7 @@ export default function ChatOverlay() {
                     tag: m.tag ?? null,
                     badges: m.badges ?? [],
                     starColor: m.starColor ?? null,
+                    ...guildIdentityFromPayload(m),
                   };
                   const known = uid ? knownCosmetics.current.get(uid) : null;
                   return known ? withMessageCosmetics(message, known) : message;
@@ -5978,30 +5751,41 @@ export default function ChatOverlay() {
                   until: frame.payload?.until ?? null,
                   permanent: !!frame.payload?.permanent,
                 });
-              } else if (frame.type === 'party:invite') {
-                // Non-focus-stealing invite toast
-                const inv: PartyInvite = {
-                  id: frame.payload.inviteId,
-                  partyId: frame.payload.partyId,
-                  partyName: frame.payload.partyName,
-                  inviterName: frame.payload.inviterName,
-                  createdAt: new Date().toISOString(),
-                };
-                setPartyInviteToasts(prev => [...prev.slice(-4), inv]);
-                // Also invalidate the invites list
-                queryClient.invalidateQueries({ queryKey: ['party-invites'] });
-                queryClient.invalidateQueries({ queryKey: ['parties'] });
-              } else if (frame.type === 'party:member-update') {
-                const { partyId, members } = frame.payload as { partyId: string; members: PartyMember[]; memberCount: number; onlineCount: number };
-                setPartyMemberCache(prev => ({ ...prev, [partyId]: members }));
-                queryClient.invalidateQueries({ queryKey: ['parties'] });
-              } else if (frame.type === 'party:deleted') {
-                const { partyId } = frame.payload as { partyId: string };
-                queryClient.invalidateQueries({ queryKey: ['parties'] });
-                queryClient.invalidateQueries({ queryKey: ['party-members', partyId] });
-                setPartyMemberCache(prev => { const n = { ...prev }; delete n[partyId]; return n; });
-                // If viewing this party, return to browser
-                setPartyView(prev => prev === partyId ? 'browser' : prev);
+              } else if (frame.type === 'guild:invite') {
+                // Non-focus-stealing invite toast + refresh pending invites.
+                // Live frames carry `inviteId` (the /me list uses `id`); the normalizer reads both.
+                const inv = normalizeGuildInvite(frame.payload);
+                if (inv) setGuildInviteToasts(prev => [...prev.filter(t => t.id !== inv.id).slice(-4), inv]);
+                queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+              } else if (frame.type === 'guild:application') {
+                // To Officers and the Guild Master: a new or withdrawn application.
+                const gid = typeof frame.payload?.guildId === 'string' ? frame.payload.guildId : myGuildIdRef.current;
+                if (gid) queryClient.invalidateQueries({ queryKey: ['guild-applications', gid] });
+                queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+              } else if (frame.type === 'guild:member-update') {
+                // { guildId, action, userId, rank?, previousMasterId?, inviteId? }: a delta,
+                // never the roster itself, so refetch the roster.
+                const gid = typeof frame.payload?.guildId === 'string' ? frame.payload.guildId : null;
+                if (gid) queryClient.invalidateQueries({ queryKey: ['guild-members', gid] });
+                // Rank or membership changes (including our own kick) live on /me.
+                queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+                queryClient.invalidateQueries({ queryKey: ['guilds'] });
+              } else if (frame.type === 'guild:updated') {
+                queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+                queryClient.invalidateQueries({ queryKey: ['guilds'] });
+              } else if (frame.type === 'guild:disbanded') {
+                const gid = typeof frame.payload?.guildId === 'string' ? frame.payload.guildId : null;
+                if (gid) {
+                  queryClient.removeQueries({ queryKey: ['guild-members', gid] });
+                  queryClient.removeQueries({ queryKey: ['guild-applications', gid] });
+                  if (gid === myGuildIdRef.current) {
+                    requestedGuildHistoryRef.current = null;
+                    setMessages(prev => prev.filter(m => !(m.source === 'guild' && m.channelId === gid)));
+                    showActionToast('ok', 'Your guild was disbanded.');
+                  }
+                }
+                queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+                queryClient.invalidateQueries({ queryKey: ['guilds'] });
               } else if (frame.type === 'pm:list') {
                 const nextConversations = Array.isArray(frame.payload?.conversations)
                   ? frame.payload.conversations as PrivateConversationSummary[]
@@ -6059,6 +5843,9 @@ export default function ChatOverlay() {
                     otherDisplayName: senderIsMe
                       ? (existing?.otherDisplayName ?? 'Wanderer')
                       : payload.senderName,
+                    // pm:message carries no guild identity; keep what pm:list resolved.
+                    otherGuildTag: existing?.otherGuildTag ?? null,
+                    otherGuildColor: existing?.otherGuildColor ?? null,
                     lastMessagePreview: payload.content,
                     lastMessageSenderId: payload.senderId,
                     lastMessageAt: payload.createdAt,
@@ -6094,14 +5881,22 @@ export default function ChatOverlay() {
                 // history without a reconnect — one handler covers both cases.
                 // `displayName` is absent when only cosmetics changed, so the two
                 // are applied independently rather than gated on each other.
+                // Guild tag/colour changes (join, leave, kick, disband, edits) arrive
+                // on this same frame as `guildTag` / `guildColor`; the server omits
+                // both when the user no longer has a tagged guild.
                 const { userId, displayName, nameColor, effectId, tag, badges, starColor } = frame.payload ?? {};
-                const hasCosmetics = ['nameColor', 'effectId', 'tag', 'badges', 'starColor']
+                const guildIdentity = guildIdentityFromPayload(frame.payload);
+                const hasCosmetics = ['nameColor', 'effectId', 'tag', 'badges', 'starColor', 'guildTag', 'guildColor']
                   .some(key => key in (frame.payload ?? {}));
+                if (userId && userId === myUserIdRef.current && hasCosmetics) {
+                  // Our own guild changed somewhere (another tab, a kick, a disband).
+                  queryClient.invalidateQueries({ queryKey: ['guild-me'] });
+                }
                 if (userId && typeof displayName === 'string' && displayName) {
                   knownDisplayNames.current.set(userId, displayName);
                 }
                 if (userId && (displayName || hasCosmetics)) {
-                  knownCosmetics.current.set(userId, { nameColor, effectId, tag, badges, starColor });
+                  knownCosmetics.current.set(userId, { nameColor, effectId, tag, badges, starColor, ...(hasCosmetics ? guildIdentity : {}) });
                   // Back-apply to already-stored messages so they show the
                   // correct name immediately without requiring a reconnect.
                   setMessages(prev => prev.map(m => {
@@ -6114,6 +5909,8 @@ export default function ChatOverlay() {
                       next.tag = tag ?? null;
                       next.badges = badges ?? [];
                       next.starColor = starColor ?? null;
+                      next.guildTag = guildIdentity.guildTag;
+                      next.guildColor = guildIdentity.guildColor;
                     }
                     return next;
                   }));
@@ -6141,9 +5938,9 @@ export default function ChatOverlay() {
                 }
               } else if (frame.type === 'chat:typing') {
                 // Ephemeral typing indicator — show for 4s then auto-clear.
-                const { userId: tUserId, username: tUsername, channelId: tChannelId, partyId: tPartyId } = frame.payload ?? {};
-                if (tUserId && tUsername && (tChannelId || tPartyId)) {
-                  const scopeKey = tPartyId ? `party:${tPartyId}` : `ch:${tChannelId}`;
+                const { userId: tUserId, username: tUsername, channelId: tChannelId, guildId: tGuildId } = frame.payload ?? {};
+                if (tUserId && tUsername && (tChannelId || tGuildId)) {
+                  const scopeKey = tGuildId ? `guild:${tGuildId}` : `ch:${tChannelId}`;
                   setTypingUsers(prev => ({
                     ...prev,
                     [tUserId]: { username: tUsername, scopeKey, clearAt: Date.now() + 4000 },
@@ -6249,6 +6046,8 @@ export default function ChatOverlay() {
                 editedAt: m.editedAt ?? m.edited_at ?? null,
                 avatarUrl: m.avatarUrl ?? null,
                 metadata: m.metadata ?? null,
+                // Guild tags are public on public messages (rosters never are).
+                ...guildIdentityFromPayload(m),
               } as ChatMessage)))
           )
         );
@@ -6258,10 +6057,7 @@ export default function ChatOverlay() {
         setMessages(prev => {
           const ids = new Set(all.map((m: ChatMessage) => m.id));
           // Drop ONLY the messages for the channel scope we just refreshed; keep
-          // everything else (party messages + other channels) untouched. The old
-          // filter required channelIds.includes(channelId), which dropped ALL
-          // party messages every 3s — then the 4s party poll re-added them,
-          // making the party history flash in and out on the public overlay.
+          // everything else (other channels) untouched.
           const kept = prev.filter(
             (m: ChatMessage) => !channelIds.includes(m.channelId) || !ids.has(m.id));
           const merged = [...kept, ...all];
@@ -6278,78 +6074,12 @@ export default function ChatOverlay() {
     return () => clearInterval(t);
   }, [isPublicMode, activeSubId, channelsRaw]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Public-mode PUBLIC-PARTY message polling (no auth required) ────────────
-  // Logged-out visitors have no WS, so poll each public party's read-only
-  // messages endpoint. These messages carry source:'party' + channelId=partyId
-  // so they (a) render in the read-only party-chat view and (b) feed into the
-  // General/Fallout 76 combined feed with a [PartyName] tag, mirroring the auth
-  // side. ONLY public parties are ever fetched (the endpoint rejects private).
-  useEffect(() => {
-    if (!isPublicMode) return;
-    // A public session can discover many parties. Keep the poll bounded so a
-    // stale URL cannot fan out an unbounded number of unauthenticated reads.
-    const ids = boundedPublicPartyIds(publicPartyIdKey);
-    if (ids.length === 0) return;
-    let inFlight = false;
-    let cancelled = false;
-
-    async function loadPartyMsgs() {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const results = await Promise.all(
-          ids.map(id =>
-            fetch(`/api/parties/public/${id}/messages?limit=200`)
-              .then(r => (r.ok ? r.json() : { data: { messages: [] } }))
-              .then(j => ((j?.data?.messages ?? []) as any[]).map((m: any) => ({
-                id: m.id,
-                content: m.content,
-                username: m.username,
-                userId: m.userId ?? m.user_id ?? '',
-                channelId: m.channelId ?? m.partyId ?? id,
-                source: 'party',
-                timestamp: m.createdAt ?? m.created_at,
-                editedAt: m.editedAt ?? m.edited_at ?? null,
-                avatarUrl: null,
-                metadata: null,
-              } as ChatMessage)))
-              .catch(() => [] as ChatMessage[])
-          )
-        );
-        const all = results.flat();
-        if (cancelled || all.length === 0) return;
-        setMessages(prev => {
-          if (cancelled) return prev;
-          const incomingIds = new Set(all.map(m => m.id));
-          const partyIdSet = new Set(ids);
-          // Drop prior party messages for these parties (refresh) but keep
-          // everything else (channel messages, other parties).
-          const kept = prev.filter(m => !(partyIdSet.has(m.channelId) && incomingIds.has(m.id)) && !(m.source === 'party' && partyIdSet.has(m.channelId)));
-          const merged = [...kept, ...all];
-          merged.sort((a, b) => ((a.timestamp ?? '') < (b.timestamp ?? '') ? -1 : 1));
-          return merged.slice(-800);
-        });
-      } catch { /* ignore poll failure */
-      } finally {
-        inFlight = false;
-      }
-    }
-
-    loadPartyMsgs();
-    const t = setInterval(loadPartyMsgs, 4000);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-    };
-  }, [isPublicMode, publicPartyIdKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
   useEffect(() => { activeSubIdRef.current = activeSubId; }, [activeSubId]);
   // Keep ref mirrors in sync for the once-registered onCommand IPC listener.
   useEffect(() => { activeMainIdRef.current = activeMainId; }, [activeMainId]);
-  useEffect(() => { partyViewRef.current = partyView; }, [partyView]);
-  useEffect(() => { joinedPartiesRef.current = joinedParties; }, [joinedParties]);
-  // fo76SubsRef: the sub-channels of the first non-party main channel (General/Trading/Events/Raids).
-  const fo76Main = mainChannels.find(c => c.id !== PARTY_MAIN_ID);
+  useEffect(() => { myGuildIdRef.current = myGuildId; }, [myGuildId]);
+  // fo76SubsRef: the sub-channels of the first real main channel (General/Trading/Events/Raids).
+  const fo76Main = mainChannels.find(c => c.id !== GUILD_MAIN_ID);
   useEffect(() => {
     fo76SubsRef.current   = fo76Main?.children ?? [];
     fo76MainIdRef.current = fo76Main?.id ?? null;
@@ -6370,16 +6100,15 @@ export default function ChatOverlay() {
     if (activeSubId) lastSelectedSubId = activeSubId;
   }, [activeMainId, activeSubId, overlayShell]);
 
-  // Fetch party history when switching to a party view
+  // Opening guild chat re-requests history if this WS session has not loaded it
+  // yet (e.g. the membership arrived after the socket connected).
   useEffect(() => {
-    if (activeMainId !== PARTY_MAIN_ID || partyView === 'browser') return;
+    if (!inGuildChat || !myGuildId) return;
     if (wsRef.current?.readyState !== WebSocket.OPEN) return;
-    wsRef.current.send(JSON.stringify({
-      type: 'party:history',
-      payload: { partyId: partyView, limit: 200 },
-    }));
-    requestedPartyHistoriesRef.current.add(partyView);
-  }, [activeMainId, partyView]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (requestedGuildHistoryRef.current === myGuildId) return;
+    requestedGuildHistoryRef.current = myGuildId;
+    wsRef.current.send(JSON.stringify(guildHistoryFrame()));
+  }, [inGuildChat, myGuildId]);
 
   useEffect(() => {
     if (activeMainId !== PM_MAIN_ID || pmView === 'inbox') return;
@@ -6402,22 +6131,16 @@ export default function ChatOverlay() {
     ws.send(JSON.stringify({ type: 'pm:list', payload: {} }));
   }, [activeMainId, connected]);
 
-  // Load history for all joined parties so the General feed can show party
-  // messages that arrived before this session (not just live messages).
-  // Runs when WS connects and whenever the joined-party set changes.
-  // Uses requestedPartyHistoriesRef to dedup within the same WS session.
+  // Load the caller's guild history once per WS session (and again whenever
+  // they join a different guild) so the General feed and guild chat show
+  // messages from before this session, not just live ones.
   const connectedState = connected; // boolean from useState — stable value in effect dep
   useEffect(() => {
-    if (!connectedState || wsRef.current?.readyState !== WebSocket.OPEN) return;
-    for (const party of joinedParties) {
-      if (requestedPartyHistoriesRef.current.has(party.id)) continue;
-      requestedPartyHistoriesRef.current.add(party.id);
-      wsRef.current.send(JSON.stringify({
-        type: 'party:history',
-        payload: { partyId: party.id, limit: 100 },
-      }));
-    }
-  }, [connectedState, joinedPartyKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!connectedState || isPublicMode || !myGuildId || wsRef.current?.readyState !== WebSocket.OPEN) return;
+    if (requestedGuildHistoryRef.current === myGuildId) return;
+    requestedGuildHistoryRef.current = myGuildId;
+    wsRef.current.send(JSON.stringify(guildHistoryFrame()));
+  }, [connectedState, myGuildId, isPublicMode]);
 
   // Fetch history on channel switch
   useEffect(() => {
@@ -6559,12 +6282,11 @@ export default function ChatOverlay() {
   // so the newest message stays fully visible above the indicator.
   const typingVisibleForScope = useMemo(() => {
     if (activeMainId === PM_MAIN_ID) return false;
-    const isParty = activeMainId === PARTY_MAIN_ID && partyView !== 'browser';
-    const activeScopeKey = isParty ? `party:${partyView}` : `ch:${activeSubId}`;
+    const activeScopeKey = inGuildChat && myGuildId ? `guild:${myGuildId}` : `ch:${activeSubId}`;
     const myId = user?.id ?? '';
     const now = Date.now();
     return Object.entries(typingUsers).some(([uid, v]) => uid !== myId && v.scopeKey === activeScopeKey && v.clearAt > now);
-  }, [typingUsers, activeMainId, partyView, activeSubId, user?.id]);
+  }, [typingUsers, activeMainId, inGuildChat, myGuildId, activeSubId, user?.id]);
   useEffect(() => {
     const cont = messagesContRef.current;
     if (!cont) return;
@@ -6576,8 +6298,8 @@ export default function ChatOverlay() {
 
   // (b) Channel / sub-tab switch OR main-tab switch → land at the bottom (latest
   // message). HARD RULE: opening a channel (e.g. Fallout 76 → General, including
-  // coming back from the Party tab) must ALWAYS show the bottom, never the top.
-  // Keyed on activeMainId too because Party → Fallout 76 often keeps the same
+  // coming back from the Guild tab) must ALWAYS show the bottom, never the top.
+  // Keyed on activeMainId too because Guild → Fallout 76 often keeps the same
   // activeSubId (General), so an activeSubId-only effect wouldn't re-fire. Defers
   // a frame so the newly-filtered message nodes are painted first.
   useEffect(() => {
@@ -6588,12 +6310,12 @@ export default function ChatOverlay() {
     scrollToBottom();
   }, [activeSubId, activeMainId, scrollToBottom]);
 
-  // (b2) Party view switch — scroll to bottom whenever the user opens or
-  // switches to a party chat view (partyView changes to a party id).
+  // (b2) Guild chat opened — scroll to bottom whenever the user switches to the
+  // guild chat sub-tab.
   useEffect(() => {
-    if (!partyView || partyView === 'browser') return;
+    if (!inGuildChat) return;
     scrollToBottom();
-  }, [partyView, scrollToBottom]);
+  }, [inGuildChat, scrollToBottom]);
 
   // (c) External request to scroll to bottom — the Electron shell dispatches
   // 'fcm-scroll-bottom' on overlay-expand so the view lands at the latest msg.
@@ -6624,9 +6346,9 @@ export default function ChatOverlay() {
       const isMain = mainChannels.some(m => m.id === activeSubId);
       const activeChannel = [...mainChannels, ...mainChannels.flatMap(m => m.children || [])]
         .find(c => c.id === activeSubId);
-      // Skip lazy-load for party views and the virtual server channel (their
+      // Skip lazy-load for the guild tab and the virtual server channel (their
       // history uses different paging semantics).
-      if (activeMainId === PARTY_MAIN_ID || activeSubId.startsWith('server:')) return;
+      if (activeMainId === GUILD_MAIN_ID || activeSubId.startsWith('server:')) return;
       const channelIds = isMain && activeChannel
         ? [activeSubId, ...((activeChannel as Channel).children || []).map(c => c.id)]
         : [activeSubId];
@@ -6661,13 +6383,10 @@ export default function ChatOverlay() {
   // SR-012: cancel mention debounce on unmount
   useEffect(() => () => { if (mentionDebounce.current) clearTimeout(mentionDebounce.current); }, []);
 
-  // Reset invite submenu when ctxMenu closes
-  useEffect(() => { if (!ctxMenu) setCtxMenuInviteSubmenu(false); }, [ctxMenu]);
-
   // Close context menu on any click outside it (document-level, so it doesn't eat the click)
   useEffect(() => {
     if (!ctxMenu) return;
-    const close = () => { setCtxMenu(null); setCtxMenuInviteSubmenu(false); };
+    const close = () => { setCtxMenu(null); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [ctxMenu]);
@@ -6699,86 +6418,6 @@ export default function ChatOverlay() {
     el.style.maxHeight = `${window.innerHeight - GAP * 2}px`;
     el.style.overflowY = 'auto';
   }, [ctxMenu, accountHudMute.data, accountHudMute.isError, globalHudMute.data, globalHudMute.isError]);
-
-  // "Invite to Party" flyout — a SEPARATE popover anchored to the parent context
-  // menu's right edge (flipping to its left edge / clamping vertically when there
-  // isn't room). Portaled to <body> like every other menu so it escapes the
-  // overlay's overflow:hidden and never clips out of frame.
-  const ctxMenuInviteRef = useRef<HTMLDivElement>(null);
-  // Ref on the "Invite to Party ▸" menu item so the flyout can align vertically
-  // with that specific row rather than the parent menu's top edge.
-  const ctxMenuInviteItemRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!ctxMenu || !ctxMenuInviteSubmenu) return;
-    const flyout = ctxMenuInviteRef.current;
-    const parent = ctxMenuRef.current;
-    if (!flyout || !parent) return;
-    const GAP = 4;
-    const pr = parent.getBoundingClientRect();
-    const fr = flyout.getBoundingClientRect();
-    // Align flyout's top to the "Invite to Party" row when the ref is available;
-    // fall back to the parent menu's top if it isn't yet (first render race).
-    const itemRef = ctxMenuInviteItemRef.current;
-    const anchorTop = itemRef ? itemRef.getBoundingClientRect().top : pr.top;
-    // Default: open to the right of the parent menu, at the item's row.
-    let left = pr.right + GAP;
-    let top = anchorTop;
-    // Flip to the left of the parent if it would overflow the right edge.
-    if (left + fr.width + GAP > window.innerWidth) {
-      left = pr.left - fr.width - GAP;
-    }
-    // If still off-screen left (very narrow window), clamp inside.
-    if (left < GAP) left = Math.max(GAP, window.innerWidth - fr.width - GAP);
-    // Clamp vertically so the bottom/top never leaves the window.
-    if (top + fr.height + GAP > window.innerHeight) {
-      top = Math.max(GAP, window.innerHeight - fr.height - GAP);
-    }
-    if (top < GAP) top = GAP;
-    flyout.style.left = `${left}px`;
-    flyout.style.top = `${top}px`;
-    flyout.style.maxHeight = `${window.innerHeight - GAP * 2}px`;
-    flyout.style.overflowY = 'auto';
-  }, [ctxMenu, ctxMenuInviteSubmenu, parties]);
-
-  // Clamp partyTabCtx menu to window bounds (same logic as ctxMenu above).
-  const partyTabCtxRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!partyTabCtx) return;
-    const el = partyTabCtxRef.current;
-    if (!el) return;
-    const GAP = 6;
-    const r = el.getBoundingClientRect();
-    let left = partyTabCtx.x;
-    let top = partyTabCtx.y;
-    if (left + r.width + GAP > window.innerWidth) left = Math.max(GAP, window.innerWidth - r.width - GAP);
-    if (top + r.height + GAP > window.innerHeight) top = Math.max(GAP, window.innerHeight - r.height - GAP);
-    if (left < GAP) left = GAP;
-    if (top < GAP) top = GAP;
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-    el.style.maxHeight = `${window.innerHeight - GAP * 2}px`;
-    el.style.overflowY = 'auto';
-  }, [partyTabCtx]);
-
-  // Clamp memberCtx menu to window bounds.
-  const memberCtxRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!memberCtx) return;
-    const el = memberCtxRef.current;
-    if (!el) return;
-    const GAP = 6;
-    const r = el.getBoundingClientRect();
-    let left = memberCtx.x;
-    let top = memberCtx.y;
-    if (left + r.width + GAP > window.innerWidth) left = Math.max(GAP, window.innerWidth - r.width - GAP);
-    if (top + r.height + GAP > window.innerHeight) top = Math.max(GAP, window.innerHeight - r.height - GAP);
-    if (left < GAP) left = GAP;
-    if (top < GAP) top = GAP;
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-    el.style.maxHeight = `${window.innerHeight - GAP * 2}px`;
-    el.style.overflowY = 'auto';
-  }, [memberCtx]);
 
   const handleMainClick = useCallback((mainId: string) => {
     setActiveMainId(mainId);
@@ -6911,6 +6550,11 @@ export default function ChatOverlay() {
     // in the OVERLAY (via the wiki_share metadata). The plain content is just a
     // fallback label for the Discord bridge / non-card clients.
     const content = `[WIKI] ${entry.name}`;
+    // Guild target: guild:send carries only content (no card metadata).
+    if (myGuildId && channelId === myGuildId) {
+      sendGuildMessage(content);
+      return;
+    }
     sendOrQueueChat({
       type: 'chat:send',
       payload: {
@@ -7048,14 +6692,16 @@ export default function ChatOverlay() {
     });
   }, [sendOrQueueChat, recordSentEmojis]);
 
-  // Send a party:send frame. Unlike chat:send, party messages are NEVER queued
-  // (party state may be stale after a reconnect), so this no-ops when the WS is
-  // down. Callers still guard their own input/focus flow on wsOpen.
-  const sendPartyMessage = useCallback((partyId: string, content: string) => {
+  // Send a guild:send frame. Unlike chat:send, guild messages are NEVER queued
+  // (membership may have changed while offline), so this no-ops when the WS is
+  // down. Callers still guard their own input/focus flow on wsOpen. The server
+  // resolves the guild from the session, so the payload carries no guild id.
+  const sendGuildMessage = useCallback((content: string) => {
     const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
     recordSentEmojis(content);
-    ws.send(JSON.stringify({ type: 'party:send', payload: { partyId, content } }));
+    ws.send(JSON.stringify(guildSendFrame(content)));
+    return true;
   }, [recordSentEmojis]);
 
   const openPrivateConversation = useCallback((targetUserId: string) => {
@@ -7102,7 +6748,6 @@ export default function ChatOverlay() {
     setEditPending(false);
     setInputText(message.content);
     setCtxMenu(null);
-    setCtxMenuInviteSubmenu(false);
     setOpenPicker(null);
     requestAnimationFrame(() => {
       if (richInputRef.current) {
@@ -7150,16 +6795,17 @@ export default function ChatOverlay() {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     if (activeMainId === PM_MAIN_ID) return;
-    const isParty = activeMainId === PARTY_MAIN_ID && partyView !== 'browser';
-    const scopeKey = isParty ? `party:${partyView}` : `ch:${activeSubId}`;
+    if (isOnGuildTab && !inGuildChat) return;
+    const guildId = inGuildChat && myGuild ? myGuild.id : null;
+    const scopeKey = guildId ? `guild:${guildId}` : `ch:${activeSubId}`;
     const now = Date.now();
     if ((typingLastSentRef.current[scopeKey] || 0) + 2000 > now) return;
     typingLastSentRef.current[scopeKey] = now;
     ws.send(JSON.stringify({
       type: 'chat:typing',
-      payload: isParty ? { partyId: partyView } : { channelId: activeSubId },
+      payload: guildId ? { guildId } : { channelId: activeSubId },
     }));
-  }, [activeMainId, activeSubId, partyView]);
+  }, [activeMainId, activeSubId, isOnGuildTab, inGuildChat, myGuild?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Card share helpers ────────────────────────────────────────────────────
   // 1-minute cooldown so the "Send to chat" button can't spam-broadcast cards.
@@ -7231,7 +6877,7 @@ export default function ChatOverlay() {
       setEditPending(true);
       return;
     }
-    // party:send paths require an active connection (party state may be stale after
+    // guild:send paths require an active connection (membership may be stale after
     // a reconnect; never queue them). chat:send paths go through sendOrQueueChat which
     // will queue them if the WS is down.
     const wsOpen = wsRef.current?.readyState === WebSocket.OPEN;
@@ -7275,50 +6921,24 @@ export default function ChatOverlay() {
       return;
     }
 
-    // /recent (/rp) — send message to the most-recently-active party,
-    // or if no args: jump to that party's tab.
-    if (trigger === '/recent' || trigger === '/rp') {
-      const pid = recentPartyIdRef.current;
-      if (!pid) {
-        // No recent party — no-op (clear input silently)
+    // /c <message> — send to your guild. Routed client-side straight to
+    // guild:send (see resolveGuildCommand); never queued.
+    const guildCommand = resolveGuildCommand(text, !!myGuild && !isPublicMode);
+    if (guildCommand) {
+      if (guildCommand.kind === 'no-guild') {
+        showActionToast('err', 'You are not in a guild.');
+        return; // keep the draft
+      }
+      if (guildCommand.kind === 'empty') {
         setInputText('');
         if (richInputRef.current) richInputRef.current.innerHTML = '';
         return;
       }
-      if (!args) {
-        // No message body → navigate to the party tab (original /recent behaviour).
-        setInputText('');
-        if (richInputRef.current) richInputRef.current.innerHTML = '';
-        jumpToRecentParty();
-        return;
-      }
-      // Message body provided → send to that party (requires live connection).
       if (!wsOpen) return;
+      pendingMentionsRef.current = [];
+      sendGuildMessage(guildCommand.content);
       setInputText('');
       if (richInputRef.current) richInputRef.current.innerHTML = '';
-      if (richInputRef.current) richInputRef.current.focus();
-      else inputRef.current?.focus();
-      sendPartyMessage(pid, args);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (window as any).relayBridge?.returnToGame?.();
-      return;
-    }
-
-    // /p1 /p2 /p3 — send message to the Nth joined party (1-based, left-to-right order).
-    const partyIdxMatch = trigger.match(/^\/p([123])$/);
-    if (partyIdxMatch) {
-      const idx = parseInt(partyIdxMatch[1], 10) - 1;
-      const targetParty = joinedParties[idx];
-      setInputText('');
-      if (richInputRef.current) richInputRef.current.innerHTML = '';
-      if (!targetParty || !args) {
-        // No such party or no message body — no-op
-        if (richInputRef.current) richInputRef.current.focus();
-        else inputRef.current?.focus();
-        return;
-      }
-      if (!wsOpen) return; // party:send requires live connection
-      sendPartyMessage(targetParty.id, args);
       if (richInputRef.current) richInputRef.current.focus();
       else inputRef.current?.focus();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -7356,11 +6976,11 @@ export default function ChatOverlay() {
       return;
     }
 
-    // Party send: when the Party main tab is active and viewing a specific party
-    // (requires live connection — party:send is never queued)
-    if (activeMainId === PARTY_MAIN_ID && partyView !== 'browser') {
+    // Guild send: when the Guild tab shows guild chat (requires a live
+    // connection — guild:send is never queued).
+    if (inGuildChat) {
       if (!wsOpen) return;
-      sendPartyMessage(partyView, text);
+      sendGuildMessage(text);
       setInputText('');
       if (richInputRef.current) richInputRef.current.innerHTML = '';
       if (richInputRef.current) richInputRef.current.focus();
@@ -7384,7 +7004,7 @@ export default function ChatOverlay() {
     // Electron only: signal the shell to return focus to FO76 after send.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).relayBridge?.returnToGame?.();
-  }, [inputText, activeSubId, mainChannels, joinedParties, sendChatMessage, sendPartyMessage, activeMainId, pmView, privateConversations, sendPrivateMessageFrame, editingMessage, editPending, sendEditMessage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inputText, activeSubId, mainChannels, myGuild, inGuildChat, isPublicMode, sendChatMessage, sendGuildMessage, activeMainId, pmView, privateConversations, sendPrivateMessageFrame, editingMessage, editPending, sendEditMessage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Moderation actions
   async function executeModAction(body: any) {
@@ -7467,14 +7087,14 @@ export default function ChatOverlay() {
   useEffect(() => {
     const feedId = isMainFeedView && feedParent ? feedParent.id : null;
     const feedChildIds = isMainFeedView && feedParent ? (feedParent.children || []).map(c => c.id) : [];
-    const activePartyId = (activeMainId === PARTY_MAIN_ID && partyView !== 'browser') ? partyView : null;
-    viewCtxRef.current = { activeSubId, feedId, feedChildIds, activePartyId };
+    const activeGuildId = inGuildChat && myGuild ? myGuild.id : null;
+    viewCtxRef.current = { activeSubId, feedId, feedChildIds, activeGuildId };
     jumpIdxRef.current = 0;
     // NOTE: do NOT clear dismissedMentionIdsRef on channel switch — dismissed
     // mentions must stay dismissed across tab changes. A dismissed mention
     // should never re-appear; only genuinely new mentions show the button.
     setUnreadMentions(prev => {
-      const clearIds = feedId ? [feedId, ...feedChildIds] : [activeSubId];
+      const clearIds = activeGuildId ? [activeGuildId] : feedId ? [feedId, ...feedChildIds] : [activeSubId];
       if (!clearIds.some(id => prev[id])) return prev;
       const next = { ...prev };
       for (const id of clearIds) delete next[id];
@@ -7482,10 +7102,10 @@ export default function ChatOverlay() {
     });
     setUnreadChannels(prev => {
       const next = { ...prev };
-      if (activeMainId !== PARTY_MAIN_ID && activeMainId !== PM_MAIN_ID) delete next[activeSubId];
+      if (activeMainId !== GUILD_MAIN_ID && activeMainId !== PM_MAIN_ID) delete next[activeSubId];
       return next;
     });
-  }, [activeSubId, isMainFeedView, feedParent, activeMainId, partyView]);
+  }, [activeSubId, isMainFeedView, feedParent, activeMainId, inGuildChat, myGuild?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visibleMessages = useMemo(() => {
     // Client-side block filter backstop (server enforcement is primary): hide
@@ -7495,20 +7115,15 @@ export default function ChatOverlay() {
     if (activeMainId === PM_MAIN_ID && pmView !== 'inbox') {
       return (privateMessages[pmView] ?? []).filter(notBlocked);
     }
-    // Party in-chat view: messages keyed by partyId (partyId === channelId in the message)
-    if (activeMainId === PARTY_MAIN_ID && partyView !== 'browser') {
-      return messages.filter(m => m.channelId === partyView && notBlocked(m));
+    // Guild chat view: messages keyed by guild id (channelId === guild id, source 'guild').
+    if (inGuildChat && myGuild) {
+      return messages.filter(m => m.source === 'guild' && m.channelId === myGuild.id && notBlocked(m));
     }
     if (isMainFeedView && feedParent) {
       const childIds = (feedParent.children || []).map(c => c.id);
-      // Auth side: feed messages from the user's JOINED parties. Public side:
-      // feed messages from all PUBLIC parties (visitors join nothing). Either
-      // way the messages carry source === 'party' and render the [PartyName] tag.
-      // Privileged mods (isMod && !isPublicMode) also see foreign-party messages
-      // here inline via shouldShowInMainFeed — server-enforced, never in public mode.
-      const feedPartyIds = isPublicMode
-        ? boundedPublicPartyIds(publicPartyIdKey)
-        : joinedParties.map(p => p.id);
+      // Members see their own guild chat inline (source 'guild', [GuildName]
+      // tag). Privileged mods (isMod && !isPublicMode) also see foreign-guild
+      // messages via shouldShowInMainFeed — server-enforced, never in public mode.
       const combined = moderationEnabled
         ? [...new Map([...messages, ...moderatorHistoryPage, ...moderatorRows].map(row => [row.id, row])).values()].sort((a, b) => (a.timestamp ?? '').localeCompare(b.timestamp ?? ''))
         : messages;
@@ -7517,10 +7132,10 @@ export default function ChatOverlay() {
           (((moderationEnabled || overlayShell) && m.channelId.startsWith('server:')) || shouldShowInMainFeed(m, {
             feedParentId: feedParent.id,
             childIds,
-            feedPartyIds,
+            myGuildId: isPublicMode ? null : myGuild?.id ?? null,
             isMod,
             isPublicMode,
-            mutedPartyIds: settings.mutedPartyIds,
+            mutedGuildIds: settings.mutedGuildIds,
           })) &&
           !(moderationEnabled && mutedServerRooms.includes(m.channelId)) &&
           // Drop messages from channels the viewer hid (e.g. Trading) out of the
@@ -7532,10 +7147,10 @@ export default function ChatOverlay() {
     }
     return messages.filter(m => ((overlayShell && activeSubId.startsWith('server:'))
       ? m.channelId.startsWith('server:') : m.channelId === activeSubId) && notBlocked(m));
-  }, [messages, moderatorRows, moderatorHistoryPage, moderationEnabled, roomMutes, activeSubId, isMainFeedView, feedParent, activeMainId, partyView, pmView, blockedIds, user?.id, joinedParties, isPublicMode, publicPartyIdKey, isMod, hiddenChannelIds, settings.mutedPartyIds, privateMessages, overlayShell]);
+  }, [messages, moderatorRows, moderatorHistoryPage, moderationEnabled, roomMutes, activeSubId, isMainFeedView, feedParent, activeMainId, inGuildChat, myGuild, pmView, blockedIds, user?.id, isPublicMode, isMod, hiddenChannelIds, settings.mutedGuildIds, privateMessages, overlayShell]);
 
   // Keep cached history intact; only limit expensive row construction in desktop chat.
-  const renderScope = `${activeMainId}|${activeSubId}|${partyView}|${pmView}`;
+  const renderScope = `${activeMainId}|${activeSubId}|${inGuildChat ? 'guild' : effectiveGuildView}|${pmView}`;
   const [renderWindow, setRenderWindow] = useState<{ scope: string; firstId: string | null; all: boolean }>({
     scope: '', firstId: null, all: false,
   });
@@ -7739,8 +7354,8 @@ export default function ChatOverlay() {
 
   // Render message content with @mention tokens highlighted in the theme accent,
   // and URLs as truncated clickable hyperlinks (full URL is the href).
-  // `inPartyView`: true when rendering a message in a party chat view. Inline
-  // image/GIF/video rendering is ONLY allowed in party views — in public/channel
+  // `inGuildView`: true when rendering a message in the guild chat view. Inline
+  // image/GIF/video rendering is ONLY allowed in guild chat — in public/channel
   // views any media URL is rendered as a plain link (no inline img/video).
   // Cache rendered content by (scope|text), reset when the styling deps change.
   // Returning the SAME element array for unchanged message text lets React skip
@@ -7751,9 +7366,9 @@ export default function ChatOverlay() {
     () => new Map<string, React.ReactNode>(),
     [primaryText, glowEnabled, primaryColor, textAlpha],
   );
-  const renderContent = useCallback((content: string, inPartyView = false, metadata: ChatMessageMetadata = null): React.ReactNode => {
+  const renderContent = useCallback((content: string, inGuildView = false, metadata: ChatMessageMetadata = null): React.ReactNode => {
     const entities = chatEntities(metadata);
-    const ck = (inPartyView ? 'p|' : 'c|') + content + '|' + JSON.stringify(entities);
+    const ck = (inGuildView ? 'g|' : 'c|') + content + '|' + JSON.stringify(entities);
     const cached = renderContentCache.get(ck);
     if (cached !== undefined) return cached;
     const out = splitParts(content, entities).map((p, i) => {
@@ -7779,10 +7394,10 @@ export default function ChatOverlay() {
         );
       }
       if (p.kind === 'url' && p.url) {
-        const media = inPartyView ? classifyMedia(p.url) : null;
-        // Renderable image URL — render ONLY in party views. In channel views
+        const media = inGuildView ? classifyMedia(p.url) : null;
+        // Renderable image URL — render ONLY in guild chat. In channel views
         // fall through to the plain hyperlink below (no inline images).
-        // Relative party-image URLs (/party-images/…) are resolved via
+        // Relative media URLs (e.g. uploaded emblems) are resolved via
         // resolveMediaUrl so they load in the Electron overlay too.
         if (media === 'image') {
           const src = resolveMediaUrl(p.url);
@@ -7860,67 +7475,17 @@ export default function ChatOverlay() {
     return msg.username;
   }, []);
 
-  // Join a party by id (used by the party-invite embed). On success refreshes
-  // the parties list and opens that party; on failure surfaces the backend
-  // message ("Party is full", per-user cap 409, etc.) in the inline banner.
-  const joinPartyById = useCallback(async (partyId: string) => {
-    try {
-      const res = await api.post<any>(`/api/parties/${partyId}/join`, {});
-      const p = res?.party ?? res?.data?.party;
-      setPartyActionError(null);
-      queryClient.invalidateQueries({ queryKey: ['parties'] });
-      setActiveMainId(PARTY_MAIN_ID);
-      setPartyView(p?.id ?? partyId);
-    } catch (err: any) {
-      setActiveMainId(PARTY_MAIN_ID);
-      setPartyView('browser');
-      // Defer so the view-switch effect (which clears the banner) runs first.
-      setTimeout(() => setPartyActionError(err?.message || 'Could not join party'), 0);
-    }
-  }, [queryClient]);
-
-  const togglePartyFeedMute = useCallback((partyId: string, partyName: string) => {
+  const toggleGuildFeedMute = useCallback((guildId: string, guildName: string) => {
     if (!isMod || isPublicMode) return;
-    const muted = new Set(settings.mutedPartyIds ?? []);
-    const wasMuted = muted.has(partyId);
-    if (wasMuted) muted.delete(partyId);
-    else muted.add(partyId);
-    patchSettings({ mutedPartyIds: [...muted] });
+    const muted = new Set(settings.mutedGuildIds ?? []);
+    const wasMuted = muted.has(guildId);
+    if (wasMuted) muted.delete(guildId);
+    else muted.add(guildId);
+    patchSettings({ mutedGuildIds: [...muted] });
     showActionToast('ok', wasMuted
-      ? `${partyName} is visible in General again`
-      : `${partyName} is muted in General`);
-  }, [isMod, isPublicMode, settings.mutedPartyIds, showActionToast, patchSettings]);
-
-  // Single source of truth for the party right-click menu. Builds the IDENTICAL
-  // option set for a party regardless of WHERE the menu was triggered (joined
-  // sub-tab, the active in-party sub-tab, or a Public Parties browser row) —
-  // gated ONLY by the party's role/membership, never by trigger location.
-  //   • Open                  — always (switches to the party view)
-  //   • Join                  — public party you're NOT a member of
-  //   • Invite members…       — owner/comod
-  //   • Set member limit…     — owner/comod
-  //   • Delete party / Leave party — owner / member (only when a member)
-  // `menuX/menuY` are the trigger coords (for the inline member-limit editor).
-  const buildPartyMenuItems = useCallback((p: Party, menuX: number, menuY: number): { label: string; action: () => void; danger?: boolean }[] => {
-    const canInvite = p.role === 'owner' || p.role === 'comod';
-    const isOwner = p.role === 'owner';
-    const leaveOrDelete = async () => {
-      // Route through the in-overlay confirmation modal (no native confirm).
-      setLeaveConfirmFor({ partyId: p.id, isOwner });
-    };
-    return [
-      { label: 'Open', action: () => { setActiveMainId(PARTY_MAIN_ID); setPartyView(p.id); } },
-      ...((isMod && !isPublicMode) ? [{
-        label: settings.mutedPartyIds.includes(p.id) ? 'Show in General' : 'Mute in General',
-        action: () => togglePartyFeedMute(p.id, p.name),
-      }] : []),
-      ...(!p.isMember && !p.isPrivate ? [{ label: 'Join party', action: () => joinPartyById(p.id) }] : []),
-      ...(canInvite ? [{ label: 'Invite members…', action: () => { setActiveMainId(PARTY_MAIN_ID); setPartyView(p.id); setInviteModalFor({ partyId: p.id }); } }] : []),
-      ...(canInvite ? [{ label: 'Set member limit…', action: () => setPartyLimitEditor({ partyId: p.id, x: menuX, y: menuY }) }] : []),
-      ...(canInvite ? [{ label: 'Edit description…', action: () => setPartyDescriptionEditor({ partyId: p.id }) }] : []),
-      ...(p.isMember ? [{ label: isOwner ? 'Delete party' : 'Leave party', action: leaveOrDelete, danger: true }] : []),
-    ];
-  }, [joinPartyById, isMod, isPublicMode, settings.mutedPartyIds, togglePartyFeedMute]);
+      ? `${guildName} is visible in General again`
+      : `${guildName} is muted in General`);
+  }, [isMod, isPublicMode, settings.mutedGuildIds, showActionToast, patchSettings]);
 
   // ── Active tab rendering helpers ──────────────────────────────────────────
   function renderMainTab(ch: Channel) {
@@ -8011,54 +7576,30 @@ export default function ChatOverlay() {
     );
   }
 
-  // ── Party tab render helpers ─────────────────────────────────────────────
-  function renderPartyMainTab() {
-    const isActive = activeMainId === PARTY_MAIN_ID;
-    // Sum unread @mentions across all joined parties for the main-tab badge.
-    const partyMainUnread = joinedParties.reduce((s, p) => s + (unreadMentions[p.id] || 0), 0);
-    if (overlayShell) {
-      return (
-        <div key={PARTY_MAIN_ID} ref={isActive ? activeMainTabRef : undefined} onClick={() => setActiveMainId(PARTY_MAIN_ID)} style={{
-          height: '20px', alignSelf: 'flex-end',
-          padding: '0 9px 0 8px', marginRight: '4px', marginBottom: '-1px',
-          fontSize: `${fontSize}px`, fontWeight: 'bold', letterSpacing: tabLetterSpacing,
-          cursor: 'pointer', color: isActive ? primaryText : inactiveTabText,
-          background: 'transparent',
-          borderTop: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
-          borderLeft: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
-          borderRight: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
-          borderBottom: 'none',
-          textTransform: 'uppercase' as const, userSelect: 'none', whiteSpace: 'nowrap',
-          display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box',
-          textShadow: isActive && glowEnabled ? `0 0 6px ${hexAlpha(primaryColor, 0.6 * textAlpha)}, ${textOutline}` : textOutline,
-          WebkitAppRegion: 'no-drag',
-        } as React.CSSProperties}>
-          {partyMainUnread > 0 && <UnreadBadge n={partyMainUnread} />}
-          {pendingInviteCount > 0 && <UnreadBadge n={pendingInviteCount} />}
-          PARTY
-        </div>
-      );
-    }
-    // Website parity: same 3-sided bordered active-tab treatment as the Electron
-    // PARTY tab (mirrors renderMainTab's website branch).
+  // ── Guild tab render helper ───────────────────────────────────────────────
+  function renderGuildMainTab() {
+    const isActive = activeMainId === GUILD_MAIN_ID;
+    const guildMainUnread = myGuild ? (unreadMentions[myGuild.id] || 0) : 0;
+    const style: React.CSSProperties = {
+      height: '20px', alignSelf: 'flex-end',
+      padding: '0 9px 0 8px', marginRight: '4px', marginBottom: '-1px',
+      fontSize: `${fontSize}px`, fontWeight: 'bold', letterSpacing: tabLetterSpacing,
+      cursor: 'pointer', color: isActive ? primaryText : inactiveTabText,
+      background: 'transparent',
+      borderTop: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
+      borderLeft: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
+      borderRight: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
+      borderBottom: 'none',
+      textTransform: 'uppercase', userSelect: 'none', whiteSpace: 'nowrap',
+      display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box',
+      textShadow: isActive && glowEnabled ? `0 0 6px ${hexAlpha(primaryColor, 0.6 * textAlpha)}, ${textOutline}` : textOutline,
+      ...(overlayShell ? { WebkitAppRegion: 'no-drag' } as React.CSSProperties : {}),
+    };
     return (
-      <div key={PARTY_MAIN_ID} ref={isActive ? activeMainTabRef : undefined} onClick={() => setActiveMainId(PARTY_MAIN_ID)} style={{
-        height: '20px', alignSelf: 'flex-end',
-        padding: '0 9px 0 8px', marginRight: '4px', marginBottom: '-1px',
-        fontSize: `${fontSize}px`, fontWeight: 'bold', letterSpacing: tabLetterSpacing,
-        cursor: 'pointer', color: isActive ? primaryText : inactiveTabText,
-        background: 'transparent',
-        borderTop: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
-        borderLeft: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
-        borderRight: isActive ? `1px solid ${hexAlpha(primaryColor, 0.5)}` : '1px solid transparent',
-        borderBottom: 'none',
-        textTransform: 'uppercase' as const, userSelect: 'none', whiteSpace: 'nowrap',
-        display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box',
-        textShadow: isActive && glowEnabled ? `0 0 6px ${hexAlpha(primaryColor, 0.6 * textAlpha)}, ${textOutline}` : textOutline,
-      }}>
-        {partyMainUnread > 0 && <UnreadBadge n={partyMainUnread} />}
-        {pendingInviteCount > 0 && <UnreadBadge n={pendingInviteCount} />}
-        PARTY
+      <div key={GUILD_MAIN_ID} data-fcm-main-tab="guild" ref={isActive ? activeMainTabRef : undefined} onClick={() => setActiveMainId(GUILD_MAIN_ID)} style={style}>
+        {guildMainUnread > 0 && <UnreadBadge n={guildMainUnread} />}
+        {pendingGuildCount > 0 && <UnreadBadge n={pendingGuildCount} />}
+        GUILD
       </div>
     );
   }
@@ -8096,468 +7637,6 @@ export default function ChatOverlay() {
         PM
       </div>
     );
-  }
-
-  // Shared label/style for a joined-party sub-tab — used by BOTH the visible row
-  // and the hidden measurement row so measured widths exactly match what renders.
-  // Small inline padlock for private parties (replaces the 🔒 emoji). currentColor
-  // so it inherits the surrounding text color; ~10px to match the other header SVGs.
-  const LockIcon = ({ size = 10 }: { size?: number }) => (
-    <svg width={size} height={size} viewBox="0 0 12 12" fill="none"
-      stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"
-      style={{ flexShrink: 0, verticalAlign: 'middle', marginRight: '3px' }} aria-hidden>
-      <rect x="2.5" y="5.5" width="7" height="5" rx="1" />
-      <path d="M4 5.5 V4 a2 2 0 0 1 4 0 V5.5" />
-    </svg>
-  );
-
-  const partyTabLabel = (p: Party) => {
-    const nm = p.name ?? '';
-    // Names are capped at 24 chars (modal maxLength); truncation here is a safety
-    // net for long names in narrow tab rows.
-    return nm.length > 24 ? nm.slice(0, 23) + '…' : nm;
-  };
-  const partyTabStyle = (isActive: boolean): React.CSSProperties => ({
-    fontSize: overlayShell ? `${Math.max(8, fontSize - 1)}px` : `${fontSize}px`,
-    letterSpacing: tabLetterSpacing,
-    cursor: 'pointer',
-    color: isActive ? primaryText : inactiveTabText,
-    fontWeight: 'bold',
-    textTransform: 'uppercase' as const,
-    marginRight: `${scaleGap(12)}px`,
-    // Parity: no underline on either shell or website — active shown via amber/bold text.
-    borderBottom: 'none',
-    paddingBottom: '1px',
-    userSelect: 'none',
-    whiteSpace: 'nowrap',
-    display: 'inline-flex', alignItems: 'center', flexShrink: 0,
-    textShadow: isActive && glowEnabled ? `0 0 6px ${hexAlpha(primaryColor, 0.6 * textAlpha)}, ${textOutline}` : textOutline,
-    ...(overlayShell ? { WebkitAppRegion: 'no-drag' } as React.CSSProperties : {}),
-  });
-
-  function renderPartyContent() {
-    if (partyView === 'browser') {
-      // Responsive party rows (flat flex layout). Measure the list container
-      // width (partyListWidth, via ResizeObserver) and progressively DROP the
-      // least-important stat as width shrinks: category → online. The status
-      // dot, NAME (flex + ellipsis), member count, and action button are ALWAYS
-      // kept. The member cap is folded into the member count ("4 / 8") so there
-      // is no awkward floating "max N" / blank cell.
-      // 0 (pre-measure) is treated as wide so the first paint shows everything.
-      const plw = partyListWidth || 9999;
-      // Row line-height/height follow fontSize so large fonts don't clip.
-      const partyRowLine = `${Math.max(18, fontSize + 8)}px`;
-      const statFontSize = `${Math.max(9, fontSize - 2)}px`;
-      // Fixed-width, left-aligned stat cells so member/online/category line up
-      // as columns down the list (scales with font so big fonts never clip).
-      const memberCellPx = Math.max(46, fontSize * 4);
-      const onlineCellPx = Math.max(36, fontSize * 3);
-      const categoryCellPx = Math.max(64, fontSize * 5.5);
-      const baseActionCellPx = Math.max(46, fontSize * 4);
-      const actionCellPx = Math.max(104, fontSize * 8);
-      // The original collapse thresholds were tuned for a single action button.
-      // Shift them by the extra width introduced by the new OPEN + LEAVE/DELETE
-      // action cluster so narrow layouts preserve the previous density balance.
-      const actionThresholdDelta = actionCellPx - baseActionCellPx;
-      const showCategory = plw >= 320 + actionThresholdDelta;
-      const showOnline = plw >= 230 + actionThresholdDelta;
-      const memberCellW = `${memberCellPx}px`;
-      const onlineCellW = `${onlineCellPx}px`;
-      const categoryCellW = `${categoryCellPx}px`;
-      const actionCellW = `${actionCellPx}px`;
-      // Per-row CSS grid with FIXED tracks so the dot / name / category / member /
-      // online / action columns line up at the same x on EVERY row (a flex row
-      // let the action-button width shift the stat columns out of alignment).
-      const partyGridCols = [
-        '7px',            // status dot
-        'minmax(0,1fr)',  // name (flexes + ellipsizes)
-        showCategory ? categoryCellW : null,
-        memberCellW,      // members
-        showOnline ? onlineCellW : null,
-        actionCellW,      // action button
-      ].filter(Boolean).join(' ');
-      return (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-          {/* Search + Sort + New Party bar. Search shrinks first (minWidth:0);
-              buttons stay nowrap. Wrap to a 2nd line only if the row truly can't
-              fit. */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap',
-            padding: '6px 8px',
-            borderBottom: `1px solid ${borderRgba}`,
-            flexShrink: 0,
-          }}>
-            {/* All three controls share an explicit 24px box height so the sort
-                toggle + "+ NEW" line up flush with the search input. */}
-            <input
-              value={partySearch}
-              onChange={e => setPartySearch(e.target.value)}
-              placeholder="Search parties..."
-              style={{
-                flex: 1, minWidth: '60px', height: '20px', minHeight: 0, boxSizing: 'border-box',
-                // Follow the overlay's live opacity (inputBgRgba), not a fixed
-                // theme alpha, so the search field fades with everything else.
-                background: inputBgRgba,
-                border: `1px solid ${hexAlpha(primaryColor, 0.3)}`,
-                color: theme.textColor, fontFamily: theme.fontFamily,
-                fontSize: `${Math.max(9, fontSize - 1)}px`,
-                padding: '0 6px', outline: 'none',
-              }}
-            />
-            <button
-              onClick={(e) => {
-                if (filtersAnchor) { setFiltersAnchor(null); return; }
-                const r = e.currentTarget.getBoundingClientRect();
-                setFiltersAnchor({ top: r.bottom + 3, right: Math.max(4, window.innerWidth - r.right) });
-              }}
-              style={{
-                height: '20px', minHeight: 0, boxSizing: 'border-box',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px',
-                padding: '0 6px', fontSize: '11px', fontFamily: theme.fontFamily,
-                background: filtersAnchor ? hexAlpha(primaryColor, 0.2) : hexAlpha(primaryColor, 0.1),
-                border: `1px solid ${hexAlpha(primaryColor, 0.4)}`,
-                color: primaryColor, cursor: 'pointer', letterSpacing: '0.05em', whiteSpace: 'nowrap',
-                lineHeight: '1', paddingBottom: '2px',
-              }}
-            >
-              <span style={{ display: 'block', transform: 'translateY(-1px)' }}>FILTERS{categoryFilter.length > 0 ? ` (${categoryFilter.length})` : ''}</span>
-              <span style={{ display: 'block', fontSize: '7px', transform: 'translateY(-1px)' }}>{filtersAnchor ? '▲' : '▼'}</span>
-            </button>
-            {filtersAnchor && createPortal(
-              <>
-                <div onMouseDown={() => setFiltersAnchor(null)} style={{ position: 'fixed', inset: 0, zIndex: 9998 }} />
-                <div style={{
-                  position: 'fixed', top: filtersAnchor.top, right: filtersAnchor.right, zIndex: 9999,
-                  width: '248px', maxWidth: '92vw',
-                  background: menuBgColor(theme, chromeBgAlpha, 1.5),
-                  border: `1px solid ${borderBright}`, fontFamily: theme.fontFamily,
-                  padding: '11px 12px', display: 'flex', flexDirection: 'column', gap: '11px',
-                  ...(overlayShell ? { WebkitAppRegion: 'no-drag' } as React.CSSProperties : {}),
-                }}>
-                  {/* SORT BY — segmented toggle */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <span style={{ fontSize: '10px', letterSpacing: '1.5px', color: hexAlpha(primaryColor, 0.6), textAlign: 'center' }}>SORT BY</span>
-                    <div style={{ display: 'flex', border: `1px solid ${hexAlpha(primaryColor, 0.3)}` }}>
-                      {([['online', 'Online'], ['active', 'Active']] as const).map(([val, label], i) => {
-                        const on = partySort === val;
-                        return (
-                          <button key={val} type="button"
-                            onMouseDown={e => { e.stopPropagation(); setPartySort(val); }}
-                            style={{
-                              flex: 1, minHeight: 0, boxSizing: 'border-box', padding: '6px 0',
-                              fontSize: '12px', fontFamily: theme.fontFamily, cursor: 'pointer', textAlign: 'center',
-                              background: on ? hexAlpha(primaryColor, 0.22) : 'transparent',
-                              color: on ? primaryColor : hexAlpha(primaryColor, 0.55),
-                              border: 'none', borderLeft: i === 1 ? `1px solid ${hexAlpha(primaryColor, 0.3)}` : 'none',
-                              fontWeight: on ? 'bold' : 'normal', letterSpacing: '0.05em',
-                            }}
-                          >{label}</button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  {/* CATEGORY — 2-col badge grid; none selected = ALL */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '10px', letterSpacing: '1.5px', color: hexAlpha(primaryColor, 0.6) }}>CATEGORY</span>
-                      <span
-                        onMouseDown={e => { e.stopPropagation(); setCategoryFilter([]); }}
-                        style={{ fontSize: '10px', letterSpacing: '0.5px', cursor: 'pointer',
-                          color: categoryFilter.length > 0 ? hexAlpha(primaryColor, 0.85) : hexAlpha(primaryColor, 0.35) }}
-                      >{categoryFilter.length > 0 ? `CLEAR (${categoryFilter.length})` : 'ALL'}</span>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
-                      {PARTY_CATEGORIES.map(cat => {
-                        const on = categoryFilter.includes(cat);
-                        const badgeColor = CATEGORY_BADGE_COLORS[cat] ?? primaryColor;
-                        return (
-                          <button key={cat} type="button"
-                            onMouseDown={e => {
-                              e.stopPropagation();
-                              setCategoryFilter(prev => prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]);
-                            }}
-                            style={{
-                              minHeight: 0, boxSizing: 'border-box',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-                              padding: '6px 7px', fontSize: '12px', fontFamily: theme.fontFamily, lineHeight: 1.2,
-                              background: on ? hexAlpha(badgeColor, 0.2) : 'transparent',
-                              border: `1px solid ${hexAlpha(badgeColor, on ? 0.85 : 0.28)}`,
-                              color: on ? badgeColor : hexAlpha(badgeColor, 0.7),
-                              cursor: 'pointer', letterSpacing: '0.02em', whiteSpace: 'nowrap',
-                              overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'center',
-                              fontWeight: on ? 'bold' : 'normal',
-                            }}
-                          ><span style={{ width: '7px', height: '7px', borderRadius: '50%', background: badgeColor, flexShrink: 0, opacity: on ? 1 : 0.55 }} />{cat}</button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </>,
-              document.body,
-            )}
-            {/* Create is auth-only — public visitors browse read-only. */}
-            {!isPublicMode && (
-            <button
-              onClick={() => setCreatePartyOpen(true)}
-              style={{
-                height: '20px', minHeight: 0, boxSizing: 'border-box',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                padding: '0 8px', fontSize: '11px', fontFamily: theme.fontFamily,
-                background: hexAlpha(primaryColor, 0.15), border: `1px solid ${hexAlpha(primaryColor, 0.5)}`,
-                color: primaryColor, cursor: 'pointer', letterSpacing: '0.05em', whiteSpace: 'nowrap',
-                lineHeight: '1', paddingBottom: '2px',
-              }}
-            ><span style={{ display: 'block', transform: 'translateY(-1px)' }}>+ NEW</span></button>
-            )}
-          </div>
-          {/* Inline action-error banner — surfaces backend rejection messages
-              (party cap, "Party is full", etc.) directly under FILTERS, above the list. */}
-          {partyActionError && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '6px',
-              padding: '4px 8px', flexShrink: 0,
-              background: 'rgba(255,96,96,0.12)',
-              borderBottom: '1px solid rgba(255,96,96,0.4)',
-              color: '#FF6060', fontFamily: theme.fontFamily,
-              fontSize: `${Math.max(9, fontSize - 1)}px`, letterSpacing: '0.02em',
-            }}>
-              <span style={{ flexShrink: 0 }}>⚠</span>
-              <span style={{ flex: 1, lineHeight: '1.3' }}>{partyActionError}</span>
-              <span
-                onClick={() => setPartyActionError(null)}
-                style={{ cursor: 'pointer', color: 'rgba(255,96,96,0.7)', flexShrink: 0, fontSize: '11px', paddingLeft: '4px' }}
-              >✕</span>
-            </div>
-          )}
-          {/* Pending invites */}
-          {pendingInvites.length > 0 && (
-            <div style={{ padding: '4px 8px', flexShrink: 0, borderBottom: `1px solid ${borderRgba}` }}>
-              {pendingInvites.map(inv => (
-                <div key={inv.id} style={{
-                  display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap',
-                  padding: '3px 0', fontSize: `${Math.max(9, fontSize - 1)}px`,
-                }}>
-                  <span style={{ color: hexAlpha(primaryColor, 0.6), fontSize: '7px', letterSpacing: '0.08em', lineHeight: 1, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>INVITE</span>
-                  <span style={{ color: primaryColor, flex: 1, minWidth: 0, fontWeight: 'bold', lineHeight: 1, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inv.partyName}</span>
-                  <span style={{ color: dimText, fontSize: '8px', lineHeight: 1, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>from {inv.inviterName}</span>
-                  <button
-                    onClick={async () => {
-                      try {
-                        const res = await api.post<any>(`/api/parties/invites/${inv.id}/accept`, {});
-                        const party = res?.party ?? res?.data?.party;
-                        setPartyActionError(null);
-                        queryClient.invalidateQueries({ queryKey: ['parties'] });
-                        queryClient.invalidateQueries({ queryKey: ['party-invites'] });
-                        if (party?.id) { setPartyView(party.id); }
-                      } catch (err: any) { setPartyActionError(err?.message || 'Could not accept invite'); }
-                    }}
-                    style={{
-                      height: '20px', minHeight: 0, boxSizing: 'border-box',
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                      padding: '0 6px', paddingBottom: '1px', fontSize: '11px', fontFamily: theme.fontFamily,
-                      background: hexAlpha(primaryColor, 0.15), border: `1px solid ${hexAlpha(primaryColor, 0.5)}`,
-                      color: primaryColor, cursor: 'pointer', lineHeight: '1',
-                    }}
-                  >ACCEPT</button>
-                  <button
-                    onClick={async () => {
-                      try { await api.post(`/api/parties/invites/${inv.id}/decline`, {}); } catch { /* ignore */ }
-                      queryClient.invalidateQueries({ queryKey: ['party-invites'] });
-                      queryClient.invalidateQueries({ queryKey: ['parties'] });
-                    }}
-                    style={{
-                      height: '20px', minHeight: 0, boxSizing: 'border-box',
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                      padding: '0 4px', paddingBottom: '1px', fontSize: '11px', fontFamily: theme.fontFamily,
-                      background: 'transparent', border: `1px solid ${hexAlpha(primaryColor, 0.25)}`,
-                      color: hexAlpha(primaryColor, 0.5), cursor: 'pointer', lineHeight: '1',
-                    }}
-                  >✕</button>
-                </div>
-              ))}
-            </div>
-          )}
-          {/* Pip-Boy styled divider between the menu/controls area and the party list */}
-          <div style={{
-            height: '1px', flexShrink: 0, marginBottom: '0px',
-            background: `linear-gradient(to right, transparent, ${hexAlpha(primaryColor, 0.3)} 15%, ${hexAlpha(primaryColor, 0.3)} 85%, transparent)`,
-          }} />
-          {/* Party list */}
-          <div ref={partyListRef} className="fcm-scrollbar" style={{
-            flex: 1, overflowY: 'auto', scrollbarWidth: 'thin',
-          }}>
-            {displayedParties.length === 0 ? (
-              <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                height: '100%', color: hexAlpha(theme.secondaryColor, 0.4),
-                fontSize: `${fontSize}px`, fontFamily: theme.fontFamily,
-              }}>
-                No parties found...
-              </div>
-            ) : (
-              displayedParties.map(party => (
-                <div key={party.id}
-                  onContextMenu={e => { e.preventDefault(); e.stopPropagation(); if (!isPublicMode) setPartyTabCtx({ x: e.clientX, y: e.clientY, partyId: party.id }); }}
-                  onClick={() => {
-                    // Clicking the row opens the party (same as the action button).
-                    if (party.isMember) {
-                      setActiveMainId(PARTY_MAIN_ID);
-                      setPartyView(party.id);
-                    } else if (!party.isPrivate) {
-                      setPartyView(party.id);
-                    }
-                  }}
-                  style={{
-                  // Per-row grid with FIXED tracks (partyGridCols) so every row's
-                  // columns line up: dot | name | [category] | members | [online] | action.
-                  display: 'grid',
-                  gridTemplateColumns: partyGridCols,
-                  alignItems: 'center', gap: '8px',
-                  padding: '5px 10px',
-                  // lineHeight 1.4 ensures descenders (g,y,p,j) never clip vertically.
-                  lineHeight: 1.4,
-                  minHeight: partyRowLine,
-                  borderBottom: `1px solid ${hexAlpha(primaryColor, 0.07)}`,
-                  cursor: 'pointer',
-                }}>
-                  {/* Status dot — lit when anyone is online. marginRight keeps it
-                      clear of the name so it never reads as "covered" by text. */}
-                  <span style={{
-                    width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0,
-                    background: party.onlineCount > 0 ? '#18FF62' : hexAlpha(primaryColor, 0.25),
-                    boxShadow: party.onlineCount > 0 ? `0 0 4px #18FF62` : 'none',
-                  }} />
-                  {/* Name — flexes + ellipsizes; onClick navigates into the party */}
-                  <span
-                    onClick={e => {
-                      e.stopPropagation();
-                      if (party.isMember) { setActiveMainId(PARTY_MAIN_ID); setPartyView(party.id); }
-                      else if (!party.isPrivate) { setPartyView(party.id); }
-                    }}
-                    style={{
-                    flex: 1, minWidth: 0, fontSize: `${Math.max(9, fontSize - 1)}px`, color: primaryColor,
-                    fontWeight: party.isMember ? 'bold' : 'normal',
-                    display: 'flex', alignItems: 'center', gap: '4px', lineHeight: 1.4,
-                    cursor: 'pointer',
-                  }}>
-                    {party.isPrivate && <LockIcon />}
-                    <span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{party.name}</span>
-                    {party.pendingInvite && <span style={{ fontSize: '7px', color: hexAlpha(primaryColor, 0.7), letterSpacing: '0.05em', flexShrink: 0, alignSelf: 'center' }}>INVITED</span>}
-                  </span>
-                  {/* Category badge — fixed-width, left-aligned cell. */}
-                  {showCategory && (
-                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', width: categoryCellW, flexShrink: 0, overflow: 'hidden' }}>
-                      {party.category ? <CategoryBadge cat={party.category} fontSize={fontSize} /> : null}
-                    </span>
-                  )}
-                  {/* Members (cap folded in as "N/max") — fixed-width left-aligned cell. */}
-                  <span title={party.maxMembers != null ? `${party.memberCount} of ${party.maxMembers} members` : `${party.memberCount} members (no limit)`}
-                    style={{ width: memberCellW, flexShrink: 0, fontSize: statFontSize, color: dimText, whiteSpace: 'nowrap', lineHeight: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '3px' }}>
-                    <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor" style={{ flexShrink: 0, opacity: 0.7 }}><circle cx="5" cy="3" r="2.2"/><path d="M1 9.5C1 7 2.8 5.5 5 5.5s4 1.5 4 4"/></svg>
-                    {party.maxMembers != null ? `${party.memberCount}/${party.maxMembers}` : `${party.memberCount}`}
-                  </span>
-                  {/* Online — fixed-width left-aligned cell. */}
-                  {showOnline && (
-                    <span title={`${party.onlineCount} online`}
-                      style={{ width: onlineCellW, flexShrink: 0, fontSize: statFontSize, color: party.onlineCount > 0 ? '#18FF62' : dimText, whiteSpace: 'nowrap', lineHeight: 1.4, display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '3px' }}>
-                      <span style={{ width: '5px', height: '5px', borderRadius: '50%', flexShrink: 0, background: party.onlineCount > 0 ? '#18FF62' : hexAlpha(primaryColor, 0.3), boxShadow: party.onlineCount > 0 ? `0 0 3px #18FF62` : 'none' }} />
-                      {`${party.onlineCount}`}
-                    </span>
-                  )}
-                  {/* Actions */}
-                  {isPublicMode ? (
-                    // Public visitors get a read-only VIEW into public party chat.
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setPartyView(party.id); }}
-                      style={{
-                        height: '18px', minHeight: 0, boxSizing: 'border-box',
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '0 5px', fontSize: '11px', fontFamily: theme.fontFamily,
-                        background: 'transparent', border: `1px solid ${hexAlpha(primaryColor, 0.4)}`,
-                        color: primaryColor, cursor: 'pointer', flexShrink: 0,
-                        lineHeight: '1', paddingBottom: '2px',
-                      }}
-                    ><span style={{ display: 'block', transform: 'translateY(-1px)' }}>VIEW</span></button>
-                  ) : party.pendingInvite ? (
-                    <button
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        const inv = pendingInvites.find(i => i.partyId === party.id);
-                        if (!inv) return;
-                        try {
-                          const res = await api.post<any>(`/api/parties/invites/${inv.id}/accept`, {});
-                          const p = res?.party ?? res?.data?.party;
-                          setPartyActionError(null);
-                          queryClient.invalidateQueries({ queryKey: ['parties'] });
-                          queryClient.invalidateQueries({ queryKey: ['party-invites'] });
-                          if (p?.id) setPartyView(p.id);
-                        } catch (err: any) { setPartyActionError(err?.message || 'Could not accept invite'); }
-                      }}
-                      style={{
-                        height: '18px', minHeight: 0, boxSizing: 'border-box',
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '0 5px', fontSize: '11px', fontFamily: theme.fontFamily,
-                        background: hexAlpha(primaryColor, 0.15), border: `1px solid ${hexAlpha(primaryColor, 0.5)}`,
-                        color: primaryColor, cursor: 'pointer', flexShrink: 0,
-                        lineHeight: '1', paddingBottom: '2px',
-                      }}
-                    ><span style={{ display: 'block', transform: 'translateY(-1px)' }}>ACCEPT</span></button>
-                  ) : party.isMember ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setPartyView(party.id); }}
-                        style={{
-                          flex: 1, height: '18px', minHeight: 0, minWidth: 0, boxSizing: 'border-box',
-                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          padding: '0 5px', fontSize: '11px', fontFamily: theme.fontFamily,
-                          background: hexAlpha(primaryColor, 0.1), border: `1px solid ${hexAlpha(primaryColor, 0.4)}`,
-                          color: primaryColor, cursor: 'pointer', lineHeight: '1', paddingBottom: '2px',
-                        }}
-                      ><span style={{ display: 'block', transform: 'translateY(-1px)' }}>OPEN</span></button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setLeaveConfirmFor({ partyId: party.id, isOwner: party.role === 'owner' });
-                        }}
-                        style={{
-                          flex: 1, height: '18px', minHeight: 0, minWidth: 0, boxSizing: 'border-box',
-                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          padding: '0 5px', fontSize: '11px', fontFamily: theme.fontFamily,
-                          background: 'transparent', border: `1px solid ${hexAlpha('#FF4444', 0.4)}`,
-                          color: '#FF4444', cursor: 'pointer', lineHeight: '1', paddingBottom: '2px',
-                        }}
-                      ><span style={{ display: 'block', transform: 'translateY(-1px)' }}>{party.role === 'owner' ? 'DELETE' : 'LEAVE'}</span></button>
-                    </div>
-                  ) : !party.isPrivate ? (
-                    <button
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        try {
-                          const res = await api.post<any>(`/api/parties/${party.id}/join`, {});
-                          const p = res?.party ?? res?.data?.party;
-                          setPartyActionError(null);
-                          queryClient.invalidateQueries({ queryKey: ['parties'] });
-                          if (p?.id) setPartyView(p.id);
-                        } catch (err: any) { setPartyActionError(err?.message || 'Could not join party'); }
-                      }}
-                      style={{
-                        height: '18px', minHeight: 0, boxSizing: 'border-box',
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '0 5px', fontSize: '11px', fontFamily: theme.fontFamily,
-                        background: 'transparent', border: `1px solid ${hexAlpha(primaryColor, 0.4)}`,
-                        color: primaryColor, cursor: 'pointer', flexShrink: 0,
-                        lineHeight: '1', paddingBottom: '2px',
-                      }}
-                    ><span style={{ display: 'block', transform: 'translateY(-1px)' }}>JOIN</span></button>
-                  ) : null}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      );
-    }
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -8701,6 +7780,8 @@ export default function ChatOverlay() {
                   whiteSpace: 'nowrap',
                   textShadow: textOutline,
                 }}>
+                  <GuildChip tag={conversation.otherGuildTag} color={conversation.otherGuildColor} fallbackColor={primaryText} />
+                  {conversation.otherGuildTag ? ' ' : null}
                   {conversation.otherDisplayName}
                 </span>
                 <span style={{
@@ -8739,7 +7820,7 @@ export default function ChatOverlay() {
   const composerMaxLength = editingMessage && editingMessage.source !== 'pm' ? 500 : 255;
   const showComposer = !isPublicMode
     && !adminFeedActive
-    && (!isOnPartyTab || partyView !== 'browser')
+    && (!isOnGuildTab || inGuildChat)
     && (!isOnPmTab || pmView !== 'inbox');
 
   const normalFeedRows = useMemo(() =>
@@ -8747,11 +7828,8 @@ export default function ChatOverlay() {
                 const displayName = isOnPmTab && msg.userId && msg.userId === (user?.id ?? '')
                   ? 'You'
                   : resolveUsername(msg);
-                // ── Party-invite embed ──────────────────────────────────────
-                // Public-invitation messages carry metadata.type === 'party_invite'.
-                // Render a styled embed with a Join button instead of plain text.
                 const md = msg.metadata;
-                // STATIC broadcast messages (wiki share, party invite) render as
+                // STATIC broadcast messages (wiki share) render as
                 // INLINE content via the normal message path below — so the channel
                 // tag + name match every other message. (Ephemeral/sender-only
                 // responses use the boxed ChatEmbedCard instead.)
@@ -8849,41 +7927,6 @@ export default function ChatOverlay() {
                       </div>
                     );
                   }
-                }
-                if (md && md.type === 'party_invite' && typeof (md as PartyInviteMetadata).partyId === 'string') {
-                  const inv = md as PartyInviteMetadata;
-                  const accent = (inv.color && inv.color.trim()) ? inv.color : primaryColor;
-                  const joinedParty = parties.find(p => p.id === inv.partyId);
-                  const alreadyMember = !!joinedParty?.isMember;
-                  const inviteAction = alreadyMember ? (
-                    <span style={{
-                      fontSize: `${Math.max(8, fontSize - 3)}px`,
-                      color: hexAlpha(accent, 0.7), letterSpacing: '0.04em',
-                    }}>JOINED</span>
-                  ) : (
-                    <button
-                      onClick={() => joinPartyById(inv.partyId)}
-                      style={{
-                        minHeight: 0, boxSizing: 'border-box', height: '18px',
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '0 9px', fontSize: `${Math.max(9, fontSize - 2)}px`, fontFamily: theme.fontFamily,
-                        background: hexAlpha(accent, 0.18), border: `1px solid ${hexAlpha(accent, 0.6)}`,
-                        color: accent, cursor: 'pointer', fontWeight: 'bold', letterSpacing: '0.04em', lineHeight: 1,
-                      }}
-                    >JOIN</button>
-                  );
-                  // Inline party invite: ✦ invited everyone to <PartyName> [JOIN]
-                  inlineContent = (
-                    <ChatInlineEmbed
-                      accent={accent}
-                      icon="✦"
-                      title={inv.partyName}
-                      badge="PARTY"
-                      action={inviteAction}
-                      fontSize={fontSize}
-                      dimText={dimText}
-                    >{'invited everyone to '}</ChatInlineEmbed>
-                  );
                 }
                 // ── Wiki-share card ──────────────────────────────────────
                 if (md && md.type === 'wiki_share') {
@@ -9255,9 +8298,9 @@ export default function ChatOverlay() {
                   );
                 }
                 // Parity with desktop overlay: Discord-relayed → purple [Discord];
-                // server → amber [Server]; party → [PartyName]; otherwise channel
+                // server → amber [Server]; guild → [GuildName]; otherwise channel
                 // name (Trading → "Trade"). System (bot) messages get no tag.
-                const tag = channelTag(msg, flattenedChannels, parties, inactiveTab, activeSubId);
+                const tag = channelTag(msg, flattenedChannels, knownGuildList, inactiveTab, activeSubId);
                 const tagName = msg.channelId.startsWith('server:') ? serverRoomLabel(moderationEnabled, msg.channelId, bridgeState.status === 'ready' ? bridgeState.channelId : null, msg.serverDisplayId) : tag.label;
                 const tagColor = tag.color;
                 const contentColor = (() => {
@@ -9270,11 +8313,11 @@ export default function ChatOverlay() {
                 const mentionsMe = msgMentionsMe(msg);
                 const channelTagEl = tagName && (() => {
                   // ALL feed tags are clickable: click a tag to jump to that
-                  // party or channel. NO special "clickable" styling (no dotted
-                  // underline/box) — just a pointer cursor.
-                  const isParty = msg.source === 'party';
+                  // guild chat (your own guild only) or channel. NO special
+                  // "clickable" styling (no dotted underline/box) — just a pointer cursor.
+                  const isGuildMsg = msg.source === 'guild';
                   const target = isPublicMode ? null
-                    : isParty ? msg.channelId
+                    : isGuildMsg ? (myGuild && msg.channelId === myGuild.id ? msg.channelId : null)
                     : (msg.channelId && msg.channelId !== 'system' && !msg.channelId.startsWith('server:') ? msg.channelId : null);
                   const clickable = isMainFeedView && !!target;
                   return (
@@ -9296,7 +8339,7 @@ export default function ChatOverlay() {
                       } : undefined}
                       // Hover affordance (parity with the .username-chip hover): a
                       // tinted background + glow in the tag's OWN color so it reads
-                      // as clickable without losing the channel/party color.
+                      // as clickable without losing the channel/guild color.
                       onMouseEnter={clickable ? (e) => {
                         e.currentTarget.style.background = hexAlpha(tagColor, 0.16);
                         e.currentTarget.style.textShadow = `0 0 6px ${hexAlpha(tagColor, 0.55)}`;
@@ -9307,7 +8350,7 @@ export default function ChatOverlay() {
                       } : undefined}
                       onClick={clickable ? (e) => {
                         e.stopPropagation();
-                        if (isParty) { setActiveMainId(PARTY_MAIN_ID); setPartyView(target!); }
+                        if (isGuildMsg) { openGuildChat(); }
                         else { setActiveSubId(target!); }
                       } : undefined}
                     >
@@ -9367,6 +8410,8 @@ export default function ChatOverlay() {
                         const motionOff = settings.disableNameMotion ? ' fcm-no-name-motion' : '';
                         const fx = nameCosmeticProps(msg, { primaryText, primaryColor, textAlpha, textOutline, glowEnabled, chromeBgAlpha }, displayName);
                         fx.className = fx.className ? fx.className + motionOff : fx.className;
+                        // Render order: [GUILD] chip, supporter [tag], star, name.
+                        const guildEl = <GuildChip tag={msg.guildTag} color={msg.guildColor} fallbackColor={primaryText} />;
                         const tagEl = msg.tag ? <span className="fcm-name-tag" style={{ color: msg.nameColor || primaryText }}>[{msg.tag}]</span> : null;
                         const badge = supporterBadge(msg.badges);
                         // The icon is intentionally before the name. Its CSS uses the
@@ -9406,6 +8451,7 @@ export default function ChatOverlay() {
                         // run. The message body remains a sibling, so long names can
                         // still break at the identity boundary.
                           return <>
+                            {guildEl}
                             {tagEl}
                             <span className="fcm-name-identity">{badgeEl}{nameEl}</span>
                           </>;
@@ -9423,14 +8469,14 @@ export default function ChatOverlay() {
                         verticalAlign: 'middle',
                         textShadow: glowEnabled ? `0 0 2px ${hexAlpha(primaryColor, 0.3 * textAlpha)}, ${textOutline}` : textOutline,
                       }}>
-                        {inlineContent ?? renderContent(msg.content, activeMainId === PARTY_MAIN_ID && partyView !== 'browser', msg.metadata)}
+                        {inlineContent ?? renderContent(msg.content, inGuildChat, msg.metadata)}
                         {msg.editedAt && <span style={{ color: hexAlpha(dimText, 0.8), fontSize: '0.82em', fontWeight: 'normal', marginLeft: '4px' }} title="Edited">(edited)</span>}
                       </span>
                     </span>
                   </div>
                 );
               })
-  , [renderedMessages, moderationEnabled, bridgeState, resolveUsername, renderContent, scaleGap, msgMentionsMe, shareCardToChat, flattenedChannels, parties, inactiveTab, isMainFeedView, isPublicMode, partyView, activeMainId, activeSubId, hoveredMsg, isMod, primaryColor, primaryText, textAlpha, textRgba, glowEnabled, textOutline, theme, fontSize, lineH, settings, cardShareCooldown, dimText]); // eslint-disable-line react-hooks/exhaustive-deps
+  , [renderedMessages, moderationEnabled, bridgeState, resolveUsername, renderContent, scaleGap, msgMentionsMe, shareCardToChat, flattenedChannels, knownGuildList, myGuild, inGuildChat, openGuildChat, inactiveTab, isMainFeedView, isPublicMode, activeMainId, activeSubId, hoveredMsg, isMod, primaryColor, primaryText, textAlpha, textRgba, glowEnabled, textOutline, theme, fontSize, lineH, settings, cardShareCooldown, dimText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'row', alignItems: 'stretch' }}>
@@ -9508,10 +8554,11 @@ export default function ChatOverlay() {
               sub-channels (General/Trading/Events/Raids) render in the row below. */}
           {mainChannels.map(ch => renderMainTab(ch))}
 
-          {/* Synthetic Party main tab — shown when PARTIES_ENABLED. In public
-              (logged-out) mode it lists ONLY public parties and is read-only. */}
-          {partiesAvailable !== false && (
-            <PartyErrorBoundary fallback={null}>{renderPartyMainTab()}</PartyErrorBoundary>
+          {/* Synthetic Guild main tab — shown when GUILDS_ENABLED (a 404 from the
+              guild API hides it). In public (logged-out) mode it only shows the
+              read-only guild directory. */}
+          {guildsAvailable !== false && (
+            <GuildErrorBoundary fallback={null}>{renderGuildMainTab()}</GuildErrorBoundary>
           )}
           {!isPublicMode && renderPmMainTab()}
 
@@ -9553,8 +8600,6 @@ export default function ChatOverlay() {
               shows just the settings cog as before. */}
           {([
             ...(!overlayShell ? [{ key: 'cog' as const, title: 'Settings', onClick: () => setSettingsOpen(s => !s) }] : []),
-            // Party member-panel toggle sits between minimize and close, only in a party.
-            ...((!isPublicMode && isOnPartyTab && partyView !== 'browser') ? [{ key: 'members' as const, title: memberPanelOpen ? 'Hide members' : 'Show members', onClick: () => setMemberPanelOpen(o => !o) }] : []),
             ...(overlayShell?.onClose ? [{ key: 'close' as const, title: 'Close', onClick: () => overlayShell.onClose!() }] : []),
           ]).map(b => (
             <span key={b.key}
@@ -9606,13 +8651,6 @@ export default function ChatOverlay() {
                   <line x1="4.5" y1="-4.5" x2="-4.5" y2="4.5" />
                 </svg>
               )}
-              {b.key === 'members' && (
-                <svg width="12" height="12" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  {memberPanelOpen
-                    ? <polyline points="2,-5 -3,0 2,5" />
-                    : <polyline points="-2,-5 3,0 -2,5" />}
-                </svg>
-              )}
             </span>
           ))}
 
@@ -9621,7 +8659,7 @@ export default function ChatOverlay() {
               full width EXCEPT under the active main tab — drawn as two segments:
               [0 → activeTab.left] and [activeTab.right → full width]. The active
               tab's open bottom then "sits" on this line. Both shell + website. */}
-          {tabCutout && (subChannels.length > 0 || isOnPartyTab || (!!overlayShell && activeMainId === PM_MAIN_ID)) && (
+          {tabCutout && (subChannels.length > 0 || isOnGuildTab || (!!overlayShell && activeMainId === PM_MAIN_ID)) && (
             <>
               <div data-fcm-main-divider="left" style={{
                 position: 'absolute', left: 0, bottom: 0, height: '1px',
@@ -9637,11 +8675,11 @@ export default function ChatOverlay() {
           )}
         </div>
 
-        {/* ── Bottom row: sub-channel tabs OR party sub-tabs ── */}
-        {isOnPartyTab ? (
-          /* Party sub-tab row */
-          <PartyErrorBoundary fallback={null}>
-          <div data-fcm-subtab-row="party" style={{
+        {/* ── Bottom row: sub-channel tabs OR guild sub-tabs ── */}
+        {isOnGuildTab ? (
+          /* Guild sub-tab row: CHAT / ROSTER / SETTINGS / DIRECTORY */
+          <GuildErrorBoundary fallback={null}>
+          <div data-fcm-subtab-row="guild" style={{
             display: 'flex', alignItems: 'center',
             // Match the FO76 sub-tab row: 15px web inset aligns the first label
             // under the main-tab "F". 16px in the shell.
@@ -9649,122 +8687,50 @@ export default function ChatOverlay() {
             height: '22px',
             boxSizing: 'border-box',
             background: chromeRgba,
-            // Full-width divider line UNDER the sub-tab row — identical to the
-            // Fallout 76 sub-tab row below. Separates the tabs from the content.
-            // Brightened on the website (was the dim borderRgba) to match.
-            borderBottom: overlayShell ? `1px solid ${hexAlpha(primaryColor, 0.45)}` : `1px solid ${hexAlpha(primaryColor, 0.45)}`,
+            borderBottom: `1px solid ${hexAlpha(primaryColor, 0.45)}`,
             flexShrink: 0,
+            overflow: 'hidden',
             ...(overlayShell ? { WebkitAppRegion: 'drag' } as React.CSSProperties : {}),
           }}>
-            {/* "Public Parties" pinned left */}
-            <span
-              onClick={() => setPartyView('browser')}
-              style={{
-                fontSize: overlayShell ? `${Math.max(8, fontSize - 1)}px` : `${fontSize}px`,
-                letterSpacing: tabLetterSpacing,
-                cursor: 'pointer',
-                color: partyView === 'browser' ? primaryColor : inactiveTab,
-                fontWeight: partyView === 'browser' ? 'bold' : 'normal',
-                textTransform: 'uppercase' as const,
-                marginRight: `${scaleGap(12)}px`,
-                // Parity: no underline on either shell or website.
-                borderBottom: 'none',
-                paddingBottom: '1px',
-                userSelect: 'none',
-                display: 'inline-flex', alignItems: 'center', flexShrink: 0,
-                textShadow: partyView === 'browser' && glowEnabled ? `0 0 6px ${hexAlpha(primaryColor, 0.6 * textAlpha)}, ${textOutline}` : textOutline,
-                ...(overlayShell ? { WebkitAppRegion: 'no-drag' } as React.CSSProperties : {}),
-              }}
-            >
-              {pendingInviteCount > 0 && <UnreadBadge n={pendingInviteCount} />}
-              PARTIES
-            </span>
-            {/* Joined party sub-tabs — visible row (measurement-based overflow). */}
-            <div ref={partyTabsRowRef} style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', overflow: 'hidden', flex: 1, minWidth: 0, position: 'relative' }}>
-              {(() => {
-                // Public visitors join nothing — show a single sub-tab for the
-                // public party currently being viewed (read-only), so they have
-                // a tab to read its chat under. No overflow logic needed.
-                if (isPublicMode) {
-                  if (partyView === 'browser') return null;
-                  const p = parties.find(pp => pp.id === partyView);
-                  if (!p) return null;
-                  return (
-                    <span key={p.id} onClick={() => setPartyView(p.id)} style={partyTabStyle(true)}>
-                      {partyTabLabel(p)}
-                    </span>
-                  );
-                }
-                // Default to all joined parties before the first measurement pass.
-                const visibleIds = partyVisibleIds.length > 0 || partyOverflowIds.length > 0
-                  ? partyVisibleIds
-                  : joinedParties.map(p => p.id);
-                const byId = new Map(joinedParties.map(p => [p.id, p] as const));
-                return visibleIds.map(id => {
-                  const p = byId.get(id);
-                  if (!p) return null;
-                  const isActive = partyView === p.id;
-                  const partyUnread = unreadMentions[p.id] || 0;
-                  return (
-                    <span
-                      key={p.id}
-                      onClick={() => setPartyView(p.id)}
-                      onContextMenu={e => { e.preventDefault(); e.stopPropagation(); setPartyTabCtx({ x: e.clientX, y: e.clientY, partyId: p.id }); }}
-                      style={partyTabStyle(isActive)}
-                    >
-                      {partyUnread > 0 && <UnreadBadge n={partyUnread} onClick={e => { e.stopPropagation(); setActiveMainId(PARTY_MAIN_ID); setPartyView(p.id); pendingJumpRef.current = true; }} />}
-                      {p.isPrivate && <LockIcon size={overlayShell ? Math.max(8, fontSize - 2) : fontSize - 1} />}
-                      {partyTabLabel(p)}
-                    </span>
-                  );
-                });
-              })()}
-              {/* Trailing "…" overflow button — only when something overflows. */}
-              {partyOverflowIds.length > 0 && (
+            {guildTabs.map(view => {
+              const active = effectiveGuildView === view;
+              const unread = view === 'chat' && myGuild ? (unreadMentions[myGuild.id] || 0) : 0;
+              const pending = view === 'directory' ? pendingGuildCount
+                : view === 'roster' && guildPerms.canReviewApplications ? (guildMe?.pendingApplicationCount ?? 0) : 0;
+              return (
                 <span
-                  onClick={e => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPartyOverflowCtx({ x: r.left, right: window.innerWidth - r.right, y: r.bottom }); }}
-                  title={`${partyOverflowIds.length} more`}
+                  key={view}
+                  data-fcm-guild-subtab={view}
+                  onClick={() => setGuildView(view)}
                   style={{
                     fontSize: overlayShell ? `${Math.max(8, fontSize - 1)}px` : `${fontSize}px`,
-                    letterSpacing: '0.04em', cursor: 'pointer',
-                    color: partyOverflowCtx ? primaryColor : inactiveTab,
-                    fontWeight: 'bold', userSelect: 'none', whiteSpace: 'nowrap',
-                    display: 'inline-flex', alignItems: 'center', flexShrink: 0,
-                    paddingBottom: '1px', marginLeft: 'auto', paddingLeft: '4px',
+                    letterSpacing: tabLetterSpacing,
+                    cursor: 'pointer',
+                    color: active ? primaryColor : inactiveTab,
+                    fontWeight: active ? 'bold' : 'normal',
+                    textTransform: 'uppercase' as const,
+                    marginRight: `${scaleGap(12)}px`,
+                    paddingBottom: '1px',
+                    userSelect: 'none',
+                    whiteSpace: 'nowrap',
+                    display: 'inline-flex', alignItems: 'center', flexShrink: view === 'chat' ? 1 : 0, minWidth: 0,
+                    textShadow: active && glowEnabled ? `0 0 6px ${hexAlpha(primaryColor, 0.6 * textAlpha)}, ${textOutline}` : textOutline,
                     ...(overlayShell ? { WebkitAppRegion: 'no-drag' } as React.CSSProperties : {}),
                   }}
-                >▾ ({partyOverflowIds.length})</span>
-              )}
-            </div>
-            {/* Hidden measurement row — always renders ALL joined-party tabs at
-                natural width so the overflow calc can read each tab's size even
-                while it's hidden inside "…". aria-hidden + pointer-events:none. */}
-            <div
-              ref={partyMeasureRowRef}
-              aria-hidden
-              style={{
-                position: 'absolute', visibility: 'hidden', pointerEvents: 'none',
-                display: 'flex', whiteSpace: 'nowrap', top: 0, left: 0,
-              }}
-            >
-              {joinedParties.map(p => (
-                <span
-                  key={p.id}
-                  ref={el => { if (el) partyTabRefs.current.set(p.id, el); else partyTabRefs.current.delete(p.id); }}
-                  style={partyTabStyle(partyView === p.id)}
                 >
-                  {p.isPrivate && <LockIcon size={overlayShell ? Math.max(8, fontSize - 2) : fontSize - 1} />}
-                  {partyTabLabel(p)}
+                  {unread > 0 && <UnreadBadge n={unread} />}
+                  {pending > 0 && <UnreadBadge n={pending} />}
+                  {view === 'chat' && myGuild ? (
+                    <>
+                      <GuildChip tag={myGuild.tag} color={myGuild.color} fallbackColor={primaryColor} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{myGuild.name}</span>
+                    </>
+                  ) : view === 'chat' ? 'CHAT' : view === 'roster' ? 'ROSTER' : view === 'settings' ? 'SETTINGS' : 'DIRECTORY'}
                 </span>
-              ))}
-              <span ref={partyEllipsisRef} style={{
-                fontSize: overlayShell ? `${Math.max(8, fontSize - 1)}px` : `${fontSize}px`,
-                letterSpacing: '0.04em', fontWeight: 'bold', whiteSpace: 'nowrap',
-                display: 'inline-flex', alignItems: 'center', paddingLeft: '4px',
-              }}>▾ (9)</span>
-            </div>
+              );
+            })}
           </div>
-          </PartyErrorBoundary>
+          </GuildErrorBoundary>
         ) : subChannels.length > 0 && (
           <div data-fcm-subtab-row="channels" style={{
             display: 'flex', alignItems: 'center', flexWrap: 'nowrap', overflow: 'hidden',
@@ -9942,8 +8908,13 @@ export default function ChatOverlay() {
             initialTerm={wikiPanelTerm}
             exactTitle={wikiPanelExact}
             onShareToChat={handleWikiShareToChat}
-            joinedParties={joinedParties}
+            myGuild={myGuild ? { id: myGuild.id, name: myGuild.name } : null}
           />
+        )}
+
+        {/* Guild message of the day, pinned above guild chat. */}
+        {inGuildChat && myGuild && !wikiPanelOpen && (
+          <GuildMotdBanner guild={myGuild} ui={guildUi} />
         )}
 
         {/* ── Messages area ── */}
@@ -9998,14 +8969,28 @@ export default function ChatOverlay() {
             </div>
           )}
 
-          {isOnPartyTab && partyView === 'browser' ? (
-            <PartyErrorBoundary>
-              {partiesError && <div role="status" style={{ padding: '8px', color: primaryColor }}>
-                Party list temporarily unavailable. Retrying automatically.
-                <button type="button" onClick={() => void refetchParties()}>Retry now</button>
-              </div>}
-              {renderPartyContent()}
-            </PartyErrorBoundary>
+          {isOnGuildTab && effectiveGuildView !== 'chat' ? (
+            <GuildErrorBoundary>
+              <GuildPanel
+                view={effectiveGuildView}
+                ui={guildUi}
+                isPublicMode={isPublicMode}
+                me={isPublicMode ? null : guildMe ?? null}
+                userId={user?.id ?? (myUserIdRef.current || null)}
+                directory={guildDirectory?.guilds}
+                directoryError={guildDirectoryError}
+                onRetryDirectory={() => void refetchGuildDirectory()}
+                search={guildSearch}
+                onSearchChange={setGuildSearch}
+                recruitmentFilter={guildRecruitmentFilter}
+                onRecruitmentFilterChange={setGuildRecruitmentFilter}
+                onChanged={invalidateGuildQueries}
+                onOpenChat={openGuildChat}
+                uploadEmblem={uploadGuildEmblem}
+                resolveMediaUrl={resolveMediaUrl}
+                onModalOpenChange={setGuildModalOpen}
+              />
+            </GuildErrorBoundary>
           ) : isOnPmTab && pmView === 'inbox' ? (
             renderPrivateInboxContent()
           ) : adminFeedActive ? (
@@ -10166,8 +9151,7 @@ export default function ChatOverlay() {
         {/* ── Typing indicator — in-flow flex child between messages and input ── */}
         {showComposer && (() => {
           if (isOnPmTab) return null;
-          const isParty = activeMainId === PARTY_MAIN_ID && partyView !== 'browser';
-          const activeScopeKey = isParty ? `party:${partyView}` : `ch:${activeSubId}`;
+          const activeScopeKey = inGuildChat && myGuild ? `guild:${myGuild.id}` : `ch:${activeSubId}`;
           const myId = user?.id ?? '';
           const now = Date.now();
           const names = Object.entries(typingUsers)
@@ -10444,7 +9428,7 @@ export default function ChatOverlay() {
             </div>
           )}
 
-          {/* Hide input in public/logged-out mode (read-only) and party browser view */}
+          {/* Hide input in public/logged-out mode (read-only) and the guild directory/roster/settings views */}
           {showComposer && <div style={{
             background: inputBgRgba, paddingTop: '6px', paddingBottom: '8px',
             borderTop: `1px solid ${borderRgba}`,
@@ -10628,41 +9612,6 @@ export default function ChatOverlay() {
                   (window as any).relayBridge?.showInputContextMenu?.(e.clientX, e.clientY);
                 } : undefined}
                 onPaste={e => {
-                  // Party chat: intercept image pastes and upload them.
-                  if (isOnPartyTab && partyView !== 'browser') {
-                    const items = Array.from(e.clipboardData.items);
-                    const imageItem = items.find(item => item.type.startsWith('image/'));
-                    if (imageItem) {
-                      e.preventDefault();
-                      const file = imageItem.getAsFile();
-                      if (!file) return;
-                      setImageUploading(true);
-                      const formData = new FormData();
-                      formData.append('image', file);
-                      const relayBase = getOverlayShell()?.relayBase ?? '';
-                      fetch(`${relayBase}/api/parties/upload-image`, {
-                        method: 'POST',
-                        credentials: 'include',
-                        body: formData,
-                      })
-                        .then(r => r.json())
-                        .then(json => {
-                          const url: string = json?.data?.url ?? json?.url;
-                          if (!url) throw new Error('no url in response');
-                          const resolvedUrl = resolveMediaUrl(url);
-                          const ws = wsRef.current;
-                          if (ws && ws.readyState === WebSocket.OPEN) {
-                            ws.send(JSON.stringify({
-                              type: 'party:send',
-                              payload: { partyId: partyView, content: resolvedUrl },
-                            }));
-                          }
-                        })
-                        .catch(() => showActionToast('err', 'Image upload failed'))
-                        .finally(() => setImageUploading(false));
-                      return;
-                    }
-                  }
                   // Strip HTML from paste — only plain text (with tokens) allowed.
                   e.preventDefault();
                   const text = e.clipboardData.getData('text/plain');
@@ -10807,42 +9756,6 @@ export default function ChatOverlay() {
                 overflowY: 'hidden',
                 wordBreak: 'break-word',
               }}
-              onPaste={e => {
-                // Party chat: intercept image pastes and upload them.
-                if (isOnPartyTab && partyView !== 'browser') {
-                  const items = Array.from(e.clipboardData.items);
-                  const imageItem = items.find(item => item.type.startsWith('image/'));
-                  if (imageItem) {
-                    e.preventDefault();
-                    const file = imageItem.getAsFile();
-                    if (!file) return;
-                    setImageUploading(true);
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    const relayBase = getOverlayShell()?.relayBase ?? '';
-                    fetch(`${relayBase}/api/parties/upload-image`, {
-                      method: 'POST',
-                      credentials: 'include',
-                      body: formData,
-                    })
-                      .then(r => r.json())
-                      .then(json => {
-                        const url: string = json?.data?.url ?? json?.url;
-                        if (!url) throw new Error('no url in response');
-                        const resolvedUrl = resolveMediaUrl(url);
-                        const ws = wsRef.current;
-                        if (ws && ws.readyState === WebSocket.OPEN) {
-                          ws.send(JSON.stringify({
-                            type: 'party:send',
-                            payload: { partyId: partyView, content: resolvedUrl },
-                          }));
-                        }
-                      })
-                      .catch(() => showActionToast('err', 'Image upload failed'))
-                      .finally(() => setImageUploading(false));
-                  }
-                }
-              }}
               onContextMenu={overlayShell ? (e) => {
                 e.preventDefault();
                 (window as any).relayBridge?.showInputContextMenu?.(e.clientX, e.clientY);
@@ -10882,10 +9795,10 @@ export default function ChatOverlay() {
                 ☢
               </span>
             )}
-            {isOnPartyTab && partyView !== 'browser' && (
+            {inGuildChat && (
               <span
                 ref={gifTriggerRef}
-                title="GIF picker (party chat)"
+                title="GIF picker (guild chat)"
                 onMouseDown={e => {
                   e.preventDefault();
                   // Capture anchor from the GIF trigger (mirrors emoji trigger logic,
@@ -10914,19 +9827,7 @@ export default function ChatOverlay() {
                 GIF
               </span>
             )}
-            {imageUploading && (
-              <span style={{
-                fontSize: '10px',
-                fontFamily: theme.fontFamily,
-                marginLeft: '6px',
-                lineHeight: '18px',
-                color: hexAlpha(primaryColor, 0.8),
-                flexShrink: 0,
-              }}>
-                uploading…
-              </span>
-            )}
-            {!imageUploading && (
+            {(
               <span style={{
                 fontSize: '10px',
                 fontFamily: theme.fontFamily,
@@ -10966,7 +9867,7 @@ export default function ChatOverlay() {
               style={pickerStyle}
             />
           )}
-          {openPicker === 'gif' && isOnPartyTab && partyView !== 'browser' && renderPicker(
+          {openPicker === 'gif' && inGuildChat && renderPicker(
             <GifPicker
               primaryColor={primaryColor}
               chromeColor={theme.chromeColor}
@@ -10977,17 +9878,11 @@ export default function ChatOverlay() {
               hexToRgba={hexToRgba}
               glowEnabled={glowEnabled}
               onInsert={gifUrl => {
-                // GIFs in party chat are sent directly as a party:send message
+                // GIFs in guild chat are sent directly as a guild:send message
                 // (the URL renders inline via classifyMedia). Never insert into
                 // the text input — that would require the user to manually send.
                 setOpenPicker(null);
-                const ws = wsRef.current;
-                if (ws && ws.readyState === WebSocket.OPEN) {
-                  ws.send(JSON.stringify({
-                    type: 'party:send',
-                    payload: { partyId: partyView, content: gifUrl },
-                  }));
-                }
+                sendGuildMessage(gifUrl);
               }}
               onClose={() => setOpenPicker(null)}
               // Same in-frame clamp as the emoji picker (additive, optional prop).
@@ -11147,17 +10042,15 @@ export default function ChatOverlay() {
                   && ctxMenu.msg.userId !== (user?.id ?? '')
                 ? [{ label: `Block ${ctxMenu.msg.username}`, action: () => { blockUser(ctxMenu.msg.userId!); } }]
                 : []),
-              // Party-feed visibility is a personal moderator preference. It
-              // only affects the aggregate General/feed view; direct party
-              // views remain available after muting.
-              ...(!isPublicMode && isMod && ctxMenu.msg.source === 'party' && ctxMenu.msg.channelId
+              // Guild-feed visibility is a personal moderator preference. It
+              // only affects the aggregate General/feed view.
+              ...(!isPublicMode && isMod && ctxMenu.msg.source === 'guild' && ctxMenu.msg.channelId
                 ? (() => {
-                    const party = parties.find(p => p.id === ctxMenu.msg.channelId);
-                    const partyName = party?.name || 'This party';
-                    const muted = settings.mutedPartyIds.includes(ctxMenu.msg.channelId);
+                    const guildName = knownGuilds.get(ctxMenu.msg.channelId)?.name || 'This guild';
+                    const muted = settings.mutedGuildIds.includes(ctxMenu.msg.channelId);
                     return [{
-                      label: muted ? `Show ${partyName} in General` : `Mute ${partyName} in General`,
-                      action: () => togglePartyFeedMute(ctxMenu.msg.channelId, partyName),
+                      label: muted ? `Show ${guildName} in General` : `Mute ${guildName} in General`,
+                      action: () => toggleGuildFeedMute(ctxMenu.msg.channelId, guildName),
                     }];
                   })()
                 : []),
@@ -11188,33 +10081,26 @@ export default function ChatOverlay() {
                     setProfileModalFor({ userId: ctxMenu.msg.userId!, username: ctxMenu.msg.username });
                   }}]
                 : []),
-              // Party invite — show if viewer is owner/comod of any party.
-              // keepOpen: this item toggles an inline submenu rather than
-              // closing the menu, so its onMouseDown must NOT call setCtxMenu(null)
-              // (that previously fired in the same batch and instantly closed the
-              // whole menu before the submenu could render).
-              ...(!isPublicMode && ctxMenu.msg.userId && ctxMenu.msg.userId !== 'system'
+              // Guild invite — Officers and the Guild Master, for a user who is
+              // not already in this guild (their tag would match ours).
+              ...(!isPublicMode && myGuild && guildPerms.canInvite && ctxMenu.msg.userId && ctxMenu.msg.userId !== 'system'
                   && ctxMenu.msg.source !== 'bot' && ctxMenu.msg.source !== 'system'
                   && ctxMenu.msg.userId !== (user?.id ?? '')
-                  && parties.some(p => p.isMember && (p.role === 'owner' || p.role === 'comod'))
-                ? [{ label: 'Invite to Party ▸', keepOpen: true, action: () => setCtxMenuInviteSubmenu(s => !s) }]
+                  && !(myGuild.tag && ctxMenu.msg.guildTag === myGuild.tag)
+                ? [{ label: `Invite to ${myGuild.name}`, action: () => { void inviteToGuild(ctxMenu.msg.userId!, ctxMenu.msg.username); } }]
                 : []),
-            ].map((item: { label: string; action: () => void; keepOpen?: boolean; disabled?: boolean }) => (
+            ].map((item: { label: string; action: () => void; disabled?: boolean }) => (
               <div
                 key={item.label}
-                ref={item.keepOpen ? ctxMenuInviteItemRef : undefined}
                 aria-disabled={item.disabled}
                 onMouseDown={e => {
                   e.stopPropagation();
                   if (item.disabled) return;
                   item.action();
-                  // Items that open the invite flyout keep the context menu open.
-                  if (!item.keepOpen) { setCtxMenu(null); setCtxMenuInviteSubmenu(false); }
+                  setCtxMenu(null);
                 }}
-                // Expand the invite submenu on hover for nicer UX (in addition to click).
                 onMouseEnter={e => {
                   e.currentTarget.style.background = hexAlpha(primaryColor, 0.12);
-                  if (item.keepOpen) setCtxMenuInviteSubmenu(true);
                 }}
                 style={{
                   padding: '5px 10px',
@@ -11232,510 +10118,7 @@ export default function ChatOverlay() {
           document.body
         )}
 
-        {/* "Invite to Party" flyout — a SEPARATE popover beside the main context
-            menu (anchored + clamped by the ctxMenuInviteRef effect above), so the
-            party list always renders as a vertical list inside the window instead
-            of stacking inline under the menu and clipping out of frame. */}
-        {ctxMenu && ctxMenuInviteSubmenu && createPortal(
-          <div
-            ref={ctxMenuInviteRef}
-            onMouseEnter={() => setCtxMenuInviteSubmenu(true)}
-            style={{
-              position: 'fixed',
-              left: 0,
-              top: 0,
-              zIndex: 10000,
-              background: menuBgColor(theme, chromeBgAlpha, 1.4),
-              border: `1px solid ${borderBright}`,
-              fontFamily: theme.fontFamily,
-              fontSize: `${fontSize}px`,
-              minWidth: '140px',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div style={{ padding: '3px 10px', fontSize: '9px', color: dimText, letterSpacing: '0.08em' }}>SELECT PARTY:</div>
-            {(() => {
-              const invitable = parties.filter(p => p.isMember && (p.role === 'owner' || p.role === 'comod'));
-              if (invitable.length === 0) {
-                return (
-                  <div style={{ padding: '5px 10px', color: hexAlpha(primaryColor, 0.4), letterSpacing: '0.04em', fontSize: `${fontSize}px`, cursor: 'default' }}>
-                    No parties to invite to
-                  </div>
-                );
-              }
-              return invitable.map(p => (
-                <div
-                  key={p.id}
-                  onMouseDown={async (e) => {
-                    e.stopPropagation();
-                    setCtxMenu(null);
-                    setCtxMenuInviteSubmenu(false);
-                    try {
-                      await api.post(`/api/parties/${p.id}/invite`, { userId: ctxMenu?.msg.userId });
-                      showActionToast('ok', `Invited to ${p.name}`);
-                    } catch (err: any) { showActionToast('err', err?.message || 'Invite failed'); }
-                  }}
-                  style={{ padding: '5px 10px', cursor: 'pointer', color: primaryColor, letterSpacing: '0.04em', fontSize: `${fontSize}px`, whiteSpace: 'nowrap' }}
-                  onMouseEnter={e => (e.currentTarget.style.background = hexAlpha(primaryColor, 0.12))}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                >{p.name}</div>
-              ));
-            })()}
-          </div>,
-          document.body
-        )}
       </div>
-
-      {/* ── Right-click menu for a joined-party sub-tab ── */}
-      {partyTabCtx && (() => {
-        const p = parties.find(x => x.id === partyTabCtx.partyId);
-        if (!p) return null;
-        const close = () => setPartyTabCtx(null);
-        // Identical full menu set everywhere — built by the shared builder so the
-        // joined sub-tab, the active in-party tab, AND browser rows all match.
-        const items = buildPartyMenuItems(p, partyTabCtx.x, partyTabCtx.y);
-        return createPortal(
-          <>
-            <div onMouseDown={close} style={{ position: 'fixed', inset: 0, zIndex: 9998 }} />
-            <div ref={partyTabCtxRef} style={{
-              position: 'fixed', left: partyTabCtx.x, top: partyTabCtx.y, zIndex: 9999,
-              background: menuBgColor(theme, chromeBgAlpha, 1.4),
-              border: `1px solid ${borderBright}`, fontFamily: theme.fontFamily,
-              fontSize: `${fontSize}px`, minWidth: '140px',
-              display: 'flex', flexDirection: 'column',
-            }}>
-              {items.map(item => (
-                <div key={item.label}
-                  onMouseDown={e => { e.stopPropagation(); item.action(); close(); }}
-                  onMouseEnter={e => (e.currentTarget.style.background = hexAlpha(primaryColor, 0.12))}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                  style={{ padding: '5px 10px', cursor: 'pointer', letterSpacing: '0.04em', color: item.danger ? '#FF6644' : primaryColor }}
-                >{item.label}</div>
-              ))}
-            </div>
-          </>,
-          document.body,
-        );
-      })()}
-
-      {/* ── Inline "set member limit" editor (owner/co-mod) ── */}
-      {partyLimitEditor && (() => {
-        const p = parties.find(x => x.id === partyLimitEditor.partyId);
-        if (!p) return null;
-        return createPortal(
-          <PartyLimitEditor
-            party={p}
-            x={partyLimitEditor.x}
-            y={partyLimitEditor.y}
-            primaryColor={primaryColor}
-            theme={theme}
-            borderBright={borderBright}
-            fontSize={fontSize}
-            chromeBgAlpha={chromeBgAlpha}
-            onClose={() => setPartyLimitEditor(null)}
-            onSaved={() => { queryClient.invalidateQueries({ queryKey: ['parties'] }); setPartyLimitEditor(null); }}
-          />,
-          document.body,
-        );
-      })()}
-
-      {/* ── Party description editor (owner/co-mod) ── */}
-      {partyDescriptionEditor && (() => {
-        const p = parties.find(x => x.id === partyDescriptionEditor.partyId);
-        if (!p) return null;
-        return createPortal(
-          <PartyDescriptionEditor
-            party={p}
-            primaryColor={primaryColor}
-            theme={theme}
-            onClose={() => setPartyDescriptionEditor(null)}
-            onSaved={() => { queryClient.invalidateQueries({ queryKey: ['parties'] }); setPartyDescriptionEditor(null); }}
-          />,
-          document.body,
-        );
-      })()}
-
-      {/* ── Member-panel user right-click menu (promote / demote / kick) ── */}
-      {memberCtx && (() => {
-        const close = () => setMemberCtx(null);
-        const myParty = parties.find(p => p.id === memberCtx.partyId);
-        const myRole = myParty?.role;
-        const target = memberCtx.member;
-        const isOwnerSelf = myRole === 'owner';
-        const isComodSelf = myRole === 'comod';
-        // Build role-gated actions.
-        const items: { label: string; danger?: boolean; run: () => Promise<void> }[] = [];
-        const refresh = () => {
-          queryClient.invalidateQueries({ queryKey: ['party-members', memberCtx.partyId] });
-          queryClient.invalidateQueries({ queryKey: ['parties'] });
-        };
-        if (isOwnerSelf && target.role === 'member') {
-          items.push({ label: 'Promote to co-mod', run: async () => { await api.post(`/api/parties/${memberCtx.partyId}/promote`, { userId: target.userId }); refresh(); } });
-        }
-        if (isOwnerSelf && target.role === 'comod') {
-          items.push({ label: 'Demote to member', run: async () => { await api.post(`/api/parties/${memberCtx.partyId}/demote`, { userId: target.userId }); refresh(); } });
-        }
-        // Kick: owner OR co-mod; never the owner; a co-mod can't kick another co-mod.
-        const canKick = target.role !== 'owner'
-          && (isOwnerSelf || (isComodSelf && target.role !== 'comod'));
-        if (canKick) {
-          items.push({ label: 'Kick from party', danger: true, run: async () => { await api.post(`/api/parties/${memberCtx.partyId}/kick`, { userId: target.userId }); refresh(); } });
-        }
-        // Admin mod actions (mod/admin viewers): Mute / Kick (5-min) / Ban — reuse
-        // the existing chat-menu modals/flow. Distinct from the party "kick".
-        if (isMod) {
-          items.push({ label: `Mute ${target.username}…`, run: async () => { setMuteModalFor({ userId: target.userId, username: target.username }); } });
-          items.push({ label: `Kick ${target.username} (5 min)…`, run: async () => { setKickModalFor({ userId: target.userId, username: target.username }); } });
-          items.push({ label: `Ban ${target.username}…`, run: async () => { openUrl(banFormUrl(target.userId, target.username)); } });
-        }
-        // Admin-only: view user profile with alias history.
-        if (isAdmin) {
-          items.push({ label: `View Profile`, run: async () => { setProfileModalFor({ userId: target.userId, username: target.username }); } });
-        }
-        // Block — available to EVERYONE.
-        items.push({ label: `Block ${target.username}`, run: async () => { await blockUser(target.userId); } });
-        if (items.length === 0) return null;
-        return createPortal(
-          <>
-            <div onMouseDown={close} style={{ position: 'fixed', inset: 0, zIndex: 9998 }} />
-            <div ref={memberCtxRef} style={{
-              position: 'fixed', left: memberCtx.x, top: memberCtx.y, zIndex: 9999,
-              background: menuBgColor(theme, chromeBgAlpha, 1.4),
-              border: `1px solid ${borderBright}`, fontFamily: theme.fontFamily,
-              fontSize: `${fontSize}px`, minWidth: '150px',
-              display: 'flex', flexDirection: 'column',
-            }}>
-              <div style={{ padding: '4px 10px', fontSize: `${Math.max(8, fontSize - 3)}px`, color: hexAlpha(primaryColor, 0.55), letterSpacing: '0.06em', borderBottom: `1px solid ${hexAlpha(primaryColor, 0.15)}`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {target.username}
-              </div>
-              {items.map(item => (
-                <div key={item.label}
-                  onMouseDown={async e => {
-                    e.stopPropagation();
-                    close();
-                    try { await item.run(); }
-                    catch (err: any) { setTimeout(() => setPartyActionError(err?.message || `${item.label} failed`), 0); }
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.background = hexAlpha(primaryColor, 0.12))}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                  style={{ padding: '5px 10px', cursor: 'pointer', letterSpacing: '0.04em', color: item.danger ? '#FF6644' : primaryColor }}
-                >{item.label}</div>
-              ))}
-            </div>
-          </>,
-          document.body,
-        );
-      })()}
-
-      {/* ── Invite modal (member panel "+ INVITE") ── */}
-      {inviteModalFor && (() => {
-        const p = parties.find(x => x.id === inviteModalFor.partyId);
-        if (!p) return null;
-        return createPortal(
-          <PartyInviteModal
-            party={p}
-            /* Sub-channels of the real (Fallout 76) main channels — General/Trading/
-               Events/Raids — never the main tabs themselves or server: virtuals. */
-            channels={mainChannels.flatMap(m => (m.children || []).filter((s: SubChannel) => !s.id.startsWith('server:')))}
-            primaryColor={primaryColor}
-            theme={theme}
-            borderBright={borderBright}
-            fontSize={fontSize}
-            onClose={() => setInviteModalFor(null)}
-          />,
-          document.body,
-        );
-      })()}
-
-      {/* ── Delete / Leave confirmation (in-overlay; replaces native confirm) ── */}
-      {leaveConfirmFor && (() => {
-        const isOwner = leaveConfirmFor.isOwner;
-        const partyId = leaveConfirmFor.partyId;
-        const close = () => setLeaveConfirmFor(null);
-        const confirmAction = async () => {
-          try {
-            if (isOwner) await api.delete(`/api/parties/${partyId}`);
-            else await api.post(`/api/parties/${partyId}/leave`, {});
-            setPartyView('browser');
-            setMemberPanelOpen(false);
-            queryClient.invalidateQueries({ queryKey: ['parties'] });
-            close();
-          } catch (err: any) {
-            close();
-            setTimeout(() => setPartyActionError(err?.message || (isOwner ? 'Could not delete party' : 'Could not leave party')), 0);
-          }
-        };
-        const bg = hexToRgba(theme.backgroundColor, Math.min(1, theme.bgAlpha * 1.6));
-        return createPortal(
-          <div onMouseDown={close} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 10001, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onMouseDown={e => e.stopPropagation()} style={{ background: bg, border: `1px solid ${hexAlpha(primaryColor, 0.3)}`, fontFamily: theme.fontFamily, color: primaryColor, padding: '16px', minWidth: '260px', maxWidth: '90vw' }}>
-              <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '6px', letterSpacing: '0.08em' }}>
-                {isOwner ? 'Delete this party?' : 'Leave this party?'}
-              </div>
-              <div style={{ fontSize: '11px', opacity: 0.7, marginBottom: '14px' }}>
-                {isOwner ? 'This permanently removes the party for everyone.' : 'You can rejoin a public party later.'}
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button onClick={close} style={{ minHeight: 0, boxSizing: 'border-box', padding: '5px 12px', background: 'transparent', color: primaryColor, border: `1px solid ${hexAlpha(primaryColor, 0.3)}`, fontFamily: theme.fontFamily, cursor: 'pointer' }}>CANCEL</button>
-                <button onClick={confirmAction} style={{ minHeight: 0, boxSizing: 'border-box', padding: '5px 14px', background: hexAlpha('#FF4444', 0.18), color: '#FF6060', border: `1px solid ${hexAlpha('#FF4444', 0.55)}`, fontFamily: theme.fontFamily, fontWeight: 'bold', cursor: 'pointer' }}>
-                  {isOwner ? 'DELETE' : 'LEAVE'}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        );
-      })()}
-
-      {/* ── Joined-party "…" overflow menu (left-click affordance) ── */}
-      {partyOverflowCtx && (() => {
-        const close = () => setPartyOverflowCtx(null);
-        const byId = new Map(joinedParties.map(p => [p.id, p] as const));
-        const overflowParties = partyOverflowIds.map(id => byId.get(id)).filter((p): p is Party => !!p);
-        if (overflowParties.length === 0) return null;
-        return createPortal(
-          <>
-            <div onMouseDown={close} style={{ position: 'fixed', inset: 0, zIndex: 9998 }} />
-            <div style={{
-              // Anchor by the RIGHT edge so the menu opens leftward from the "…"
-              // button and never spills past the (narrow) overlay window edge.
-              position: 'fixed', right: Math.max(2, partyOverflowCtx.right),
-              top: Math.min(partyOverflowCtx.y, Math.max(2, window.innerHeight - 200)), zIndex: 9999,
-              background: menuBgColor(theme, chromeBgAlpha, 1.4),
-              border: `1px solid ${borderBright}`, fontFamily: theme.fontFamily,
-              fontSize: `${fontSize}px`, minWidth: '140px', maxWidth: '70vw', maxHeight: '60vh', overflowY: 'auto',
-              display: 'flex', flexDirection: 'column',
-            }}>
-              {overflowParties.map(p => {
-                const isActive = partyView === p.id;
-                return (
-                  <div key={p.id}
-                    onMouseDown={e => { e.stopPropagation(); setPartyView(p.id); close(); }}
-                    onContextMenu={e => { e.preventDefault(); e.stopPropagation(); close(); setPartyTabCtx({ x: e.clientX, y: e.clientY, partyId: p.id }); }}
-                    onMouseEnter={e => (e.currentTarget.style.background = hexAlpha(primaryColor, 0.12))}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                    style={{
-                      padding: '5px 10px', cursor: 'pointer', letterSpacing: '0.04em',
-                      color: isActive ? primaryColor : hexAlpha(primaryColor, 0.8),
-                      fontWeight: 'bold',
-                      display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap',
-                    }}
-                  >
-                    <span style={{ width: '8px', flexShrink: 0 }}>{isActive ? '✓' : ''}</span>
-                    {p.name ?? ''}
-                  </div>
-                );
-              })}
-            </div>
-          </>,
-          document.body,
-        );
-      })()}
-
-      {/* ── Party member panel (slide-in when in a party view) ── */}
-      {!isPublicMode && isOnPartyTab && partyView !== 'browser' && memberPanelOpen && (
-        <PartyErrorBoundary fallback={null}>
-        {/* Drag divider — separates chat from member panel; pointer-drag resizes the panel. */}
-        <div
-          style={{
-            width: '4px', flexShrink: 0, cursor: 'col-resize',
-            background: hexAlpha(primaryColor, 0.18),
-            transition: 'background 0.15s',
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = hexAlpha(primaryColor, 0.45); }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = hexAlpha(primaryColor, 0.18); }}
-          onMouseDown={e => {
-            e.preventDefault();
-            memberPanelDragRef.current = { startX: e.clientX, startW: memberPanelWidth };
-            const onMove = (ev: MouseEvent) => {
-              if (!memberPanelDragRef.current) return;
-              const delta = memberPanelDragRef.current.startX - ev.clientX; // dragging left = wider
-              const next = Math.max(80, Math.min(320, memberPanelDragRef.current.startW + delta));
-              setMemberPanelWidth(next);
-              try { localStorage.setItem('fcm-member-panel-width', String(next)); } catch { /* ignore */ }
-            };
-            const onUp = () => {
-              memberPanelDragRef.current = null;
-              window.removeEventListener('mousemove', onMove);
-              window.removeEventListener('mouseup', onUp);
-            };
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onUp);
-          }}
-        />
-        <div style={{
-          width: `${memberPanelWidth}px`, flexShrink: 0, minHeight: 0,
-          background: bgRgba,
-          border: `1px solid ${borderRgba}`, borderLeft: 'none',
-          fontFamily: theme.fontFamily,
-          display: 'flex', flexDirection: 'column', overflow: 'hidden',
-          position: 'relative',
-          // Same game-style halo as the main overlay so the party-member list text
-          // pops over a transparent background (inherits to all descendant text).
-          textShadow: textOutline,
-        }}>
-          {/* Header — two rows: a title row ("PARTY MEMBERS" + category + close)
-              and a readable stats row beneath. Text scales with the overlay
-              font-scale (parity with the main chat panel). */}
-          <div style={{
-            background: chromeRgba,
-            display: 'flex', flexDirection: 'column', gap: '3px', padding: '4px 6px',
-            borderBottom: `1px solid ${borderRgba}`, flexShrink: 0,
-            textShadow: textOutline,
-          }}>
-            {/* Title row */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: `${Math.max(8, fontSize - 4)}px`, color: hexAlpha(theme.secondaryColor, textAlpha), fontWeight: 'bold', letterSpacing: '1px', flex: 1, whiteSpace: 'nowrap' }}>
-                PARTY MEMBERS
-              </span>
-              <button
-                onClick={() => setMemberPanelOpen(false)}
-                style={{ minHeight: 0, boxSizing: 'border-box', background: 'none', border: 'none', color: hexAlpha(primaryColor, 0.6), cursor: 'pointer', fontSize: `${Math.max(10, fontSize - 2)}px`, padding: 0, lineHeight: 1, flexShrink: 0 }}
-              >✕</button>
-            </div>
-            {/* Stats row — spelled-out, readable counts */}
-            {(() => {
-              const total = activePartyMembers.length;
-              const online = activePartyMembers.filter(m => m.online).length;
-              if (total === 0) return null;
-              const statFont = `${Math.max(9, fontSize - 2)}px`;
-              return (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: statFont, color: hexAlpha(theme.secondaryColor, textAlpha) }} title={`${total} ${total === 1 ? 'member' : 'members'}`}>
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" style={{ flexShrink: 0 }}><circle cx="5" cy="3" r="2.2"/><path d="M1 9.5C1 7 2.8 5.5 5 5.5s4 1.5 4 4"/></svg>
-                    {total}
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: statFont, color: '#18FF62' }} title={`${online} online`}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#18FF62', boxShadow: '0 0 3px #18FF62', flexShrink: 0, display: 'inline-block' }} />
-                    {online}
-                  </span>
-                </div>
-              );
-            })()}
-          </div>
-          {/* Description blurb — shown above the member list when set */}
-          {(() => {
-            const dp = parties.find(p => p.id === partyView);
-            if (!dp?.description) return null;
-            return (
-              <div style={{
-                padding: '6px 8px',
-                borderBottom: `1px solid ${hexAlpha(primaryColor, 0.12)}`,
-                flexShrink: 0,
-              }}>
-                <div style={{
-                  fontSize: `${Math.max(8, fontSize - 4)}px`,
-                  color: hexAlpha(theme.textColor, 0.75),
-                  fontStyle: 'italic',
-                  lineHeight: 1.4,
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                }}>{dp.description}</div>
-              </div>
-            );
-          })()}
-          {/* Member list */}
-          <div className="fcm-scrollbar" style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'thin' }}>
-            {activePartyMembers.length === 0 ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '8px', color: hexAlpha(theme.secondaryColor, 0.38), fontSize: `${Math.max(8, fontSize - 4)}px`, textAlign: 'center' }}>
-                No members
-              </div>
-            ) : (
-              [...activePartyMembers].sort((a, b) => {
-                if (a.online !== b.online) return a.online ? -1 : 1;
-                const roleOrder: Record<string, number> = { owner: 0, comod: 1, member: 2 };
-                return (roleOrder[a.role] ?? 99) - (roleOrder[b.role] ?? 99);
-              }).map(member => (
-                <div key={member.userId}
-                  onContextMenu={e => {
-                    e.preventDefault(); e.stopPropagation();
-                    // No actionable menu on yourself.
-                    if (member.userId === (user?.id ?? '')) return;
-                    if (typeof partyView !== 'string') return;
-                    setMemberCtx({ x: e.clientX, y: e.clientY, partyId: partyView, member });
-                  }}
-                  style={{
-                  display: 'flex', alignItems: 'center', gap: '6px',
-                  padding: '4px 6px',
-                  borderBottom: `1px solid ${hexAlpha(primaryColor, 0.08)}`,
-                  opacity: member.online ? 1 : 0.5,
-                  cursor: member.userId !== (user?.id ?? '') ? 'context-menu' : 'default',
-                }}>
-                  {/* Avatar with an online indicator dot on its bottom-right. */}
-                  <div style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
-                    <Avatar
-                      avatarUrl={member.avatarUrl}
-                      name={member.username}
-                      size={Math.max(16, fontSize + 6)}
-                      primaryColor={primaryColor}
-                    />
-                    {member.online && (
-                      <span style={{
-                        position: 'absolute', right: '-1px', bottom: '-1px',
-                        width: '8px', height: '8px', borderRadius: '50%',
-                        background: '#18FF62', boxShadow: '0 0 3px #18FF62',
-                        border: `1px solid ${hexToRgba(theme.backgroundColor, 0.9)}`,
-                      }} />
-                    )}
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1, textShadow: textOutline }}>
-                    <div style={{ fontSize: `${Math.max(8, fontSize - 4)}px`, color: primaryText, fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {member.role === 'owner' ? '♛ ' : member.role === 'comod' ? '★ ' : ''}{member.username}
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          {/* Join button — shown at the bottom of the member list for non-members
-              viewing a public party (lets them read description + members before joining). */}
-          {(() => {
-            const vp = parties.find(p => p.id === partyView);
-            if (!vp || vp.isMember || vp.isPrivate || isPublicMode) return null;
-            return (
-              <div style={{ padding: '4px 6px', borderTop: `1px solid ${borderRgba}`, flexShrink: 0, display: 'flex' }}>
-                <button
-                  onClick={() => { if (typeof partyView === 'string') joinPartyById(partyView); }}
-                  style={{
-                    flex: 1, minHeight: 0, boxSizing: 'border-box', height: '22px',
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: `${Math.max(8, fontSize - 4)}px`, padding: '0 4px', lineHeight: 1,
-                    background: hexAlpha(primaryColor, 0.18), cursor: 'pointer', fontFamily: theme.fontFamily,
-                    letterSpacing: '0.04em', whiteSpace: 'nowrap',
-                    border: `1px solid ${hexAlpha(primaryColor, 0.55)}`, color: primaryColor, fontWeight: 'bold',
-                  }}
-                >JOIN PARTY</button>
-              </div>
-            );
-          })()}
-          {/* Footer: invite only — leave/delete now live in the Parties browser row
-              action area so the main party actions stay grouped together. */}
-          {(() => {
-            const myParty = parties.find(p => p.id === partyView);
-            const myRole = myParty?.role;
-            const canInvite = myRole === 'owner' || myRole === 'comod';
-            const compactBtn: React.CSSProperties = {
-              flex: 1, minHeight: 0, boxSizing: 'border-box', height: '22px',
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: `${Math.max(8, fontSize - 4)}px`, padding: '0 4px', lineHeight: 1,
-              background: 'transparent', cursor: 'pointer', fontFamily: theme.fontFamily,
-              letterSpacing: '0.04em', whiteSpace: 'nowrap',
-            };
-            return (
-              <div style={{ padding: '4px 6px', borderTop: `1px solid ${borderRgba}`, flexShrink: 0, display: 'flex', gap: '4px' }}>
-                {canInvite && typeof partyView === 'string' && (
-                  <button
-                    onClick={() => setInviteModalFor({ partyId: partyView })}
-                    style={{ ...compactBtn, border: `1px solid ${hexAlpha(primaryColor, 0.4)}`, color: primaryColor }}
-                  >+ INVITE</button>
-                )}
-              </div>
-            );
-          })()}
-        </div>
-        </PartyErrorBoundary>
-      )}
 
       {/* ── Server member list panel ── */}
       {legacyServerRosterActive && !adminFeedActive && (
@@ -11830,7 +10213,7 @@ export default function ChatOverlay() {
 
       {/* ── Transient action toast (non-focus-stealing; replaces native alert) ── */}
       {actionToast && createPortal(
-        <PartyErrorBoundary fallback={null}>
+        <GuildErrorBoundary fallback={null}>
           <div style={{
             position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)',
             zIndex: 10003, pointerEvents: 'none',
@@ -11841,13 +10224,13 @@ export default function ChatOverlay() {
             padding: '8px 14px', maxWidth: '320px', textAlign: 'center',
             boxShadow: `0 0 16px ${hexAlpha(primaryColor, 0.08)}`,
           }}>{actionToast.text}</div>
-        </PartyErrorBoundary>,
+        </GuildErrorBoundary>,
         document.body
       )}
 
-      {/* ── Party invite toasts (non-focus-stealing) ── */}
-      {partyInviteToasts.length > 0 && createPortal(
-        <PartyErrorBoundary fallback={null}>
+      {/* ── Guild invite toasts (non-focus-stealing) ── */}
+      {!isPublicMode && guildInviteToasts.length > 0 && createPortal(
+        <GuildErrorBoundary fallback={null}>
         <div style={{
           position: 'fixed', bottom: '20px', right: '20px',
           display: 'flex', flexDirection: 'column', gap: '8px',
@@ -11855,8 +10238,8 @@ export default function ChatOverlay() {
           // CRITICAL: container must never capture mouse — only buttons inside do.
           pointerEvents: 'none',
         }}>
-          {partyInviteToasts.map(inv => (
-            <div key={inv.id} style={{
+          {guildInviteToasts.map(inv => (
+            <div key={inv.id} data-testid="guild-invite-toast" style={{
               background: menuBgColor(theme, chromeBgAlpha, 1.5),
               border: `1px solid ${hexAlpha(primaryColor, 0.5)}`,
               color: primaryColor,
@@ -11867,33 +10250,16 @@ export default function ChatOverlay() {
               pointerEvents: 'none', // container stays click-through
             }}>
               <div style={{ fontSize: '11px', fontWeight: 'bold', marginBottom: '4px', letterSpacing: '0.08em' }}>
-                PARTY INVITE
+                GUILD INVITE
               </div>
               <div style={{ fontSize: '10px', marginBottom: '8px', opacity: 0.85 }}>
-                <strong>{inv.inviterName}</strong> invited you to <strong>{inv.partyName}</strong>
+                <strong>{inv.inviterName}</strong> invited you to{' '}
+                <GuildChip tag={inv.guildTag} color={inv.guildColor} fallbackColor={primaryColor} />
+                <strong>{inv.guildName}</strong>
               </div>
               <div style={{ display: 'flex', gap: '6px', pointerEvents: 'none' }}>
                 <button
-                  onClick={async () => {
-                    try {
-                      const res = await api.post<{ data: { party: Party } }>(`/api/parties/invites/${inv.id}/accept`, {});
-                      const party = (res as any)?.party ?? (res as any)?.data?.party;
-                      setPartyInviteToasts(prev => prev.filter(t => t.id !== inv.id));
-                      setPartyActionError(null);
-                      queryClient.invalidateQueries({ queryKey: ['parties'] });
-                      queryClient.invalidateQueries({ queryKey: ['party-invites'] });
-                      setActiveMainId(PARTY_MAIN_ID);
-                      if (party?.id) setPartyView(party.id);
-                    } catch (err: any) {
-                      // Surface the rejection in the Public Parties banner: jump
-                      // there (browser view) and set the error AFTER the view
-                      // switch (whose effect would otherwise clear it).
-                      setPartyInviteToasts(prev => prev.filter(t => t.id !== inv.id));
-                      setActiveMainId(PARTY_MAIN_ID);
-                      setPartyView('browser');
-                      setTimeout(() => setPartyActionError(err?.message || 'Could not accept invite'), 0);
-                    }
-                  }}
+                  onClick={() => void respondToGuildInvite(inv, 'accept')}
                   style={{
                     pointerEvents: 'auto', // ONLY buttons are interactive
                     padding: '3px 10px', fontSize: '10px', fontWeight: 'bold',
@@ -11903,13 +10269,7 @@ export default function ChatOverlay() {
                   }}
                 >ACCEPT</button>
                 <button
-                  onClick={async () => {
-                    try {
-                      await api.post(`/api/parties/invites/${inv.id}/decline`, {});
-                    } catch { /* ignore */ }
-                    setPartyInviteToasts(prev => prev.filter(t => t.id !== inv.id));
-                    queryClient.invalidateQueries({ queryKey: ['party-invites'] });
-                  }}
+                  onClick={() => void respondToGuildInvite(inv, 'decline')}
                   style={{
                     pointerEvents: 'auto',
                     padding: '3px 10px', fontSize: '10px',
@@ -11922,24 +10282,7 @@ export default function ChatOverlay() {
             </div>
           ))}
         </div>
-        </PartyErrorBoundary>,
-        document.body
-      )}
-
-      {/* ── Create Party modal ── */}
-      {createPartyOpen && createPortal(
-        <PartyErrorBoundary fallback={null}>
-        <CreatePartyModal
-          primaryColor={primaryColor}
-          theme={theme}
-          onClose={() => setCreatePartyOpen(false)}
-          onCreate={async (newParty) => {
-            setCreatePartyOpen(false);
-            queryClient.invalidateQueries({ queryKey: ['parties'] });
-            setPartyView(newParty.id);
-          }}
-        />
-        </PartyErrorBoundary>,
+        </GuildErrorBoundary>,
         document.body
       )}
 
@@ -12028,7 +10371,7 @@ export default function ChatOverlay() {
           hideShellSliders={!!overlayShell}
           chromeBgAlpha={chromeBgAlpha}
           isMod={isMod && !isPublicMode}
-          parties={parties}
+          guilds={knownGuildList}
         />,
         document.body
       )}
@@ -12212,40 +10555,6 @@ const MUTE_PRESETS: Array<{ label: string; minutes: number }> = [
   { label: '30d', minutes: 43200 },
 ];
 const MUTE_CATEGORIES = ['Harassment', 'HateSpeech', 'Spam', 'Cheating', 'NSFW', 'Threats', 'Doxxing', 'Other'];
-// Party category preset list — shared by the create-party modal and the
-// browser FILTERS popover category filter. Keep in sync with backend.
-const PARTY_CATEGORIES = ['General', 'Trading', 'Raids', 'Events', 'PvP', 'Casual', 'Help', 'Social'];
-
-// Category color badges — Pip-Boy-friendly distinct hues.
-const CATEGORY_BADGE_COLORS: Record<string, string> = {
-  General:  '#18FF62', // phosphor green
-  Trading:  '#FFB000', // amber
-  Raids:    '#FF4444', // red
-  Events:   '#5AC8FA', // sky blue
-  PvP:      '#FF6FB5', // pink
-  Casual:   '#B57AFF', // purple
-  Help:     '#62EEFF', // cyan
-  Social:   '#FFE566', // yellow
-};
-
-function CategoryBadge({ cat, fontSize }: { cat: string; fontSize?: number }) {
-  const color = CATEGORY_BADGE_COLORS[cat] ?? '#888888';
-  const fs = Math.max(7, (fontSize ?? 11) - 2);
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center',
-      padding: `0px ${fs < 9 ? 3 : 5}px`,
-      background: `${color}22`,
-      border: `1px solid ${color}88`,
-      color,
-      fontSize: `${fs}px`,
-      letterSpacing: '0.04em',
-      borderRadius: '2px',
-      whiteSpace: 'nowrap',
-      lineHeight: `${Math.max(12, fs + 4)}px`,
-    }}>{cat}</span>
-  );
-}
 
 function MuteModal({
   target, onClose, primaryColor, chromeColor, fontFamily,
@@ -12429,667 +10738,6 @@ function UserProfileModal({
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button onClick={onClose} style={{ padding: '4px 12px', background: 'transparent', color: primaryColor, border: `1px solid ${primaryColor}`, fontFamily, cursor: 'pointer' }}>CLOSE</button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CreatePartyModal
-// ─────────────────────────────────────────────────────────────────────────────
-function CreatePartyModal({
-  primaryColor, theme, onClose, onCreate,
-}: {
-  primaryColor: string;
-  theme: WebTheme;
-  onClose: () => void;
-  onCreate: (party: Party) => void;
-}) {
-  const [name, setName] = React.useState('');
-  const [color, setColor] = React.useState(primaryColor);
-  const [isPrivate, setIsPrivate] = React.useState(false);
-  const [reapPolicy, setReapPolicy] = React.useState<'persistent' | 'ephemeral'>('persistent');
-  const [category, setCategory] = React.useState('General');
-  // Blank = unlimited; otherwise an integer 2–50.
-  const [maxMembers, setMaxMembers] = React.useState('');
-  const [description, setDescription] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
-  const [err, setErr] = React.useState<string | null>(null);
-
-  const bgRgba = hexToRgba(theme.backgroundColor, Math.min(1, theme.bgAlpha * 1.6));
-  const border = hexAlpha(primaryColor, 0.3);
-  const ff = theme.fontFamily;
-
-  async function submit() {
-    if (!name.trim()) { setErr('Name required.'); return; }
-    // Blank → unlimited (null). Otherwise must be an integer 2–50.
-    let maxMembersValue: number | null = null;
-    const trimmed = maxMembers.trim();
-    if (trimmed !== '') {
-      const n = Number(trimmed);
-      if (!Number.isInteger(n) || n < 2 || n > 50) { setErr('Max members must be 2–50 (or blank for unlimited).'); return; }
-      maxMembersValue = n;
-    }
-    setBusy(true); setErr(null);
-    try {
-      const res = await fetch('/api/parties', {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), color, isPrivate, reapPolicy, category, maxMembers: maxMembersValue, description: description.trim() || undefined }),
-      });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j.detail || `HTTP ${res.status}`);
-      }
-      const j = await res.json();
-      const party = j?.data?.party ?? j?.party;
-      if (party) onCreate(party as Party);
-      else onClose();
-    } catch (e: any) {
-      setErr(e.message);
-    } finally { setBusy(false); }
-  }
-
-  return (
-    <div onMouseDown={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 10001, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onMouseDown={e => e.stopPropagation()} style={{ background: bgRgba, border: `1px solid ${border}`, fontFamily: ff, color: primaryColor, padding: '16px', minWidth: '320px', maxWidth: '90vw' }}>
-        <div style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '14px', letterSpacing: '0.1em' }}>CREATE PARTY</div>
-
-        <div style={{ marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '4px' }}>
-            <span style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7 }}>NAME (required)</span>
-            <span style={{ fontSize: '9px', letterSpacing: '0.04em', color: name.length >= 24 ? '#FF6060' : hexAlpha(primaryColor, 0.5) }}>{name.length}/24</span>
-          </div>
-          <input
-            value={name} onChange={e => setName(e.target.value)} maxLength={24} autoFocus
-            style={{ width: '100%', background: 'transparent', color: primaryColor, border: `1px solid ${border}`, padding: '4px 8px', fontFamily: ff, outline: 'none', boxSizing: 'border-box' }}
-          />
-        </div>
-
-        <div style={{ marginBottom: '12px' }}>
-          <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '4px' }}>COLOR</div>
-          {/* In-modal swatch picker + hex input. A native <input type="color">
-              opens the OS picker dialog, which renders BEHIND the transparent
-              always-on-top overlay window and is unusable — so we never use it
-              here. Presets are Pip-Boy palette colors. */}
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-            {['#18FF62', '#C8A840', '#FFB000', '#FF6644', '#5AC8FA', '#B57AFF', '#FF6FB5', '#FFFFFF'].map(sw => {
-              const selected = color.toUpperCase() === sw.toUpperCase();
-              return (
-                <button
-                  key={sw}
-                  type="button"
-                  onClick={() => setColor(sw)}
-                  title={sw}
-                  style={{
-                    width: '20px', height: '20px', minHeight: 0, boxSizing: 'border-box',
-                    flexShrink: 0, cursor: 'pointer',
-                    background: sw, padding: 0,
-                    border: selected ? `2px solid ${primaryColor}` : `1px solid ${hexAlpha(primaryColor, 0.4)}`,
-                    boxShadow: selected ? `0 0 6px ${hexAlpha(sw, 0.9)}` : 'none',
-                    outline: 'none',
-                  }}
-                />
-              );
-            })}
-            {/* Swatch preview of the current value + hex text input */}
-            <span style={{
-              width: '20px', height: '20px', boxSizing: 'border-box', flexShrink: 0,
-              background: color, border: `1px solid ${hexAlpha(primaryColor, 0.4)}`,
-              marginLeft: '4px',
-            }} />
-            <input
-              value={color}
-              onChange={e => {
-                let v = e.target.value.trim();
-                if (v && !v.startsWith('#')) v = '#' + v;
-                setColor(v.slice(0, 7));
-              }}
-              maxLength={7}
-              placeholder="#RRGGBB"
-              style={{
-                width: '78px', background: 'transparent', color: primaryColor,
-                border: `1px solid ${border}`, padding: '3px 6px', fontFamily: ff,
-                fontSize: '11px', outline: 'none', boxSizing: 'border-box',
-              }}
-            />
-          </div>
-        </div>
-
-        <div style={{ marginBottom: '12px', display: 'flex', gap: '12px' }}>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '6px' }}>VISIBILITY</div>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {[{ label: 'Public', v: false }, { label: 'Private', v: true }].map(opt => (
-                <button key={opt.label} onClick={() => setIsPrivate(opt.v)} style={{
-                  flex: 1, padding: '4px', minHeight: 0, boxSizing: 'border-box', fontSize: '11px', fontFamily: ff,
-                  border: `1px solid ${border}`,
-                  background: isPrivate === opt.v ? hexAlpha(primaryColor, 0.2) : 'transparent',
-                  color: isPrivate === opt.v ? primaryColor : hexAlpha(primaryColor, 0.6),
-                  cursor: 'pointer',
-                }}>{opt.label}</button>
-              ))}
-            </div>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '6px' }}>LIFECYCLE</div>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {([['persistent', 'Persistent'], ['ephemeral', 'Temporary']] as const).map(([v, label]) => (
-                <button key={v} onClick={() => setReapPolicy(v)} style={{
-                  flex: 1, padding: '4px', minHeight: 0, boxSizing: 'border-box', fontSize: '11px', fontFamily: ff,
-                  border: `1px solid ${border}`,
-                  background: reapPolicy === v ? hexAlpha(primaryColor, 0.2) : 'transparent',
-                  color: reapPolicy === v ? primaryColor : hexAlpha(primaryColor, 0.6),
-                  cursor: 'pointer',
-                }}>{label}</button>
-              ))}
-            </div>
-            <div style={{ fontSize: '8px', opacity: 0.5, marginTop: '4px' }}>
-              {reapPolicy === 'persistent' ? 'Stays alive until empty' : 'Deleted when all members go offline'}
-            </div>
-          </div>
-        </div>
-
-        {/* CATEGORY — preset list. Default 'General'. Sent in POST body. */}
-        <div style={{ marginBottom: '12px' }}>
-          <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '6px' }}>CATEGORY</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {PARTY_CATEGORIES.map(cat => {
-              const selected = category === cat;
-              const badgeColor = CATEGORY_BADGE_COLORS[cat] ?? primaryColor;
-              return (
-                <button key={cat} type="button" onClick={() => setCategory(cat)} style={{
-                  padding: '3px 8px', minHeight: 0, boxSizing: 'border-box', fontSize: '11px', fontFamily: ff,
-                  border: `1px solid ${selected ? badgeColor : hexAlpha(badgeColor, 0.4)}`,
-                  background: selected ? `${badgeColor}33` : 'transparent',
-                  color: selected ? badgeColor : hexAlpha(badgeColor, 0.65),
-                  cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px',
-                }}>{cat}</button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* MAX MEMBERS — optional. Blank = unlimited; otherwise 2–50. */}
-        <div style={{ marginBottom: '12px' }}>
-          <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '4px' }}>MAX MEMBERS (optional)</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input
-              value={maxMembers}
-              onChange={e => setMaxMembers(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
-              inputMode="numeric"
-              placeholder="∞"
-              style={{
-                width: '64px', minHeight: 0, boxSizing: 'border-box',
-                background: 'transparent', color: primaryColor, border: `1px solid ${border}`,
-                padding: '4px 8px', fontFamily: ff, fontSize: '12px', outline: 'none', textAlign: 'center',
-              }}
-            />
-            <span style={{ fontSize: '9px', opacity: 0.5 }}>
-              {maxMembers.trim() === '' ? 'Unlimited' : '2–50'}
-            </span>
-          </div>
-        </div>
-
-        {/* DESCRIPTION — optional short blurb (1–2 sentences). */}
-        <div style={{ marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '4px' }}>
-            <span style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7 }}>DESCRIPTION (optional)</span>
-            <span style={{ fontSize: '9px', letterSpacing: '0.04em', color: description.length >= 270 ? '#FF6060' : hexAlpha(primaryColor, 0.5) }}>{description.length}/300</span>
-          </div>
-          <textarea
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-            maxLength={300}
-            rows={2}
-            placeholder="Brief description…"
-            style={{
-              width: '100%', background: 'transparent', color: primaryColor,
-              border: `1px solid ${border}`, padding: '4px 8px',
-              fontFamily: ff, fontSize: '12px', outline: 'none',
-              boxSizing: 'border-box', resize: 'vertical',
-              minHeight: '42px',
-            }}
-          />
-        </div>
-
-        {err && <div style={{ color: '#FF6060', fontSize: '12px', marginBottom: '8px' }}>{err}</div>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-          <button onClick={onClose} disabled={busy} style={{ padding: '4px 12px', minHeight: 0, boxSizing: 'border-box', background: 'transparent', color: primaryColor, border: `1px solid ${border}`, fontFamily: ff, cursor: 'pointer' }}>CANCEL</button>
-          <button onClick={submit} disabled={busy || !name.trim()} style={{ padding: '4px 14px', minHeight: 0, boxSizing: 'border-box', background: hexAlpha(primaryColor, 0.2), color: primaryColor, border: `1px solid ${hexAlpha(primaryColor, 0.6)}`, fontFamily: ff, fontWeight: 'bold', cursor: 'pointer' }}>
-            {busy ? 'CREATING…' : 'CREATE'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PartyLimitEditor — tiny inline number editor anchored at the right-click menu
-// position. Prefilled from the party's current maxMembers (blank = unlimited).
-// On submit PATCHes /api/parties/:id with { maxMembers: null | int 2–50 } and
-// surfaces backend errors (e.message) inline.
-// ─────────────────────────────────────────────────────────────────────────────
-function PartyLimitEditor({
-  party, x, y, primaryColor, theme, borderBright, fontSize, onClose, onSaved, chromeBgAlpha = 1,
-}: {
-  party: Party;
-  x: number; y: number;
-  primaryColor: string;
-  theme: WebTheme;
-  borderBright: string;
-  fontSize: number;
-  onClose: () => void;
-  onSaved: () => void;
-  chromeBgAlpha?: number;
-}) {
-  const [val, setVal] = React.useState(party.maxMembers != null ? String(party.maxMembers) : '');
-  const [busy, setBusy] = React.useState(false);
-  const [err, setErr] = React.useState<string | null>(null);
-  const ff = theme.fontFamily;
-  const bg = menuBgColor(theme, chromeBgAlpha, 1.4);
-
-  async function save() {
-    let maxMembers: number | null = null;
-    const trimmed = val.trim();
-    if (trimmed !== '') {
-      const n = Number(trimmed);
-      if (!Number.isInteger(n) || n < 2 || n > 50) { setErr('maxMembers must be 2–50'); return; }
-      maxMembers = n;
-    }
-    setBusy(true); setErr(null);
-    try {
-      await api.patch(`/api/parties/${party.id}`, { maxMembers });
-      onSaved();
-    } catch (e: any) {
-      setErr(e?.message || 'Failed to set limit');
-    } finally { setBusy(false); }
-  }
-
-  // Clamp roughly within the viewport so the popover never opens off-screen.
-  const left = Math.min(x, window.innerWidth - 180);
-  const top = Math.min(y, window.innerHeight - 110);
-
-  return (
-    <>
-      <div onMouseDown={onClose} style={{ position: 'fixed', inset: 0, zIndex: 10000 }} />
-      <div onMouseDown={e => e.stopPropagation()} style={{
-        position: 'fixed', left: Math.max(4, left), top: Math.max(4, top), zIndex: 10001,
-        background: bg, border: `1px solid ${borderBright}`, fontFamily: ff,
-        color: primaryColor, padding: '8px 10px', minWidth: '168px',
-      }}>
-        <div style={{ fontSize: '9px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '6px' }}>
-          MEMBER LIMIT — {party.name}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <input
-            value={val} autoFocus
-            onChange={e => setVal(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
-            onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') onClose(); }}
-            inputMode="numeric"
-            placeholder="∞"
-            style={{
-              width: '54px', minHeight: 0, boxSizing: 'border-box', textAlign: 'center',
-              background: 'transparent', color: primaryColor, border: `1px solid ${hexAlpha(primaryColor, 0.3)}`,
-              padding: '3px 6px', fontFamily: ff, fontSize: '12px', outline: 'none',
-            }}
-          />
-          <button onClick={save} disabled={busy} style={{
-            minHeight: 0, boxSizing: 'border-box', padding: '4px 8px', fontSize: '10px', fontFamily: ff,
-            background: hexAlpha(primaryColor, 0.2), border: `1px solid ${hexAlpha(primaryColor, 0.6)}`,
-            color: primaryColor, cursor: 'pointer', fontWeight: 'bold',
-          }}>{busy ? '…' : 'SET'}</button>
-          <button onClick={() => setVal('')} title="Unlimited" style={{
-            minHeight: 0, boxSizing: 'border-box', padding: '4px 6px', fontSize: '10px', fontFamily: ff,
-            background: 'transparent', border: `1px solid ${hexAlpha(primaryColor, 0.3)}`,
-            color: hexAlpha(primaryColor, 0.7), cursor: 'pointer',
-          }}>∞</button>
-        </div>
-        <div style={{ fontSize: '8px', opacity: 0.5, marginTop: '5px' }}>
-          {val.trim() === '' ? 'Blank = unlimited' : '2–50'}
-        </div>
-        {err && <div style={{ color: '#FF6060', fontSize: '10px', marginTop: '5px' }}>{err}</div>}
-      </div>
-    </>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PartyDescriptionEditor — small modal for owner/co-mod to edit a party description.
-// PATCHes /api/parties/:id with { description } and calls onSaved on success.
-// ─────────────────────────────────────────────────────────────────────────────
-function PartyDescriptionEditor({
-  party, primaryColor, theme, onClose, onSaved,
-}: {
-  party: Party;
-  primaryColor: string;
-  theme: WebTheme;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [val, setVal] = React.useState(party.description ?? '');
-  const [busy, setBusy] = React.useState(false);
-  const [err, setErr] = React.useState<string | null>(null);
-  const ff = theme.fontFamily;
-  const bg = hexToRgba(theme.backgroundColor, Math.min(1, theme.bgAlpha * 1.6));
-  const border = hexAlpha(primaryColor, 0.3);
-
-  async function save() {
-    setBusy(true); setErr(null);
-    try {
-      await api.patch(`/api/parties/${party.id}`, { description: val.trim() || null });
-      onSaved();
-    } catch (e: any) {
-      setErr(e?.message || 'Failed to save description');
-    } finally { setBusy(false); }
-  }
-
-  return (
-    <div onMouseDown={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 10001, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onMouseDown={e => e.stopPropagation()} style={{
-        background: bg, border: `1px solid ${border}`, fontFamily: ff, color: primaryColor,
-        padding: '16px', minWidth: '300px', maxWidth: '90vw',
-      }}>
-        <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '12px', letterSpacing: '0.1em' }}>
-          EDIT DESCRIPTION — {party.name}
-        </div>
-        <div style={{ marginBottom: '6px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7 }}>DESCRIPTION (optional)</span>
-          <span style={{ fontSize: '9px', color: val.length >= 270 ? '#FF6060' : hexAlpha(primaryColor, 0.5) }}>{val.length}/300</span>
-        </div>
-        <textarea
-          value={val}
-          onChange={e => setVal(e.target.value)}
-          maxLength={300}
-          rows={3}
-          autoFocus
-          placeholder="Brief description…"
-          onKeyDown={e => { if (e.key === 'Escape') onClose(); }}
-          style={{
-            width: '100%', background: 'transparent', color: primaryColor,
-            border: `1px solid ${border}`, padding: '4px 8px',
-            fontFamily: ff, fontSize: '12px', outline: 'none',
-            boxSizing: 'border-box', resize: 'vertical', minHeight: '54px',
-          }}
-        />
-        {err && <div style={{ color: '#FF6060', fontSize: '11px', margin: '6px 0 0' }}>{err}</div>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
-          <button onClick={onClose} disabled={busy} style={{ padding: '4px 12px', minHeight: 0, boxSizing: 'border-box', background: 'transparent', color: primaryColor, border: `1px solid ${border}`, fontFamily: ff, cursor: 'pointer' }}>CANCEL</button>
-          <button onClick={save} disabled={busy} style={{ padding: '4px 14px', minHeight: 0, boxSizing: 'border-box', background: hexAlpha(primaryColor, 0.2), color: primaryColor, border: `1px solid ${hexAlpha(primaryColor, 0.6)}`, fontFamily: ff, fontWeight: 'bold', cursor: 'pointer' }}>
-            {busy ? 'SAVING…' : 'SAVE'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PartyInviteModal — in-overlay invite dialog (replaces the dead prompt()-based
-// invite button). Two modes:
-//   • Invite directly: debounced autocomplete → POST /invite { userId }.
-//   • Post a public invitation (PUBLIC parties only): channel picker → POST
-//     /invite-public { channelId }.
-// ─────────────────────────────────────────────────────────────────────────────
-interface InviteSearchResult { userId: string; displayName: string; avatarUrl: string | null }
-
-function PartyInviteModal({
-  party, channels, primaryColor, theme, borderBright, fontSize, onClose,
-}: {
-  party: Party;
-  // The postable sub-channels (General/Trading/Events/Raids), NOT the main tabs.
-  channels: { id: string; name: string }[];
-  primaryColor: string;
-  theme: WebTheme;
-  borderBright: string;
-  fontSize: number;
-  onClose: () => void;
-}) {
-  const ff = theme.fontFamily;
-  const bg = hexToRgba(theme.backgroundColor, Math.min(1, theme.bgAlpha * 1.6));
-  const border = hexAlpha(primaryColor, 0.3);
-  // FULLY OPAQUE input/popover backgrounds. A semi-transparent input bg
-  // (theme.inputAlpha can be ~0.53) lets the global body::after scanline gradient
-  // show through the field, which reads as a horizontal "line through" the
-  // text. Forcing alpha=1 on the modal's own inputs kills that artifact
-  // without touching any other dashboard input.
-  const opaqueInputBg = hexToRgba(theme.inputBgColor, 1);
-  const opaquePopBg = hexToRgba(theme.backgroundColor, 1);
-  const isPublic = !party.isPrivate;
-
-  const [q, setQ] = React.useState('');
-  const [results, setResults] = React.useState<InviteSearchResult[]>([]);
-  const [searching, setSearching] = React.useState(false);
-  const [notice, setNotice] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  // Selected user for the explicit SEND INVITATION button (top section).
-  const [selectedUser, setSelectedUser] = React.useState<InviteSearchResult | null>(null);
-  const [inviting, setInviting] = React.useState(false);
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
-  // Public-invitation channel — SINGLE select (one channel per post). The cooldown
-  // is global (applies across ALL channels), so only one target at a time.
-  const [selectedChannelId, setSelectedChannelId] = React.useState<string>(
-    channels[0]?.id ?? '',
-  );
-  const [channelMenuOpen, setChannelMenuOpen] = React.useState(false);
-  const [posting, setPosting] = React.useState(false);
-  // Cooldown countdown (ms remaining) — set when the server returns 429 with
-  // retryAfterMs, ticks down to zero, then re-enables POST INVITATION.
-  const [cooldownMs, setCooldownMs] = React.useState(0);
-
-  React.useEffect(() => {
-    if (cooldownMs <= 0) return;
-    const t = setInterval(() => {
-      setCooldownMs((ms) => Math.max(0, ms - 1000));
-    }, 1000);
-    return () => clearInterval(t);
-  }, [cooldownMs > 0]);
-
-  // (idle auto-hide hold for this modal is handled centrally by the parent's
-  // `anyOverlayUiOpen` effect via `inviteModalFor` — do NOT poke __fcmMenuOpen
-  // here, or unmounting this child would clobber the flag while another modal
-  // is still open.)
-
-  // Debounced autocomplete against the backend.
-  React.useEffect(() => {
-    const term = q.trim();
-    if (term.length === 0) { setResults([]); setSearching(false); return; }
-    setSearching(true);
-    const t = setTimeout(async () => {
-      try {
-        const res = await api.get<{ results: InviteSearchResult[] }>(
-          `/api/parties/${party.id}/invite-search?q=${encodeURIComponent(term)}`,
-        );
-        setResults(res?.results ?? []);
-      } catch {
-        setResults([]);
-      } finally { setSearching(false); }
-    }, 280);
-    return () => clearTimeout(t);
-  }, [q, party.id]);
-
-  // Pick a user from the autocomplete (selects; the send happens via the button).
-  const selectUser = (r: InviteSearchResult) => {
-    setSelectedUser(r);
-    setQ(r.displayName);
-    setResults([]);
-    setNotice(null);
-    // Keep focus in the search input while results show / after selection.
-    searchInputRef.current?.focus();
-  };
-
-  const sendInvite = async () => {
-    if (!selectedUser) return;
-    setInviting(true); setNotice(null);
-    try {
-      await api.post(`/api/parties/${party.id}/invite`, { userId: selectedUser.userId });
-      setNotice({ kind: 'ok', text: `Invited ${selectedUser.displayName}` });
-      setSelectedUser(null);
-      setQ('');
-    } catch (e: any) {
-      setNotice({ kind: 'err', text: e?.message || 'Invite failed' });
-    } finally { setInviting(false); }
-  };
-
-  const selectChannel = (id: string) => {
-    setSelectedChannelId(id);
-    setChannelMenuOpen(false);
-  };
-
-  const postPublic = async () => {
-    if (!selectedChannelId) return;
-    // Global cooldown: block (and explain) if they try to post to ANY channel
-    // while the cooldown is active.
-    if (cooldownMs > 0) {
-      setNotice({ kind: 'err', text: `Cooldown active — you can post another invitation in ${cooldownLabel}.` });
-      return;
-    }
-    setPosting(true); setNotice(null);
-    try {
-      await api.post(`/api/parties/${party.id}/invite-public`, { channelIds: [selectedChannelId] });
-      setNotice({ kind: 'ok', text: 'Invitation posted' });
-      // Optimistically start the 5-minute cooldown locally.
-      setCooldownMs(5 * 60 * 1000);
-    } catch (e: any) {
-      // Surface the server 429 cooldown message and start the countdown from
-      // the server-provided retryAfterMs when present.
-      const retry = e?.data?.retryAfterMs;
-      if (typeof retry === 'number' && retry > 0) setCooldownMs(retry);
-      setNotice({ kind: 'err', text: e?.message || 'Could not post invitation' });
-    } finally { setPosting(false); }
-  };
-
-  const cooldownLabel = (() => {
-    if (cooldownMs <= 0) return '';
-    const totalSec = Math.ceil(cooldownMs / 1000);
-    const mm = Math.floor(totalSec / 60);
-    const ss = totalSec % 60;
-    return mm > 0 ? `${mm}m ${ss}s` : `${ss}s`;
-  })();
-
-  return (
-    <div onMouseDown={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 10001, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onMouseDown={e => e.stopPropagation()} style={{ background: bg, border: `1px solid ${border}`, fontFamily: ff, color: primaryColor, padding: '16px', width: '340px', maxWidth: '92vw' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '12px' }}>
-          <div style={{ fontSize: '14px', fontWeight: 'bold', letterSpacing: '0.08em' }}>INVITE TO {(party.name || '').toUpperCase()}</div>
-          <button onClick={onClose} style={{ minHeight: 0, boxSizing: 'border-box', background: 'none', border: 'none', color: hexAlpha(primaryColor, 0.6), cursor: 'pointer', fontSize: '14px', padding: 0, lineHeight: 1 }}>✕</button>
-        </div>
-
-        {/* Direct invite */}
-        <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '4px' }}>INVITE A USER</div>
-        {/* Anchor so the autocomplete popover sits directly under the input.
-            NOTE: this Electron Chromium build computes `body { display: inline }`,
-            so the popover + its rows need explicit display/flexDirection or they
-            collapse inline/horizontal. */}
-        <div style={{ position: 'relative', display: 'block' }}>
-          <input
-            ref={searchInputRef}
-            value={q}
-            onChange={e => { setQ(e.target.value); setSelectedUser(null); }}
-            placeholder="Search by name…"
-            autoFocus
-            style={{ display: 'block', width: '100%', boxSizing: 'border-box', background: opaqueInputBg, color: theme.textColor, border: `1px solid ${border}`, padding: '5px 8px', fontFamily: ff, fontSize: '12px', outline: 'none', textDecoration: 'none', backgroundImage: 'none', appearance: 'none' }}
-          />
-          {(searching || results.length > 0 || (q.trim().length > 0 && !selectedUser)) && (
-            <div
-              className="fcm-scrollbar"
-              style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 5, display: 'flex', flexDirection: 'column', maxHeight: '180px', overflowY: 'auto', marginTop: '2px', background: opaquePopBg, border: `1px solid ${hexAlpha(primaryColor, 0.3)}` }}
-            >
-              {searching && results.length === 0 && (
-                <div style={{ display: 'block', padding: '6px 8px', fontSize: '11px', opacity: 0.5 }}>Searching…</div>
-              )}
-              {!searching && q.trim().length > 0 && results.length === 0 && (
-                <div style={{ display: 'block', padding: '6px 8px', fontSize: '11px', opacity: 0.5 }}>No users found.</div>
-              )}
-              {results.map(r => (
-                <div key={r.userId}
-                  onClick={() => selectUser(r)}
-                  onMouseEnter={e => (e.currentTarget.style.background = hexAlpha(primaryColor, 0.1))}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 8px', cursor: 'pointer' }}
-                >
-                  <Avatar avatarUrl={r.avatarUrl} name={r.displayName} size={Math.max(18, fontSize + 6)} primaryColor={primaryColor} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: '12px', color: primaryColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.displayName}</span>
-                  <span style={{ fontSize: '10px', color: hexAlpha(primaryColor, 0.5) }}>select</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        {selectedUser && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '11px', opacity: 0.85 }}>
-            <span style={{ opacity: 0.6 }}>Selected:</span>
-            <span style={{ color: primaryColor, fontWeight: 'bold' }}>{selectedUser.displayName}</span>
-          </div>
-        )}
-        <button
-          onClick={sendInvite}
-          disabled={inviting || !selectedUser}
-          style={{ minHeight: 0, boxSizing: 'border-box', width: '100%', height: '30px', marginTop: '8px', padding: '0 12px', fontSize: '11px', fontFamily: ff, fontWeight: 'bold', letterSpacing: '0.04em', background: !selectedUser ? hexAlpha(primaryColor, 0.06) : hexAlpha(primaryColor, 0.18), color: !selectedUser ? hexAlpha(primaryColor, 0.4) : primaryColor, border: `1px solid ${hexAlpha(primaryColor, !selectedUser ? 0.25 : 0.6)}`, cursor: (inviting || !selectedUser) ? 'default' : 'pointer', whiteSpace: 'nowrap' }}
-        >{inviting ? 'SENDING…' : 'SEND INVITATION'}</button>
-
-        {/* Public invitation — public parties only. */}
-        {isPublic ? (
-          <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: `1px solid ${hexAlpha(primaryColor, 0.15)}` }}>
-            <div style={{ fontSize: '10px', letterSpacing: '0.08em', opacity: 0.7, marginBottom: '4px' }}>POST A PUBLIC INVITATION</div>
-            {/* Single-select channel dropdown (Pip-Boy) — one channel per post. */}
-            <div style={{ position: 'relative', display: 'block' }}>
-              <button
-                onClick={() => setChannelMenuOpen(o => !o)}
-                style={{ minHeight: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', height: '30px', padding: '0 8px', background: opaqueInputBg, color: theme.textColor, border: `1px solid ${border}`, fontFamily: ff, fontSize: '12px', cursor: 'pointer', textAlign: 'left' }}
-              >
-                <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {channels.find(c => c.id === selectedChannelId)?.name ?? 'Select a channel…'}
-                </span>
-                <span style={{ marginLeft: '6px', opacity: 0.6 }}>{channelMenuOpen ? '▲' : '▼'}</span>
-              </button>
-              {channelMenuOpen && (
-                <div
-                  className="fcm-scrollbar"
-                  style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 5, display: 'flex', flexDirection: 'column', maxHeight: '180px', overflowY: 'auto', marginTop: '2px', background: opaquePopBg, border: `1px solid ${hexAlpha(primaryColor, 0.3)}` }}
-                >
-                  {channels.map(c => {
-                    const selected = c.id === selectedChannelId;
-                    return (
-                      <div key={c.id}
-                        onClick={() => selectChannel(c.id)}
-                        onMouseEnter={e => (e.currentTarget.style.background = hexAlpha(primaryColor, 0.1))}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 8px', cursor: 'pointer', fontSize: '12px' }}
-                      >
-                        {/* Radio dot — single selection. */}
-                        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '14px', height: '14px', flex: '0 0 auto', borderRadius: '50%', border: `1px solid ${hexAlpha(primaryColor, 0.6)}`, background: 'transparent' }}>
-                          {selected && <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: hexAlpha(primaryColor, 0.9) }} />}
-                        </span>
-                        <span style={{ flex: 1, minWidth: 0, color: primaryColor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <button
-              onClick={postPublic}
-              disabled={posting || !selectedChannelId || cooldownMs > 0}
-              style={{ minHeight: 0, boxSizing: 'border-box', width: '100%', height: '30px', marginTop: '8px', padding: '0 12px', fontSize: '11px', fontFamily: ff, fontWeight: 'bold', letterSpacing: '0.04em', background: (!selectedChannelId || cooldownMs > 0) ? hexAlpha(primaryColor, 0.06) : hexAlpha(primaryColor, 0.18), color: (!selectedChannelId || cooldownMs > 0) ? hexAlpha(primaryColor, 0.4) : primaryColor, border: `1px solid ${hexAlpha(primaryColor, (!selectedChannelId || cooldownMs > 0) ? 0.25 : 0.6)}`, cursor: (posting || !selectedChannelId || cooldownMs > 0) ? 'default' : 'pointer', whiteSpace: 'nowrap' }}
-            >{posting ? 'POSTING…' : cooldownMs > 0 ? `WAIT ${cooldownLabel}` : 'POST INVITATION'}</button>
-            <div style={{ fontSize: '9px', opacity: 0.5, marginTop: '4px' }}>
-              {cooldownMs > 0
-                ? `Cooldown active — you can post another invitation (to any channel) in ${cooldownLabel}.`
-                : 'Drops a joinable invite embed into the chosen channel. 5-minute cooldown between posts, across all channels.'}
-            </div>
-          </div>
-        ) : (
-          <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: `1px solid ${hexAlpha(primaryColor, 0.15)}`, fontSize: '10px', opacity: 0.5 }}>
-            Private party — invite users directly above. Public invitations are disabled.
-          </div>
-        )}
-
-        {notice && (
-          <div style={{ marginTop: '12px', fontSize: '11px', color: notice.kind === 'ok' ? primaryColor : '#FF6060' }}>
-            {notice.kind === 'ok' ? '✓ ' : '⚠ '}{notice.text}
-          </div>
-        )}
       </div>
     </div>
   );

@@ -162,8 +162,8 @@ describe('ChatOverlay private messaging', () => {
       if (path.startsWith('/api/presence/same-server')) {
         return Promise.resolve({ serverEndpoint: null, users: [], totalChatMod: 0, allPlayers: null });
       }
-      if (path.startsWith('/api/parties/invites')) return Promise.resolve({ invites: [] });
-      if (path.startsWith('/api/parties')) return Promise.resolve({ parties: [] });
+      if (path === '/api/guilds/me') return Promise.resolve({ guild: null, rank: null, invites: [], applications: [] });
+      if (path.startsWith('/api/guilds')) return Promise.resolve({ guilds: [], nextCursor: null });
       if (path.startsWith('/api/block/search')) {
         return Promise.resolve({ results: searchResultsForTest });
       }
@@ -241,7 +241,7 @@ describe('ChatOverlay private messaging', () => {
     fireEvent.keyDown(composer, { key: 'Enter', code: 'Enter' });
     const sent = wsInstances[wsInstances.length - 1].sentFrames;
     expect(sent.some(frame => frame.type === 'pm:send' && frame.payload?.content === 'private reply')).toBe(true);
-    expect(sent.some(frame => frame.type === 'chat:send' || frame.type === 'party:send')).toBe(false);
+    expect(sent.some(frame => frame.type === 'chat:send' || frame.type === 'guild:send')).toBe(false);
   });
 
   it('renders sender-aware PM inbox previews without avatars', async () => {
@@ -287,6 +287,40 @@ describe('ChatOverlay private messaging', () => {
     expect(screen.getByText('Stealthmog: meet at whitespring?')).toBeTruthy();
     expect(screen.getByText('You: omw')).toBeTruthy();
     expect(container.querySelector('[data-pm-inbox="true"] img')).toBeNull();
+  });
+
+  it('renders the other participant\'s [GUILD] chip from pm:list and keeps it on live messages', async () => {
+    const { container } = renderOverlay({ id: 'user-me', username: 'You', role: 'user' });
+    await screen.findByText('PM');
+    await act(async () => {
+      emitWs({
+        type: 'pm:list',
+        payload: {
+          conversations: [{
+            conversationId: 'conv-1', otherUserId: 'user-other', otherDisplayName: 'Stealthmog',
+            otherGuildTag: 'RAID', otherGuildColor: '#8CDB57',
+            lastMessagePreview: 'hi', lastMessageSenderId: 'user-other', lastMessageAt: '2026-06-25T15:53:00.000Z', unreadCount: 0,
+          }, {
+            conversationId: 'conv-2', otherUserId: 'user-friend', otherDisplayName: 'LocalDevLT',
+            lastMessagePreview: 'omw', lastMessageSenderId: 'user-me', lastMessageAt: '2026-06-25T15:52:00.000Z', unreadCount: 0,
+          }],
+        },
+      });
+    });
+    fireEvent.click(screen.getByText('PM'));
+    await screen.findByPlaceholderText('Type to search...');
+    const chips = () => [...container.querySelectorAll('[data-pm-inbox="true"] [data-fcm-guild-tag="true"]')] as HTMLElement[];
+    await waitFor(() => expect(chips().map(el => el.textContent)).toEqual(['[RAID]']));
+    expect(chips()[0].style.color).toBe('rgb(140, 219, 87)');
+    // A live pm:message has no guild identity; the chip resolved by pm:list stays.
+    await act(async () => {
+      emitWs({ type: 'pm:message', payload: {
+        id: 'pm-live', conversationId: 'conv-1', senderId: 'user-other', senderName: 'Stealthmog', recipientId: 'user-me',
+        content: 'still here', createdAt: '2026-06-25T16:00:00.000Z',
+      } });
+    });
+    await waitFor(() => expect(screen.getByText('Stealthmog: still here')).toBeTruthy());
+    expect(chips().map(el => el.textContent)).toEqual(['[RAID]']);
   });
 
   it('filters PM inbox conversations by name and sender-aware preview text', async () => {

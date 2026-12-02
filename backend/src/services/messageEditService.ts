@@ -16,7 +16,7 @@ export class MessageEditError extends Error {
   }
 }
 
-export type EditableMessageSource = 'party' | 'pm' | string;
+export type EditableMessageSource = 'guild' | 'pm' | string;
 
 export interface EditOwnedMessageInput {
   userId: string;
@@ -64,31 +64,32 @@ async function assertAllowedByAutoMod(content: string, target: string, user: Rec
 /**
  * Edit a message only when the authenticated user owns the persisted row.
  * Source-specific identifiers are deliberately required so a client cannot
- * turn a party/private message id into a channel-message update.
+ * turn a guild/private message id into a channel-message update.
  */
 export async function editOwnedMessage(input: EditOwnedMessageInput): Promise<EditedMessage> {
   return runRequiredBundle('moderation', 'messageEditService:25b1b8cefb45', async () => {
-  const isParty = input.source === 'party';
+  const isGuild = input.source === 'guild';
   const isPrivate = input.source === 'pm';
   const maxLength = isPrivate ? EDITABLE_PRIVATE_MESSAGE_MAX_LENGTH : EDITABLE_MESSAGE_MAX_LENGTH;
   const content = validateContent(input.content, maxLength);
   const editedAt = new Date();
 
-  if (isParty) {
-    if (!input.channelId) throw new MessageEditError('Invalid partyId.', 400);
+  if (isGuild) {
+    if (!input.channelId) throw new MessageEditError('Invalid guildId.', 400);
 
-    const membership = await prisma.partyMember.findFirst({
-      where: { partyId: input.channelId, userId: input.userId },
+    // guild_members.user_id is unique: the author must still belong to this guild.
+    const membership = await prisma.guildMember.findFirst({
+      where: { guildId: input.channelId, userId: input.userId },
       select: { userId: true },
     });
-    if (!membership) throw new MessageEditError('You are not a member of this party.', 403);
+    if (!membership) throw new MessageEditError('You are not a member of this guild.', 403);
 
     await assertAllowedByAutoMod(content, input.channelId, input.user);
     const updated = await runRequiredMutation('moderation', '63c94495c2680b9a2f4fd1e2', { stage: 'primary-write-unconfirmed' }, () => prisma.$executeRaw`
-      UPDATE party_messages
+      UPDATE guild_messages
       SET content = ${content}, edited_at = ${editedAt}
       WHERE id = ${input.messageId}::uuid
-        AND party_id = ${input.channelId}::uuid
+        AND guild_id = ${input.channelId}::uuid
         AND user_id = ${input.userId}::uuid
         AND NOT is_deleted`, undefined, undefined, isRowCountNoChange);
     if (updated === 0) throw new MessageEditError('Message not found or not editable.');
@@ -97,7 +98,7 @@ export async function editOwnedMessage(input: EditOwnedMessageInput): Promise<Ed
       messageId: input.messageId,
       userId: input.userId,
       content,
-      source: 'party',
+      source: 'guild',
       channelId: input.channelId,
       editedAt: editedAt.toISOString(),
     };

@@ -50,7 +50,7 @@ See [auth.md](./auth.md) for full details.
 | POST | `/api/users` | public + rate-limited | Register a new install (requires `X-App-Client-Key`) |
 | DELETE | `/api/users/session` | requireAuth | Log out / invalidate session token |
 | GET | `/api/users/mention-search` | public (apiLimiter only) | Username autocomplete for @mentions |
-| GET | `/api/users/:id/profile` | public | Public-safe user profile (excludes ban reason, installToken, endpoint) |
+| GET | `/api/users/:id/profile` | public | Public-safe user profile (excludes ban reason, installToken, endpoint); adds `guildTag` / `guildColor` (hex) when the user is in a tagged guild and guilds are enabled |
 | GET | `/api/users/:id` | requireDiscordRole(owner/admin/mod) | Full user record |
 | GET | `/api/users/:id/aliases` | requireDiscordRole(owner/admin/mod) | Username alias history |
 | GET | `/api/users/:id/messages` | requireDiscordRole(owner/admin/mod) | Messages by user |
@@ -138,60 +138,85 @@ unconfirmed attribution returns HTTP 503 under the [audit attribution rules](aut
 
 ---
 
-## Parties (`/api/parties`)
+## Guilds (`/api/guilds`)
 
-Feature-gated: all routes return 404 when `PARTIES_ENABLED=false` (default).
+Guilds replaced parties (product spec: [docs/product/guilds.md](../product/guilds.md)). One guild per
+user, enforced by the unique `guild_members.user_id` index. `/api/parties` and `/api/admin/parties`
+are gone (404), so old clients hide their Party tab.
 
-Public (unauthenticated) endpoints registered before the auth-gated mount:
+Feature-gated: every guild route returns 404 when `GUILDS_ENABLED=false`. The flag defaults
+**on** outside production and **off** in production; an explicit `GUILDS_ENABLED` value always
+wins (`config/features.ts`, read per request). Errors are RFC 7807 with the guild rule's message
+in `detail` and, for client errors, a stable `code` (below); success bodies are wrapped in
+`{ "data": … }`. Malformed guild ids return 404 (`guild_not_found`).
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/parties/public` | public (partiesListLimiter) | List public parties (logged-out website overlay) |
-| GET | `/api/parties/public/:id/messages` | public (partiesListLimiter) | Messages in a public party |
-
-Authenticated endpoints (`requireClientAuth` applied to whole router):
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/api/parties` | requireClientAuth + partiesListLimiter | List/search parties |
-| POST | `/api/parties` | requireClientAuth + partyCreateLimiter | Create party |
-| POST | `/api/parties/upload-image` | requireClientAuth + partyImageUploadLimiter | Upload party image (multer, 8 MB) |
-| GET | `/api/parties/invites` | requireClientAuth | My pending invites |
-| POST | `/api/parties/invites/:id/accept` | requireClientAuth | Accept invite |
-| POST | `/api/parties/invites/:id/decline` | requireClientAuth | Decline invite |
-| GET | `/api/parties/:id` | requireClientAuth | Party details |
-| GET | `/api/parties/:id/members` | requireClientAuth | Party members |
-| GET | `/api/parties/:id/invite-search` | requireClientAuth + partiesListLimiter | Search users to invite |
-| PATCH | `/api/parties/:id` | requireClientAuth | Update party settings |
-| POST | `/api/parties/:id/join` | requireClientAuth + partyJoinLimiter | Join party |
-| POST | `/api/parties/:id/leave` | requireClientAuth | Leave party |
-| DELETE | `/api/parties/:id` | requireClientAuth | Delete party |
-| POST | `/api/parties/:id/invite` | requireClientAuth + partyInviteLimiter | Invite a user |
-| POST | `/api/parties/:id/invite-public` | requireClientAuth + partyInviteLimiter | Invite via public link |
-| POST | `/api/parties/:id/kick` | requireClientAuth | Kick member |
-| POST | `/api/parties/:id/promote` | requireClientAuth | Promote member to co-mod |
-| POST | `/api/parties/:id/demote` | requireClientAuth | Demote co-mod |
-
-Admin party endpoints (see server.ts lines 1042–1050):
+Public (unauthenticated, registered before the auth-gated mount):
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/admin/parties` | requireDiscordRole(owner/admin) | List all parties |
-| GET | `/api/admin/parties/:id` | requireDiscordRole(owner/admin) | Party details |
-| GET | `/api/admin/parties/:id/messages` | requireDiscordRole(owner/admin) | Party messages |
-| DELETE | `/api/admin/parties/:partyId/messages/:messageId` | requireDiscordRole(owner/admin) | Delete party message |
+| GET | `/api/guilds/public` | public (guildsListLimiter) | Directory fields only (`?q=&recruitment=&cursor=&limit=`); never rosters, chat, MOTD or settings |
 
-Debug mirrors under `/admin/debug/parties/*` use `requireAdminKey` with the same handlers.
+Authenticated endpoints (`requireClientAuth` on the whole router):
 
-**Per-party capacity guard.** When a party sets `maxMembers`, both `POST /api/parties/:id/join`
-and `POST /api/parties/invites/:id/accept` enforce the limit and return **`409 "Party is full"`**
-when it is reached. The check is race-safe: each path runs the capacity count and the member
-insert inside a single `prisma.$transaction` that first takes a row lock on the party
-(`SELECT id FROM parties WHERE id = … FOR UPDATE`). Concurrent joins/accepts for the same party
-serialize on that lock, so they cannot both read a stale count below the cap and both insert —
-membership never exceeds `maxMembers`. (A bare transaction without the row lock would NOT be
-safe under READ COMMITTED, since `count()` takes no lock and cannot see another transaction's
-uncommitted insert.) Idempotent re-accept of an existing membership is exempt from the cap.
+| Method | Path | Limiter | Description |
+|--------|------|---------|-------------|
+| GET | `/api/guilds` | guildsListLimiter | Directory, activity-ranked; `q` matches name or tag prefix, `recruitment`, offset `cursor`, `limit` (max 100) |
+| POST | `/api/guilds` | guildCreateLimiter | Create (`name`, optional `tag`, `color`, `description`, `recruitment`) → 201. `recruitment` is `open`, `apply` or `invite`. Requires a linked Discord account, not muted/banned, not already in a guild |
+| GET | `/api/guilds/me` | guildsListLimiter | `{ guild, rank, joinedAt, pendingApplicationCount, invites, applications }`. `guild` uses the serialized shape (`color` = preset id, `colorHex` = hex); invites carry `id, guildId, guildName, guildTag, guildColorHex, inviterName, createdAt` |
+| POST | `/api/guilds/upload-emblem` | guildEmblemUploadLimiter | Emblem upload (multer memory, raster formats only); returns the URL to save with PATCH |
+| GET | `/api/guilds/:id` | guildsListLimiter | Profile (members see MOTD) |
+| GET | `/api/guilds/:id/members` | guildsListLimiter | Roster (members only) |
+| GET | `/api/guilds/:id/messages` | guildsListLimiter | Guild chat history (`before`, `limit`; members only) |
+| PATCH | `/api/guilds/:id` | guildInviteLimiter | Edit `name`, `tag`, `color`, `description`, `recruitment`, `emblemUrl` (Guild Master); `motd` (Officer+) |
+| DELETE | `/api/guilds/:id` | guildInviteLimiter | Disband (Guild Master) |
+| POST | `/api/guilds/:id/join` | guildJoinLimiter | Join an `open` guild |
+| POST | `/api/guilds/:id/apply` | guildJoinLimiter | Apply to an `apply` guild (`message`) → 201; max 3 pending per user |
+| GET | `/api/guilds/:id/applications` | guildsListLimiter | Pending applications (Officer+) |
+| POST | `/api/guilds/:id/applications/:appId/approve` · `/deny` | guildInviteLimiter | Review an application (Officer+) |
+| DELETE | `/api/guilds/applications/:appId` | guildJoinLimiter | Withdraw my application |
+| GET | `/api/guilds/:id/invite-search` | guildsListLimiter | `?q=` (2+ chars) → `{ users: [{ userId, displayName, avatarUrl, inGuild }] }`, max 10, blocked users excluded (Officer+) |
+| POST | `/api/guilds/:id/invite` | guildInviteLimiter | Invite `userId` → 201 (Officer+) |
+| POST | `/api/guilds/invites/:inviteId/accept` · `/decline` | guildJoinLimiter | Answer an invite |
+| POST | `/api/guilds/:id/leave` | guildJoinLimiter | Leave (the Guild Master must transfer or disband first) |
+| POST | `/api/guilds/:id/kick` | guildInviteLimiter | Remove `userId` (Officers remove Members; the Guild Master removes anyone) |
+| POST | `/api/guilds/:id/promote` · `/demote` | guildInviteLimiter | Change rank of `userId` (Guild Master) |
+| POST | `/api/guilds/:id/transfer` | guildInviteLimiter | Hand Guild Master to `userId` |
+| POST | `/api/guilds/:id/claim` | guildInviteLimiter | Claim leadership after the Guild Master is inactive 60 days (Officer) |
+
+Accounts younger than 3 days cannot use guilds (403). Rule outcomes worth knowing: a full guild is **409 "This guild is full."**; a tag change inside
+the cooldown is **429**; an expired (7-day) invite or application is **410**; a reserved,
+blocklisted or prohibited name/tag is **400**.
+
+Problem `code` values (`GuildError` third argument; `errorHandler` emits a string `code` only on
+4xx): `name_required`, `name_length`, `name_characters`, `name_taken`, `name_held`, `name_blocked`,
+`text_blocked`, `tag_format`, `tag_reserved`, `tag_blocked`, `tag_prohibited`, `tag_taken`,
+`tag_held`, `tag_cooldown`, `not_eligible`, `guild_not_found`, `not_member`, `already_in_guild`,
+`guild_full`, `recruitment_mismatch`, `already_applied`, `application_limit`, `target_in_guild`,
+`already_invited`, `expired`, `master_cannot_leave`, `master_active`. Refusals without a code
+(rank checks, bad input) carry only `detail`.
+
+Staff endpoints (`requireDiscordRole('owner','admin','moderator')`, every action audited):
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/admin/guilds` | List all guilds (`?q=&includeDisbanded=`) |
+| GET / PUT | `/api/admin/guilds/reserved-tags` | Read / replace the extra reserved tag list (`tags`) |
+| GET | `/api/admin/guilds/:id` | Guild detail with roster |
+| GET | `/api/admin/guilds/:id/messages` | Guild chat (`before`, `limit`, `includeDeleted`) |
+| DELETE | `/api/admin/guilds/:id/messages/:messageId` | Soft-delete a guild message |
+| POST | `/api/admin/guilds/:id/reset-tag` · `/reset-name` | Clear the tag / replace the name with a neutral placeholder |
+| DELETE | `/api/admin/guilds/:id/members/:userId` | Remove a member (runs succession if it was the Guild Master) |
+| PATCH | `/api/admin/guilds/:id/cap` | Set `maxMembers` |
+| POST | `/api/admin/guilds/:id/disband` | Disband (`reason`) |
+
+Read-only debug mirrors `/admin/debug/guilds`, `/admin/debug/guilds/:id` and
+`/admin/debug/guilds/:id/messages` use `requireAdminKey`.
+
+**Capacity guard.** Join, application approval and invite acceptance all go through
+`joinWithCapacity`: one `prisma.$transaction` that first locks the guild row
+(`SELECT … FROM guilds WHERE id = … FOR UPDATE`), then counts members and inserts. Concurrent
+joins serialize on that lock, so membership never exceeds `max_members`. (A bare transaction
+without the lock is not safe under READ COMMITTED.)
 
 ---
 
@@ -593,7 +618,7 @@ Read-only dump disconnects cancel reads and await teardown. See
 |--------|------|------|-------------|
 | GET | `/avatars/default` | public | Default Pip-Boy SVG avatar |
 | GET | `/avatars/:discordId` | public | User Discord avatar (streams MinIO, falls back to CDN) |
-| GET | `/party-images/:imageId` | public | Party chat image (streams MinIO) |
+| GET | `/party-images/:imageId` | public | Guild emblems and historical party images (streams MinIO `party-images/` prefix) |
 
 ---
 
@@ -785,7 +810,7 @@ Public endpoints — no auth required. Mounted **before** `requireClientAuth`. S
 
 Key debug mirrors:
 - `/admin/debug/community-stats` ↔ `/api/admin/community-stats`
-- `/admin/debug/parties/*` ↔ `/api/admin/parties/*`
+- `/admin/debug/guilds/*` ↔ `/api/admin/guilds/*` (read-only subset)
 - `/admin/debug/automod-rules` ↔ `/api/moderation/automod-rules`
 - `/admin/debug/automod-violations` ↔ `/api/moderation/automod-violations`
 

@@ -12,7 +12,7 @@ const modelStub = () => ({
 });
 
 const prismaMock = {
-  partyMember: modelStub(),
+  guildMember: modelStub(),
   privateConversation: modelStub(),
   privateMessage: modelStub(),
   $executeRaw: jest.fn().mockResolvedValue(1),
@@ -27,7 +27,7 @@ const {
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_ID = '22222222-2222-4222-8222-222222222222';
 const CHANNEL_ID = '33333333-3333-4333-8333-333333333333';
-const PARTY_ID = '44444444-4444-4444-8444-444444444444';
+const GUILD_ID = '44444444-4444-4444-8444-444444444444';
 const CONVERSATION_ID = '55555555-5555-4555-8555-555555555555';
 const MESSAGE_ID = '66666666-6666-4666-8666-666666666666';
 
@@ -37,7 +37,7 @@ describe('messageEditService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prismaMock.$executeRaw.mockResolvedValue(1);
-    prismaMock.partyMember.findFirst.mockResolvedValue({ userId: USER_ID });
+    prismaMock.guildMember.findFirst.mockResolvedValue({ userId: USER_ID });
     prismaMock.privateConversation.findFirst.mockResolvedValue({ userAId: USER_ID, userBId: OTHER_ID });
     prismaMock.privateMessage.findFirst.mockResolvedValue({ createdAt: new Date('2026-08-24T12:00:00.000Z') });
     engineEvaluate.mockResolvedValue({ block: false });
@@ -79,21 +79,38 @@ describe('messageEditService', () => {
     });
   });
 
-  it('requires party membership before updating a party message', async () => {
-    prismaMock.partyMember.findFirst.mockResolvedValue(null);
+  it('requires guild membership before updating a guild message', async () => {
+    prismaMock.guildMember.findFirst.mockResolvedValue(null);
 
     await expect(editOwnedMessage({
       userId: USER_ID,
       messageId: MESSAGE_ID,
-      content: 'party correction',
-      source: 'party',
-      channelId: PARTY_ID,
+      content: 'guild correction',
+      source: 'guild',
+      channelId: GUILD_ID,
       user,
     })).rejects.toMatchObject({
       name: 'MessageEditError',
       statusCode: 403,
     });
     expect(prismaMock.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('updates an owned guild message for a current member and reports source guild', async () => {
+    const result = await editOwnedMessage({
+      userId: USER_ID,
+      messageId: MESSAGE_ID,
+      content: ' guild correction ',
+      source: 'guild',
+      channelId: GUILD_ID,
+      user,
+    });
+
+    expect(result).toMatchObject({ messageId: MESSAGE_ID, content: 'guild correction', source: 'guild', channelId: GUILD_ID });
+    expect(prismaMock.guildMember.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ guildId: GUILD_ID, userId: USER_ID }),
+    }));
+    expect(prismaMock.$executeRaw).toHaveBeenCalledTimes(1);
   });
 
   it('updates an owned private message only inside the participant conversation', async () => {

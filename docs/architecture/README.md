@@ -72,7 +72,7 @@ Docker Compose on VPS (Dokploy)
     │       └── WebSocket  wss://<host>/ws
     ├── postgres  (port 5432 → 7077 locally)
     ├── redis     (port 6379 → 7078 locally)
-    └── minio     (object storage: avatars, party images)
+    └── minio     (object storage: avatars, guild emblems)
 ```
 
 The backend serves the compiled `admin-dashboard/dist` SPA as static files from the same origin, so the dashboard and API share a domain (no cross-origin WebSocket or cookie issues).

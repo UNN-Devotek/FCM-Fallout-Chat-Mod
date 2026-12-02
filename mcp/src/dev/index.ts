@@ -9,7 +9,7 @@ import { healthGetDef, healthGetHandler, versionGetDef, versionGetHandler } from
 import { wikiSearchDef, wikiSearchHandler, campSearchDef, campSearchHandler } from "./tools/wiki.js";
 import { channelsListDef, channelsListHandler, commandsListDef, commandsListHandler } from "./tools/channels.js";
 import { messagesListDef, messagesListHandler, messagesSendDef, messagesSendHandler } from "./tools/messages.js";
-import { partiesListDef, partiesListHandler, usersSearchDef, usersSearchHandler } from "./tools/parties.js";
+import { guildsListDef, guildsListHandler, usersSearchDef, usersSearchHandler } from "./tools/guilds.js";
 import { wsSnapshotDef, wsSnapshotHandler, wsCountDef, wsCountHandler } from "./tools/ws.js";
 import { simStreamStartDef, simStreamStartHandler, simUsersCreateDef, simUsersCreateHandler } from "./tools/sim.js";
 import { releasesListDef, releasesListHandler } from "./tools/releases.js";
@@ -23,7 +23,7 @@ const toolDefs = [
   commandsListDef,
   messagesListDef,
   messagesSendDef,
-  partiesListDef,
+  guildsListDef,
   usersSearchDef,
   wsSnapshotDef,
   wsCountDef,
@@ -43,7 +43,7 @@ const toolHandlers: Record<string, ToolHandler> = {
   fcm_commands_list: commandsListHandler,
   fcm_messages_list: messagesListHandler,
   fcm_messages_send: messagesSendHandler,
-  fcm_parties_list: partiesListHandler,
+  fcm_guilds_list: guildsListHandler,
   fcm_users_search: usersSearchHandler,
   fcm_ws_snapshot: wsSnapshotHandler,
   fcm_ws_count: wsCountHandler,

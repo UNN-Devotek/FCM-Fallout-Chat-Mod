@@ -1,5 +1,5 @@
 /** Legacy history replies have no request ID. Only an older page for the
- * requested channel may consume a pagination lock; unrelated recovery/party
+ * requested channel may consume a pagination lock; unrelated recovery/guild
  * replies continue through the ordinary merge path. An ambiguous empty reply
  * leaves the lock to expire instead of incorrectly declaring end-of-history. */
 export function isOlderHistoryBatch(

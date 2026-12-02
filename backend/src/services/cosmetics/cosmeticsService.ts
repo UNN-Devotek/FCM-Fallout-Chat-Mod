@@ -28,6 +28,8 @@ import {
   CosmeticRejection,
 } from './validation';
 import { defaultStarColor } from './star';
+import { guildsEnabled } from '../../config/features';
+import { resolveGuildColor } from '../guilds/guildPolicy';
 
 /** Resolved cosmetics as they appear on the wire and in the UI. */
 export interface ResolvedCosmetics {
@@ -43,6 +45,10 @@ export interface ResolvedCosmetics {
   /** Final star colour, or null when the user has no supporter badge. */
   starColor: string | null;
   tier: SupporterTier;
+  /** Guild tag (uppercase) when the user is in a guild that has one. Omitted otherwise. */
+  guildTag?: string;
+  /** Guild colour `#rrggbb`, present only alongside guildTag. */
+  guildColor?: string;
 }
 
 export const EMPTY_COSMETICS = (userId: string): ResolvedCosmetics => ({
@@ -113,8 +119,11 @@ export async function bustCosmeticsCache(userId: string): Promise<void> {
 export async function resolveCosmetics(userId: string): Promise<ResolvedCosmetics> {
   if (!userId) return EMPTY_COSMETICS(userId);
   // Kill switch: return defaults without touching Redis or the DB, so the feature
-  // costs literally nothing while it is off.
-  if (!cosmeticsEnabled()) return EMPTY_COSMETICS(userId);
+  // costs literally nothing while it is off. Guild tags are decorated through
+  // the same pipeline but have their own switch (GUILDS_ENABLED).
+  const supporterOn = cosmeticsEnabled();
+  const guildsOn = guildsEnabled();
+  if (!supporterOn && !guildsOn) return EMPTY_COSMETICS(userId);
 
   try {
     const redis = await getRedisClient();
@@ -125,48 +134,67 @@ export async function resolveCosmetics(userId: string): Promise<ResolvedCosmetic
   }
 
   let resolved = EMPTY_COSMETICS(userId);
-  try {
-    const [row, tier] = await Promise.all([
-      prisma.userCosmetic.findUnique({ where: { userId } }),
-      getSupporterTierByUserId(userId),
-    ]);
+  if (supporterOn) {
+    try {
+      const [row, tier] = await Promise.all([
+        prisma.userCosmetic.findUnique({ where: { userId } }),
+        getSupporterTierByUserId(userId),
+      ]);
 
-    resolved = { ...EMPTY_COSMETICS(userId), tier };
+      resolved = { ...EMPTY_COSMETICS(userId), tier };
 
-    if (tier !== 'none') {
-      resolved.badges = [tier];
-      resolved.starColor = defaultStarColor(tier);
+      if (tier !== 'none') {
+        resolved.badges = [tier];
+        resolved.starColor = defaultStarColor(tier);
+      }
+
+      if (row && row.cosmeticsEnabled) {
+        // Preset wins over a custom hex when both are stored.
+        const preset = findColorPreset(row.colorPresetId);
+        if (preset && tierAtLeast(tier, preset.tier)) {
+          resolved.nameColor = preset.hex;
+        } else if (!preset && row.customColorHex) {
+          // Custom colours are free-tier — the picker is available to everyone.
+          resolved.nameColor = row.customColorHex;
+        }
+
+        // The star remains a fixed glyph, but its colour is an independent catalog
+        // choice. An invalid or lapsed choice safely falls back to the tier default.
+        const starPreset = findColorPreset(row.starColorPresetId);
+        if (starPreset && tier !== 'none' && tierAtLeast(tier, starPreset.tier)) {
+          resolved.starColor = starPreset.hex;
+        }
+
+        const effect = findEffectPreset(row.effectId);
+        if (effect && effect.id !== 'none' && tierAtLeast(tier, effect.tier)) {
+          resolved.effectId = effect.id;
+        }
+
+        if (row.customTag && tierAtLeast(tier, 'overseer')) {
+          resolved.tag = row.customTag;
+        }
+      }
+    } catch (err) {
+      logger.warn({ err, userId }, '[cosmetics] resolve failed — falling back to defaults');
+      return EMPTY_COSMETICS(userId);
     }
+  }
 
-    if (row && row.cosmeticsEnabled) {
-      // Preset wins over a custom hex when both are stored.
-      const preset = findColorPreset(row.colorPresetId);
-      if (preset && tierAtLeast(tier, preset.tier)) {
-        resolved.nameColor = preset.hex;
-      } else if (!preset && row.customColorHex) {
-        // Custom colours are free-tier — the picker is available to everyone.
-        resolved.nameColor = row.customColorHex;
+  if (guildsOn) {
+    try {
+      const guildRow = await prisma.guildMember.findUnique({
+        where: { userId },
+        select: { guild: { select: { tag: true, colorPresetId: true, disbandedAt: true } } },
+      });
+      const guildInfo = guildRow?.guild;
+      if (guildInfo && !guildInfo.disbandedAt && guildInfo.tag) {
+        resolved.guildTag = guildInfo.tag;
+        const hex = resolveGuildColor(guildInfo.colorPresetId);
+        if (hex) resolved.guildColor = hex;
       }
-
-      // The star remains a fixed glyph, but its colour is an independent catalog
-      // choice. An invalid or lapsed choice safely falls back to the tier default.
-      const starPreset = findColorPreset(row.starColorPresetId);
-      if (starPreset && tier !== 'none' && tierAtLeast(tier, starPreset.tier)) {
-        resolved.starColor = starPreset.hex;
-      }
-
-      const effect = findEffectPreset(row.effectId);
-      if (effect && effect.id !== 'none' && tierAtLeast(tier, effect.tier)) {
-        resolved.effectId = effect.id;
-      }
-
-      if (row.customTag && tierAtLeast(tier, 'overseer')) {
-        resolved.tag = row.customTag;
-      }
+    } catch (err) {
+      logger.warn({ err, userId }, '[cosmetics] guild tag resolve failed (non-fatal)');
     }
-  } catch (err) {
-    logger.warn({ err, userId }, '[cosmetics] resolve failed — falling back to defaults');
-    return EMPTY_COSMETICS(userId);
   }
 
   try {
@@ -237,7 +265,7 @@ export async function attachCosmetics(
 export async function attachCosmeticsToHistory<T extends Record<string, unknown>>(
   payloads: T[],
 ): Promise<T[]> {
-  if (!cosmeticsEnabled() || payloads.length === 0) return payloads;
+  if ((!cosmeticsEnabled() && !guildsEnabled()) || payloads.length === 0) return payloads;
 
   const userIds = new Set<string>();
   for (const payload of payloads) {
@@ -276,6 +304,10 @@ export async function attachCosmeticsToHistory<T extends Record<string, unknown>
     if (cosmetics.tag) fields.tag = cosmetics.tag;
     if (cosmetics.badges.length > 0) fields.badges = cosmetics.badges;
     if (cosmetics.starColor && cosmetics.badges.length > 0) fields.starColor = cosmetics.starColor;
+    if (cosmetics.guildTag) {
+      fields.guildTag = cosmetics.guildTag;
+      if (cosmetics.guildColor) fields.guildColor = cosmetics.guildColor;
+    }
     Object.assign(payload, fields);
   }
 
@@ -490,6 +522,23 @@ export async function pushCosmeticsUpdate(userId: string, cosmetics: ResolvedCos
 }
 
 /**
+ * Bust, re-resolve and push live identity for each user. Guild membership and
+ * tag/colour changes call this for every affected member so open clients
+ * re-render names without reconnecting. Never throws.
+ */
+export async function refreshCosmeticsFor(userIds: string[]): Promise<void> {
+  if (!cosmeticsEnabled() && !guildsEnabled()) return;
+  for (const userId of [...new Set(userIds.filter(Boolean))]) {
+    try {
+      await bustCosmeticsCache(userId);
+      await pushCosmeticsUpdate(userId, await resolveCosmetics(userId));
+    } catch (err) {
+      logger.warn({ err, userId }, '[cosmetics] identity refresh failed (non-fatal)');
+    }
+  }
+}
+
+/**
  * Run a candidate name through the same moderation the register path uses.
  * Returns a short machine reason, or null when the name is acceptable.
  * Fails OPEN on infrastructure errors — a broken filter must not lock everyone out of
@@ -513,6 +562,29 @@ async function isNameBlocked(name: string): Promise<string | null> {
   return null;
 }
 
+/**
+ * Guild identity (`guildTag` plus `guildColor` when known) for each user id, for
+ * payloads that are not chat messages (profile, PM inbox). Reuses the cached
+ * resolver; users without a tagged guild are absent from the map. Never throws.
+ */
+export async function resolveGuildIdentities(
+  userIds: string[],
+): Promise<Map<string, { guildTag: string; guildColor?: string }>> {
+  const out = new Map<string, { guildTag: string; guildColor?: string }>();
+  if (!guildsEnabled()) return out;
+  await Promise.all([...new Set(userIds.filter(Boolean))].map(async (userId) => {
+    try {
+      const cosmetics = await resolveCosmetics(userId);
+      if (cosmetics.guildTag) {
+        out.set(userId, { guildTag: cosmetics.guildTag, ...(cosmetics.guildColor ? { guildColor: cosmetics.guildColor } : {}) });
+      }
+    } catch (err) {
+      logger.warn({ err, userId }, '[cosmetics] guild identity resolve failed (non-fatal)');
+    }
+  }));
+  return out;
+}
+
 /** Moderator action: wipe a user's cosmetics back to defaults (#232). */
 export async function resetCosmetics(userId: string, actorDiscordId: string | null): Promise<ApplyResult> {
   return applyCosmetics({
@@ -531,7 +603,9 @@ export default {
   cosmeticsEnabled,
   bustCosmeticsCache,
   pushCosmeticsUpdate,
+  refreshCosmeticsFor,
   reducedMotionEffect,
+  resolveGuildIdentities,
   EMPTY_COSMETICS,
 };
 module.exports = {
@@ -543,7 +617,9 @@ module.exports = {
   cosmeticsEnabled,
   bustCosmeticsCache,
   pushCosmeticsUpdate,
+  refreshCosmeticsFor,
   reducedMotionEffect,
+  resolveGuildIdentities,
   EMPTY_COSMETICS,
 };
 module.exports.default = module.exports;

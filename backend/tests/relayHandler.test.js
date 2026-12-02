@@ -255,7 +255,7 @@ jest.mock('../src/websocket/handlers', () => ({
   isUserWsConnected:       jest.fn().mockReturnValue(false),
   isPendingDisconnect:     jest.fn().mockReturnValue(false),
   refreshClientIdentity:   jest.fn(),
-  broadcastToPartyMembers: jest.fn(),
+  broadcastToGuildMembers: jest.fn(),
   getConnectedUserIds:     jest.fn().mockReturnValue([]),
   refreshClientBlocks:     jest.fn(),
 }));

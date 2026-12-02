@@ -1486,6 +1486,22 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
   });
 };
 
+  // `/c <message>` from the HUD: guild chat through the shared command path.
+  // The guild message never enters a community channel; the sender gets the
+  // outcome privately on the g= feedback channel.
+  if (/^\/c(?:\s|$)/i.test(body.trim())) {
+    const guildCommand = await tryHandleCommand(body.trim(), identity.linkedUserId!, identity.fo76Name,
+      slugToChannelId(slug) ?? '', slug, null, 0, null);
+    const guildFeedback = guildCommand.handled && guildCommand.actionType === 'guild' ? 'Sent to your guild.'
+      : guildCommand.handled && guildCommand.actionType === 'private' ? guildCommand.botMessage : 'Guild chat is unavailable.';
+    await reply({
+      success: true,
+      messageId: guildCommand.handled && guildCommand.actionType === 'guild' ? guildCommand.messageId : uuidv4(),
+      targetUserId: `FCMHUD/1;g=${encodeURIComponent(guildFeedback.slice(0, 180))}`,
+    });
+    return;
+  }
+
   const giveawayCommand = hudGiveawayCommand(body);
   if (giveawayCommand) {
     if (slug === 'server') {

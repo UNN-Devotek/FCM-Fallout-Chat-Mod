@@ -63,8 +63,9 @@ text-only, so it cannot render images or an overlay inside the picker itself.
 searches linked FCM, Discord, and Steam identities before filing a player report.
 
 `/help` is an ephemeral copy of the complete overlay command reference, including
-all built-in and enabled dynamic commands that apply in Discord. Party-only shortcuts
-are omitted because they are overlay-local. The response is one Discord embed when it
+all built-in and enabled dynamic commands that apply in Discord. The guild `/c` shortcut is
+listed only while guilds are enabled; from Discord it posts to the caller's guild chat and
+confirms privately (guild chat is never bridged). The response is one Discord embed when it
 fits (with private continuation embeds only if future command growth requires them).
 `/appearance` explains
 the private `/name` and `/cosmetics` controls. `/events` without an option lists
@@ -280,6 +281,16 @@ roundtrip probes remain excluded.
   arbitrary badge text is never accepted. The HUD send acknowledgement and live
   event use the same server-resolved identity, so a supporter message typed in-game
   is marked consistently in the HUD, overlay, and Discord relay.
+- Guild tags: when the author belongs to a guild with a tag, the author segment
+  starts with `[TAG] `, before the star: `**[General]** **[ABC] ★ Name**: content`.
+  The tag comes from the server-resolved cosmetics (`relayAuthorCosmetics` in
+  `ingestMessage.ts`) and must match `A-Z0-9`, 2-5 characters, or it is dropped. A
+  decorated author is clamped to Discord's 80-character display-name limit;
+  undecorated authors are unchanged. The relay is not a webhook, so there is no
+  webhook username; the prefix is stored as `discordPrefix` on the message link so
+  edits keep the guild tag the message was sent with. Discord nicknames
+  (`supporterNicknameService.ts`) do not include guild tags, and guild chat is
+  never relayed to Discord.
 - Structured `wiki_share`, `camp_item`, `minerva`, `nuke_codes`, and
   `server_status` metadata is sent as a native Discord embed instead of the text
   prefix. The card has no actor mention, maps are clickable full-size images, and

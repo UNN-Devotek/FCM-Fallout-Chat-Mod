@@ -1,6 +1,6 @@
 # AI Content Moderation (OpenAI Moderation API)
 
-FCM classifies chat messages, usernames, and party names with the
+FCM classifies chat messages, usernames, and guild names/tags with the
 [OpenAI Moderation API](https://developers.openai.com/api/docs/guides/moderation)
 (`omni-moderation-latest`). While enabled and reachable it is the **primary
 content check**, but chat enforcement is deliberately narrow: only high-confidence
@@ -115,7 +115,7 @@ on write by `invalidateAiModerationCache()`.
 | `ai_moderation_enabled` | `false` | **Kill switch.** `false` reverts to keyword-only instantly, no deploy |
 | `ai_moderation_mode` | `shadow` | `shadow` = log only, never acts. `enforce` = block at/above threshold |
 | `ai_moderation_thresholds` | (defaults below) | JSON, category → score, for chat |
-| `ai_moderation_identifier_thresholds` | (defaults below) | JSON, category → score, for usernames/party names |
+| `ai_moderation_identifier_thresholds` | (defaults below) | JSON, category → score, for usernames/guild names and tags |
 
 Anything other than the exact string `enforce` leaves the mode in `shadow` — the
 safe default. Threshold entries outside `(0, 1]` are dropped; malformed JSON
@@ -151,7 +151,7 @@ categories are not recorded as alert-only violations.
 > would block normal play talk. This is the single most important calibration
 > decision in the integration — change it only with real traffic data.
 
-Identifiers use a lower, wider set: usernames and party names are permanent and
+Identifiers use a lower, wider set: usernames and guild names are permanent and
 public, so the bar is stricter than for a message that scrolls past. The Chat
 column does not change identifier moderation.
 
@@ -162,7 +162,7 @@ layers; `shadow` mode keeps those layers active while recording AI calibration d
 `findProhibitedPhrase()`
 (`autoModService.ts`) does **not** work that way — `BASELINE_IDENTIFIER_DENYLIST_PHRASES`
 keeps running regardless, with the AI screen appended after it. Registration and
-party-rename are low-volume so the list costs nothing, and a slur in a permanent
+guild naming are low-volume so the list costs nothing, and a slur in a permanent
 public username is far more damaging than one in chat. A rejection from the AI
 layer returns the phrase `ai:<category>`.
 

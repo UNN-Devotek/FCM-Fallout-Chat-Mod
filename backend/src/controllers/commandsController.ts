@@ -14,7 +14,7 @@ const SYSTEM_TRIGGERS = new Set(['/apply', '/report']);
 // Hard-coded built-ins resolved in commandService before any DB lookup — a DB row with
 // one of these triggers would be silently ignored, so reject creation upfront.
 const RESERVED_BUILTINS = new Set([
-  '/help', '/s', '/g', '/t', '/e', '/r', '/i', '/raid',
+  '/help', '/s', '/g', '/t', '/e', '/r', '/i', '/raid', '/c',
   '/online',
   '/serverstatus', '/server-status', '/nukecodes', '/codes',
   '/wiki', '/camp', '/minerva',

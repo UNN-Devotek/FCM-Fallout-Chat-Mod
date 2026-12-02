@@ -179,7 +179,7 @@ function makeFailoverRedisStore(prefix: string): Store {
  * SECURITY: rate-limit bucket key. Always the client IP, never a client-supplied
  * header. Several of these limiters run on unauthenticated code paths (the global
  * `/api/` mount, `channelsLimiter`, `playerListLimiter` before `requireClientAuth`,
- * the public `/api/parties/public` routes), so `x-auth-token` is attacker-controlled
+ * the public `/api/guilds/public` routes), so `x-auth-token` is attacker-controlled
  * and NOT yet validated when the limiter runs. Keying on it let a caller mint a fresh
  * bucket per request by rotating a random token, defeating the limit entirely. IP-only
  * matches the security-critical `authLimiter` / `debugReportLimiter` / registration keys.
@@ -425,71 +425,72 @@ const applicationsLimiter = rateLimit({
 });
 
 /**
- * Party system rate limiters — all keyed by x-auth-token (authenticated) with
- * fail-open Redis store so a Redis outage doesn't block party operations.
+ * Guild system rate limiters (modelled on the retired party limiters), keyed by
+ * ipKey (session token when authenticated) with the fail-open Redis store so a
+ * Redis outage does not block guild operations.
  */
 
-/** List/search parties: 120 req / min per token. Read-heavy, called on tab open + search input. */
-const partiesListLimiter = rateLimit({
+/** Directory/search/read: 120 req / min. Called on tab open and search input. */
+const guildsListLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: ipKey,
-  store: makeRedisStore('rl_parties_list:'),
+  store: makeRedisStore('rl_guilds_list:'),
   message: {
     type: 'https://fo76chat.app/errors/429',
     title: 'Too Many Requests',
     status: 429,
-    detail: 'Party list rate limit exceeded.',
+    detail: 'Guild list rate limit exceeded.',
   },
 });
 
-/** Create party: 4 req / min per token. Prevents room-spam. */
-const partyCreateLimiter = rateLimit({
+/** Create guild: 4 req / min. */
+const guildCreateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 4,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: ipKey,
-  store: makeRedisStore('rl_parties_create:'),
+  store: makeRedisStore('rl_guilds_create:'),
   message: {
     type: 'https://fo76chat.app/errors/429',
     title: 'Too Many Requests',
     status: 429,
-    detail: 'Party creation rate limit exceeded.',
+    detail: 'Guild creation rate limit exceeded.',
   },
 });
 
-/** Join party: 8 req / min per token. */
-const partyJoinLimiter = rateLimit({
+/** Join, apply and accept-invite: 8 req / min. */
+const guildJoinLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 8,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: ipKey,
-  store: makeRedisStore('rl_parties_join:'),
+  store: makeRedisStore('rl_guilds_join:'),
   message: {
     type: 'https://fo76chat.app/errors/429',
     title: 'Too Many Requests',
     status: 429,
-    detail: 'Party join rate limit exceeded.',
+    detail: 'Guild join rate limit exceeded.',
   },
 });
 
-/** Invite to party: 15 req / min per token. Owners/co-mods inviting members. */
-const partyInviteLimiter = rateLimit({
+/** Invites and other Officer/Guild Master writes: 15 req / min. */
+const guildInviteLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 15,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: ipKey,
-  store: makeRedisStore('rl_parties_invite:'),
+  store: makeRedisStore('rl_guilds_invite:'),
   message: {
     type: 'https://fo76chat.app/errors/429',
     title: 'Too Many Requests',
     status: 429,
-    detail: 'Party invite rate limit exceeded.',
+    detail: 'Guild action rate limit exceeded.',
   },
 });
 
@@ -532,19 +533,19 @@ const campSearchLimiter = rateLimit({
   },
 });
 
-/** Party image upload: 10 uploads / min per token. Prevents storage spam. */
-const partyImageUploadLimiter = rateLimit({
+/** Guild emblem upload: 10 uploads / min. Prevents storage spam. */
+const guildEmblemUploadLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: ipKey,
-  store: makeRedisStore('rl_party_img:'),
+  store: makeRedisStore('rl_guilds_emblem:'),
   message: {
     type: 'https://fo76chat.app/errors/429',
     title: 'Too Many Requests',
     status: 429,
-    detail: 'Party image upload rate limit exceeded.',
+    detail: 'Guild emblem upload rate limit exceeded.',
   },
 });
 
@@ -601,5 +602,5 @@ const cosmeticsAppearanceLimiter = rateLimit({
 
 // ipKey is exported for unit testing: it encodes the security invariant that a
 // bucket key is ALWAYS the client IP and never the spoofable x-auth-token header.
-export { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, partiesListLimiter, partyCreateLimiter, partyJoinLimiter, partyInviteLimiter, partyImageUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };
-module.exports = { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, partiesListLimiter, partyCreateLimiter, partyJoinLimiter, partyInviteLimiter, partyImageUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };
+export { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, guildsListLimiter, guildCreateLimiter, guildJoinLimiter, guildInviteLimiter, guildEmblemUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };
+module.exports = { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, guildsListLimiter, guildCreateLimiter, guildJoinLimiter, guildInviteLimiter, guildEmblemUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };

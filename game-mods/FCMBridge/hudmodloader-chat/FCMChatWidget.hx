@@ -34,6 +34,10 @@ private typedef ChatRecord = {
     var arrivalOrder:Int;
     var serverReplay:Bool;
     @:optional var linkUrl:String;
+    // Guild chip drawn as "[TAG] " before the supporter tag. Display-only: never part of
+    // message identity, dedupe, or echo matching. Absent on older relays.
+    @:optional var guildTag:String;
+    @:optional var guildColor:String;
     // Provider-accepted send with no relay receipt or echo inside FcmReconnect.SEND_CONFIRM_MS.
     @:optional var unconfirmed:Bool;
 }
@@ -582,7 +586,8 @@ class FCMChatWidget extends MovieClip {
             var color = FcmConfig.hudTransportStarColor(carrier);
             updateOptimisticRecord(id, messageId, tag,
                 FcmConfig.hudTransportHasStar(carrier), color, true,
-                FcmConfig.hudTransportNameColor(carrier));
+                FcmConfig.hudTransportNameColor(carrier),
+                FcmConfig.hudTransportGuildTag(carrier), FcmConfig.hudTransportGuildColor(carrier));
             var giveawayFeedback = FcmConfig.hudTransportValue(carrier, "g");
             if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(entry.channel, giveawayFeedback);
             if (giveawayFeedback.length == 0 && _outbox.entries.length == 0 && !_inputOpen) setPrompt(idlePrompt());
@@ -618,6 +623,8 @@ class FCMChatWidget extends MovieClip {
     var _ownTag:String = "";
     var _ownSupporterStar:Bool = false;
     var _ownStarColor:String = "";
+    var _ownGuildTag:String = "";
+    var _ownGuildColor:String = "";
 
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -3849,7 +3856,8 @@ class FCMChatWidget extends MovieClip {
         var ownCosmetics = ownCosmeticsForSend();
         if (!isGiveawayCommand && !isEventCommand) {
             addOptimisticEcho(slug, raw, "", ownCosmetics.tag, ownCosmetics.supporterStar,
-                ownCosmetics.starColor, localUserId, localSendId);
+                ownCosmetics.starColor, localUserId, localSendId,
+                ownCosmetics.guildTag, ownCosmetics.guildColor);
             zfeLog("info", "echo", "created canonical local row; transport deferred ch=" + slug);
         }
 
@@ -3992,6 +4000,15 @@ class FCMChatWidget extends MovieClip {
                     var ackTransportStarColor:String = FcmConfig.hudTransportStarColor(ackHudTransport);
                     if (ackTransportTag.length > 0) ackTag = ackTransportTag;
                     if (ackTransportStarColor.length > 0) ackStarColor = ackTransportStarColor;
+                    // Guild chip: transport first (ZFE strips additive members), then the
+                    // additive JSON fields a raw relay client still receives.
+                    var ackGuildTag:String = FcmConfig.hudTransportGuildTag(ackHudTransport);
+                    var ackGuildColor:String = FcmConfig.hudTransportGuildColor(ackHudTransport);
+                    if (ackGuildTag.length == 0) {
+                        ackGuildTag = FcmConfig.validGuildTag(extractJsonString(rs, "guildTag"));
+                        ackGuildColor = FcmConfig.validGuildColor(ackGuildTag,
+                            extractJsonString(rs, "guildColor"));
+                    }
                     var ackSupporterStar:Bool = FcmConfig.supporterStarPresent(
                         extractJsonBool(rs, "supporterStar")
                             || FcmConfig.hudTransportHasStar(ackHudTransport), ackStarColor);
@@ -3999,14 +4016,17 @@ class FCMChatWidget extends MovieClip {
                         ackHudTransport, FcmConfig.HUD_COSMETICS_TRANSPORT_PREFIX)
                         || rs.indexOf('"tag":') >= 0
                         || rs.indexOf('"supporterStar":') >= 0
-                        || rs.indexOf('"starColor":') >= 0;
+                        || rs.indexOf('"starColor":') >= 0
+                        || rs.indexOf('"guildTag":') >= 0;
                     var ackUpdated:Bool = updateOptimisticRecord(localSendId, messageId, ackTag,
-                        ackSupporterStar, ackStarColor, ackCosmeticsKnown, ackNameColor);
+                        ackSupporterStar, ackStarColor, ackCosmeticsKnown, ackNameColor,
+                        ackGuildTag, ackGuildColor);
                     zfeLog("info", "cosmetics", "sendAck len=" + rs.length
                         + " provider=" + (_api == null ? "none" : _api.provider)
                         + " id=" + (messageId.length > 0 ? "y" : "n")
                         + " transportId=" + (ackTransportMessageId.length > 0 ? "y" : "n")
                         + " tag=" + (ackTag.length > 0 ? "y" : "n")
+                        + " guild=" + (ackGuildTag.length > 0 ? "y" : "n")
                         + " star=" + (ackSupporterStar ? "y" : "n")
                         + " color=" + (ackStarColor.length > 0 ? "y" : "n")
                         + " cosmeticsKnown=" + (ackCosmeticsKnown ? "y" : "n")
@@ -4302,6 +4322,8 @@ class FCMChatWidget extends MovieClip {
         _ownTag = "";
         _ownSupporterStar = false;
         _ownStarColor = "";
+        _ownGuildTag = "";
+        _ownGuildColor = "";
     }
 
     function startConnect():Void {
@@ -4591,6 +4613,8 @@ class FCMChatWidget extends MovieClip {
                 _ownTag = "";
                 _ownSupporterStar = false;
                 _ownStarColor = "";
+                _ownGuildTag = "";
+                _ownGuildColor = "";
             }
             _canRetryHudSend = extractJsonBool(state, "canRetryHudSend");
             _canSendRoomDiagnostics = extractJsonBool(state, "canSendRoomDiagnostics");
@@ -5407,6 +5431,14 @@ class FCMChatWidget extends MovieClip {
             if (transportTag.length > 0) tag = transportTag;
             if (transportStarColor.length > 0) starColor = transportStarColor;
             if (tag.length > 0) wireTagCount++;
+            // Guild chip (display-only). The transport wins; additive JSON is the raw-relay
+            // fallback. Both are re-validated so only A-Z0-9 2-5 and #RRGGBB reach the row.
+            var guildTag:String = FcmConfig.hudTransportGuildTag(hudTransport);
+            var guildColor:String = FcmConfig.hudTransportGuildColor(hudTransport);
+            if (guildTag.length == 0) {
+                guildTag = FcmConfig.validGuildTag(extractJsonString(obj, "guildTag"));
+                guildColor = FcmConfig.validGuildColor(guildTag, extractJsonString(obj, "guildColor"));
+            }
             if (hudTransport.length > 0 && StringTools.startsWith(
                     hudTransport, FcmConfig.HUD_COSMETICS_TRANSPORT_PREFIX)) wireTransportCount++;
             var supporterStar:Bool  = FcmConfig.supporterStarPresent(
@@ -5509,7 +5541,7 @@ class FCMChatWidget extends MovieClip {
                 eventEditAccepted = markSeenEventUpdate(channel, evId);
                 if (!eventEditAccepted) continue;
                 if (replaceHudEventRecord(channel, messageId, body, displayName, tag,
-                        nameColor, starColor, supporterStar)) {
+                        nameColor, starColor, supporterStar, guildTag, guildColor)) {
                     newRecords = true;
                     continue;
                 }
@@ -5547,7 +5579,7 @@ class FCMChatWidget extends MovieClip {
             // cosmetics, but appending a second canonical row would duplicate the message when
             // the event arrives after the optimistic row.
             if (reconcileOwnEcho(messageId, senderUserId, channel, body, displayName, tag,
-                    supporterStar, starColor, nameColor, createdAt, serverReplay)) {
+                    supporterStar, starColor, nameColor, createdAt, serverReplay, guildTag, guildColor)) {
                 ownEchoMatchedCount++;
                 if (_lastEchoMatchMode == "id") ownEchoIdMatchCount++;
                 else ownEchoFallbackMatchCount++;
@@ -5568,6 +5600,7 @@ class FCMChatWidget extends MovieClip {
                 messageId: messageId, senderUserId: senderUserId, pending: false,
                 localSendId: "", pendingAt: 0, sendAccepted: false, linkUrl: transportLinkUrl,
                 createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: serverReplay,
+                guildTag: guildTag, guildColor: guildColor,
             });
             while (_records.length > _cfg.maxMessages) _records.shift();
             if (_bScrolling && FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], channel)) _newWhileScrolled++;
@@ -5715,7 +5748,7 @@ class FCMChatWidget extends MovieClip {
     /** Update one compact event row in place, matching by durable ID or visible event code. */
     function replaceHudEventRecord(channel:String, messageId:String, body:String,
             displayName:String, tag:String, nameColor:String, starColor:String,
-            supporterStar:Bool):Bool {
+            supporterStar:Bool, guildTag:String = "", guildColor:String = ""):Bool {
         var eventCode:String = eventCodeFromHudBody(body);
         for (rec in _records) {
             if (rec.channel != channel) continue;
@@ -5727,6 +5760,8 @@ class FCMChatWidget extends MovieClip {
             rec.color = FcmConfig.parseHexColor(nameColor, -1) >= 0 ? nameColor : "";
             rec.starColor = starColor;
             rec.supporterStar = supporterStar;
+            rec.guildTag = guildTag;
+            rec.guildColor = guildColor;
             rec.body = body;
             if (messageId.length > 0) rec.messageId = messageId;
             return true;
@@ -5777,7 +5812,8 @@ class FCMChatWidget extends MovieClip {
      */
     function reconcileOwnEcho(messageId:String, senderUserId:String, channel:String, body:String,
             displayName:String, tag:String, supporterStar:Bool, starColor:String, nameColor:String = "",
-            createdAt:String = "", serverReplay:Bool = false):Bool {
+            createdAt:String = "", serverReplay:Bool = false,
+            guildTag:String = "", guildColor:String = ""):Bool {
         _lastEchoMatchMode = "";
         var normalized:String = body;
         var pending:Array<FcmEcho.FcmPendingEcho> = [];
@@ -5817,6 +5853,8 @@ class FCMChatWidget extends MovieClip {
         rec.tag = tag;
         rec.supporterStar = supporterStar;
         rec.starColor = starColor;
+        rec.guildTag = guildTag;
+        rec.guildColor = guildColor;
         rec.body = normalized;
         _outbox.remove(rec.localSendId);
         rec.pending = false;
@@ -5825,15 +5863,19 @@ class FCMChatWidget extends MovieClip {
         rec.sendAccepted = false;
         rec.createdAt = createdAt;
         rec.serverReplay = serverReplay;
-        rememberOwnCosmetics(rec.tag, rec.supporterStar, rec.starColor, rec.color, rec.senderUserId);
+        rememberOwnCosmetics(rec.tag, rec.supporterStar, rec.starColor, rec.color, rec.senderUserId,
+            rec.guildTag, rec.guildColor);
         if (FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], channel)) requestRender();
         return true;
     }
 
     /** Store only server-resolved HUD cosmetics for the known local sender. */
     function rememberOwnCosmetics(tag:String, supporterStar:Bool, starColor:String,
-            nameColor:String = "", senderUserId:String = ""):Void {
+            nameColor:String = "", senderUserId:String = "",
+            guildTag:String = "", guildColor:String = ""):Void {
         _ownCosmeticsKnown = true;
+        _ownGuildTag = FcmConfig.validGuildTag(guildTag);
+        _ownGuildColor = FcmConfig.validGuildColor(_ownGuildTag, guildColor);
         _ownTag = tag == null ? "" : tag;
         _ownSupporterStar = supporterStar;
         _ownStarColor = starColor == null ? "" : starColor;
@@ -5849,6 +5891,8 @@ class FCMChatWidget extends MovieClip {
             rec.tag = _ownTag;
             rec.supporterStar = _ownSupporterStar;
             rec.starColor = _ownStarColor;
+            rec.guildTag = _ownGuildTag;
+            rec.guildColor = _ownGuildColor;
         }
     }
 
@@ -5891,16 +5935,19 @@ class FCMChatWidget extends MovieClip {
 
         if (candidate != null) {
             rememberOwnCosmetics(candidate.tag, candidate.supporterStar, candidate.starColor,
-                candidate.color, candidate.senderUserId);
+                candidate.color, candidate.senderUserId, candidate.guildTag, candidate.guildColor);
         }
     }
 
-    function ownCosmeticsForSend():{tag:String, supporterStar:Bool, starColor:String} {
+    function ownCosmeticsForSend():{tag:String, supporterStar:Bool, starColor:String,
+            guildTag:String, guildColor:String} {
         seedOwnCosmeticsFromHistory();
         return {
             tag: _ownCosmeticsKnown ? _ownTag : "",
             supporterStar: _ownCosmeticsKnown && _ownSupporterStar,
-            starColor: _ownCosmeticsKnown ? _ownStarColor : ""
+            starColor: _ownCosmeticsKnown ? _ownStarColor : "",
+            guildTag: _ownCosmeticsKnown ? _ownGuildTag : "",
+            guildColor: _ownCosmeticsKnown ? _ownGuildColor : ""
         };
     }
 
@@ -5962,7 +6009,8 @@ class FCMChatWidget extends MovieClip {
 
     /** Paint a local send immediately; the ACK/event then replaces fallback cosmetics authoritatively. */
     function addOptimisticEcho(channel:String, body:String, messageId:String, tag:String,
-            supporterStar:Bool, starColor:String, senderUserId:String, localSendId:String):Void {
+            supporterStar:Bool, starColor:String, senderUserId:String, localSendId:String,
+            guildTag:String = "", guildColor:String = ""):Void {
         if (senderUserId == null) senderUserId = "";
         _records.push({
             color: _ownNameColor.length > 0 ? _ownNameColor : "", channel: channel, user: _displayName,
@@ -5971,6 +6019,7 @@ class FCMChatWidget extends MovieClip {
             messageId: messageId, senderUserId: senderUserId, pending: true,
             localSendId: localSendId, pendingAt: flash.Lib.getTimer(), sendAccepted: false,
             createdAt: "", arrivalOrder: _nextRecordOrder++, serverReplay: false,
+            guildTag: guildTag, guildColor: guildColor,
         });
         while (_records.length > _cfg.maxMessages) _records.shift();
         if (_bScrolling && FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], channel)) _newWhileScrolled++;
@@ -5979,7 +6028,8 @@ class FCMChatWidget extends MovieClip {
 
     /** Apply the ACK to the exact transaction row; no text/identity search occurs here. */
     function updateOptimisticRecord(localSendId:String, messageId:String, tag:String,
-            supporterStar:Bool, starColor:String, cosmeticsKnown:Bool, nameColor:String = ""):Bool {
+            supporterStar:Bool, starColor:String, cosmeticsKnown:Bool, nameColor:String = "",
+            guildTag:String = "", guildColor:String = ""):Bool {
         if (messageId != null && messageId.length > 0) {
             for (existing in _records) if (!existing.pending && existing.messageId == messageId) {
                 removeOptimisticRecord(localSendId);
@@ -5999,7 +6049,10 @@ class FCMChatWidget extends MovieClip {
                 rec.tag = tag;
                 rec.supporterStar = supporterStar;
                 rec.starColor = starColor;
-                rememberOwnCosmetics(tag, supporterStar, starColor, rec.color, rec.senderUserId);
+                rec.guildTag = guildTag;
+                rec.guildColor = guildColor;
+                rememberOwnCosmetics(tag, supporterStar, starColor, rec.color, rec.senderUserId,
+                    guildTag, guildColor);
             }
             rec.sendAccepted = true;
             if (FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], rec.channel)) requestRender();
@@ -6533,6 +6586,9 @@ class FCMChatWidget extends MovieClip {
             ? " [" + (queuedSend.attempts > 0 ? "sending" : "queued") + "]"
             : (rec.pending && rec.unconfirmed == true ? " [unconfirmed]" : "");
         var rawTag:String = rec.tag == null ? "" : rec.tag;
+        var rawGuild:String = FcmConfig.validGuildTag(rec.guildTag);
+        // Solid text colour only: no StyleSheet, filters, glow or HTML (those crash GFx).
+        var guildColor:Int = FcmConfig.parseHexColor(rec.guildColor, _cfg.textColor);
         var nameColor:Int = FcmConfig.parseHexColor(rec.color, _cfg.senderColor);
         var channelLabel:String = FcmConfig.chanLabel(rec.channel, _canModerate);
         var moderationText:String = "";
@@ -6549,7 +6605,7 @@ class FCMChatWidget extends MovieClip {
                 cachedNbspAdvance(fs), fs);
         }
         var runs = FcmFeedText.compose(channelLabel, moderationText, rawTag, rawUser,
-            rawBody, markerSpaces, deliveryStatus);
+            rawBody, markerSpaces, deliveryStatus, rawGuild);
         _renderStep = "native-wrapped-text";
         var contentTf:TextField = makeFeedTextField("", viewportWidth, fs + 8, true);
         contentTf.text = runs.text;
@@ -6563,7 +6619,9 @@ class FCMChatWidget extends MovieClip {
         formatFeedRange(contentTf, 0, contentTf.length, FONT_BODY, _cfg.textColor);
         formatFeedRange(contentTf, 0, runs.channelEnd, FONT_BOLD, _cfg.channelColor(rec.channel));
         formatFeedRange(contentTf, runs.channelEnd, runs.moderationEnd, FONT_BODY, _cfg.promptColor);
-        formatFeedRange(contentTf, runs.moderationEnd, runs.tagEnd, FONT_BOLD, _cfg.textColor);
+        if (runs.guildEnd > runs.moderationEnd)
+            formatFeedRange(contentTf, runs.moderationEnd, runs.guildEnd, FONT_BOLD, guildColor);
+        formatFeedRange(contentTf, runs.guildEnd, runs.tagEnd, FONT_BOLD, _cfg.textColor);
         formatFeedRange(contentTf, runs.tagEnd, runs.nameStart, FONT_BOLD, _cfg.textColor);
         formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD, nameColor);
         formatFeedRange(contentTf, runs.nameEnd, runs.statusStart, FONT_BODY, _cfg.textColor);
@@ -6608,7 +6666,8 @@ class FCMChatWidget extends MovieClip {
         var plan:FcmEmoji.FcmEmojiPlan;
         var linkSafeBody:String = FcmLink.abbreviateBody(rec.body == null ? "" : rec.body);
         try {
-            plan = FcmEmoji.plan(linkSafeBody, true, rec.user + rec.tag);
+            plan = FcmEmoji.plan(linkSafeBody, true, rec.user + rec.tag
+                + (rec.guildTag == null ? "" : rec.guildTag));
         } catch (error:Dynamic) {
             reportEmojiStatus("planner failed at " + FcmEmoji.stage + ": " + clip200(Std.string(error)));
             return null;
@@ -6752,6 +6811,7 @@ class FCMChatWidget extends MovieClip {
                 : (rec.pending && rec.unconfirmed == true ? "unconfirmed" : "ready");
             var visual:String = visualPart(rec.user) + visualPart(rec.tag) + visualPart(rec.color)
                 + visualPart(rec.supporterStar ? "1" : "0") + visualPart(rec.starColor)
+                + visualPart(rec.guildTag) + visualPart(rec.guildColor)
                 + visualPart(rec.body) + visualPart(rec.linkUrl) + visualPart(rec.senderUserId)
                 + visualPart(rec.pending ? "1" : "0") + visualPart(rec.sendAccepted ? "1" : "0")
                 + visualPart(delivery);

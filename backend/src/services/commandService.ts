@@ -11,6 +11,7 @@ import { GiveawayError } from './giveawayService';
 import { getMinervaInventory, getMinervaStatus } from './minervaService';
 import { bestMatch, getEntry } from './wikiCatalogService';
 import { validateSearchQuery } from '../lib/wikiValidation';
+import { guildsEnabled } from '../config/features';
 
 export const MINERVA_SOURCE_NAME = 'Fallout Builds';
 export const MINERVA_SOURCE_URL = 'https://www.falloutbuilds.com/fo76/minerva';
@@ -39,6 +40,9 @@ export type CommandResult =
   | { handled: true; actionType: 'relay'; relayContent: string; targetChannelId: string; responseColor?: string | null; privateNotice?: string; relayToDiscord: boolean; cancelCooldown?: () => void }
   | { handled: true; actionType: 'private'; botMessage: string; targetChannelId: string; metadata?: Record<string, unknown> | null }
   | { handled: true; actionType: 'report'; reportContent: string; reportType: 'bug' | 'player'; targetChannelId: string }
+  // `/c <message>`: already persisted and fanned out to the sender's guild by
+  // guildChatService; callers only acknowledge it.
+  | { handled: true; actionType: 'guild'; guildId: string; messageId: string; targetChannelId: string }
   ;
 
 // ── Command Cache (60s TTL) ───────────────────────────────────────────────────
@@ -130,7 +134,7 @@ function substituteTemplate(
 
 // ── /help Response Builder ────────────────────────────────────────────────────
 
-export function buildHelpResponse(commands: ChatCommand[], options: { includeParty?: boolean; discordUsage?: boolean } = {}): string {
+export function buildHelpResponse(commands: ChatCommand[], options: { discordUsage?: boolean } = {}): string {
   const lines: string[] = ['◈ VAULT-TEC COMMAND REFERENCE'];
 
   if (options.discordUsage) {
@@ -141,8 +145,8 @@ export function buildHelpResponse(commands: ChatCommand[], options: { includePar
     lines.push('/fcm command:"/g <message>" — run another overlay command');
   }
 
-  // PUBLIC channels — these also relay to Discord. Never describe one as a party
-  // command; the private party shortcuts are listed separately below.
+  // PUBLIC channels — these also relay to Discord. Never describe one as a guild
+  // command; the private guild command is listed separately below.
   lines.push('', '— CHANNEL RELAY (public — also posts to Discord) —');
   lines.push('/g <message> — Send to General');
   lines.push('/t <message> — Send to Trading');
@@ -150,12 +154,9 @@ export function buildHelpResponse(commands: ChatCommand[], options: { includePar
   lines.push('/r (/raid) <message> — Send to Raids');
   lines.push('/i <message> — Send to Infests');
 
-  if (options.includeParty !== false) {
-    lines.push('', '— PARTY (private — only your party sees these) —');
-    lines.push('/recent (/rp) <message> — Send to your most recent party');
-    lines.push('/p1 <message> — Send to your 1st joined party (Party-tab order, left to right)');
-    lines.push('/p2 <message> — Send to your 2nd joined party');
-    lines.push('/p3 <message> — Send to your 3rd joined party');
+  if (guildsEnabled()) {
+    lines.push('', '— GUILD (private — only your guild sees this) —');
+    lines.push('/c <message> — Send to your guild chat');
   }
 
   lines.push('', '— MODERATION —');
@@ -639,10 +640,25 @@ export async function tryHandleCommand(
     };
   }
 
+  // Built-in /c — guild ("clan") chat. Works from every surface that routes
+  // commands here (website, overlay, HUD relay, Discord `/fcm command`) and sends
+  // through the same path as the `guild:send` socket frame. Never relays to Discord.
+  if (trigger === '/c') {
+    if (!args) {
+      return { handled: true, actionType: 'private', botMessage: 'Usage: /c <message> — send to your guild chat.', targetChannelId: channelId };
+    }
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { sendGuildMessage } = require('./guilds/guildChatService') as typeof import('./guilds/guildChatService');
+    const sent = await sendGuildMessage({ userId, content: args });
+    if (!sent.ok) {
+      return { handled: true, actionType: 'private', botMessage: sent.message, targetChannelId: channelId };
+    }
+    return { handled: true, actionType: 'guild', guildId: sent.guildId, messageId: sent.messageId, targetChannelId: sent.guildId };
+  }
+
   // Built-in channel relay shortcuts — first letter of each seeded sub/main channel.
-  // These are PUBLIC channels and relay to Discord (relayToDiscord: true below). The
-  // private party shortcuts are `/recent` / `/rp` / `/p1..3`, resolved client-side —
-  // never document a shortcut here as a party command.
+  // These are PUBLIC channels and relay to Discord (relayToDiscord: true below).
+  // `/g` is General; `/c` above is the private guild command.
   // `/raid` is an alias for `/r`: it was listed in RESERVED_BUILTINS and in the user-facing
   // help but had no handler, so it fell through and posted as literal text.
   const CHANNEL_SHORTCUTS: Record<string, { id: string; name: string }> = {

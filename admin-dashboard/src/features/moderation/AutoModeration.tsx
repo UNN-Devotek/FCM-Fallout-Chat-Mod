@@ -868,7 +868,7 @@ function AiModerationSettings({ settings, isLoading }: { settings: SpamSetting[]
     <div style={{ padding: '12px', background: 'var(--bg-panel)', border: '1px solid var(--border-color)', maxWidth: '520px', marginTop: '20px' }}>
       <h3 style={{ fontSize: '13px', marginTop: 0, color: 'var(--text-secondary)' }}>AI CONTENT MODERATION</h3>
       <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginBottom: '16px' }}>
-        Classifies chat, usernames, and party names with the OpenAI Moderation API.
+        Classifies chat, usernames, and guild names with the OpenAI Moderation API.
         While enabled and reachable it <strong>replaces</strong> the keyword presets and the
         WORD FILTER tab; those return automatically if the API is unreachable.
         Message text is sent to OpenAI &mdash; no username, user ID, or channel.

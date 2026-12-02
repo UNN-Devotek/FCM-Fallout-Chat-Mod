@@ -26,7 +26,7 @@ key for linked identities. Accounts without Discord use
 `chat_slowmode:v2:account:<userId>`. Changing channel, device, native provider or backend
 replica does not reset the allowance. Channel-send handlers re-read the verified
 account Discord identity instead of trusting the connection-time snapshot. Normal socket/server flood guards still apply.
-Private messages and party chat retain their existing separate flood guards.
+Private messages and guild chat retain their existing separate flood guards.
 
 The versioned key isolates this policy from older backend writers during rollout;
 the old three-message state expires separately and cannot overwrite adaptive
@@ -38,7 +38,7 @@ updating before the old rule is fully retired.
 
 Channel and Server moderation calls select `spamPolicy: "shared-chat"` internally.
 This replaces the legacy six-in-ten-seconds check and its one-hour spam mute on
-these paths. AI/word filtering and configured content rules still run. PM, party
+these paths. AI/word filtering and configured content rules still run. PM, guild
 and message-edit moderation keep the default legacy policy. No client payload can
 select or bypass moderation policy.
 

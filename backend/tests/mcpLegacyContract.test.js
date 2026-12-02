@@ -11,7 +11,7 @@ const DEV_ROUTES = [
   ['GET', '/channels'],
   ['GET', '/commands'],
   ['GET', '/messages'],
-  ['GET', '/parties'],
+  ['GET', '/guilds'],
   ['GET', '/users/search'],
   ['GET', '/releases'],
   ['GET', '/ws/snapshot'],
@@ -23,7 +23,7 @@ const DEV_ROUTES = [
 
 const PROD_READ_ROUTES = [
   '/health', '/version', '/channels', '/commands', '/users', '/users/:id',
-  '/users/search', '/messages', '/messages/search', '/parties', '/releases',
+  '/users/search', '/messages', '/messages/search', '/guilds', '/releases',
   '/audit-log', '/reports', '/bans', '/moderation-settings', '/name-blacklist',
   '/community-stats', '/ws/snapshot', '/ws/count', '/wiki/search', '/camp/search',
 ];

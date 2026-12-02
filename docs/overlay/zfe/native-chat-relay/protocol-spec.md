@@ -323,7 +323,9 @@ Response:
   "tag": "X",
   "supporterStar": true,
   "starColor": "#FD4DA6",
-  "targetUserId": "FCMHUD/1;m=msg_1;s=1;c=%23FD4DA6;t=X"
+  "guildTag": "ABC",
+  "guildColor": "#00C8FF",
+  "targetUserId": "FCMHUD/1;m=msg_1;s=1;c=%23FD4DA6;gt=ABC;gc=%2300C8FF;t=X"
 }
 ```
 
@@ -336,6 +338,12 @@ v2.10.16+, `targetUserId` carries the stable `messageId` as `m=...` plus the sam
 from native RPC responses. For older widgets the carrier is omitted. For capable widgets, the
 carrier still includes `m=...` when the response has a stable message ID, even if no cosmetic
 fields are present.
+
+Carrier keys: `m` message ID, `n` name colour, `s=1` supporter star, `c` star colour, `gt` guild
+tag (2-5 `A-Z0-9`), `gc` guild colour (only with `gt`), `t` custom tag, `u` link URL, `h` Server
+history room, and `g` private command feedback (ACK only). `guildTag`, `guildColor`, `gt` and
+`gc` are omitted when the author has no guild tag. They are display-only and never change the
+message ID, the dedupe key or the canonical room.
 
 ### Poll
 

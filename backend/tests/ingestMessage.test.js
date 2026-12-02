@@ -236,6 +236,39 @@ describe('ingestMessage — happy path', () => {
     );
   });
 
+  it('passes the server-resolved guild tag to the Discord relay', async () => {
+    attachCosmetics.mockImplementation(async (payload) => {
+      payload.badges = ['supporter'];
+      payload.guildTag = 'ABC';
+      payload.guildColor = '#00C8FF';
+      return payload;
+    });
+
+    const result = await ingestMessage({
+      userId: 'guild-user', channelId: VALID_CHANNEL_ID, rawContent: 'guild from HUD', source: 'ws',
+    });
+
+    expect(relayToDiscord).toHaveBeenCalledWith(
+      VALID_CHANNEL_ID, expect.any(String), 'guild from HUD', expect.any(String), undefined, undefined,
+      result.messageId, { badges: ['supporter'], guildTag: 'ABC' },
+      messageQueue.add.mock.calls[0][0].createdAt,
+    );
+  });
+
+  it('passes a guild tag without supporter badges to the Discord relay', async () => {
+    attachCosmetics.mockImplementation(async (payload) => {
+      payload.guildTag = 'R4D5';
+      return payload;
+    });
+
+    const result = await ingestMessage({
+      userId: 'guild-user', channelId: VALID_CHANNEL_ID, rawContent: 'guild only', source: 'ws',
+    });
+
+    expect(relayToDiscord.mock.calls[0][7]).toEqual({ guildTag: 'R4D5' });
+    expect(relayToDiscord.mock.calls[0][6]).toBe(result.messageId);
+  });
+
   it('does not broadcast until the persistence job has completed', async () => {
     let releasePersistence;
     const persistenceFinished = new Promise((resolve) => { releasePersistence = resolve; });

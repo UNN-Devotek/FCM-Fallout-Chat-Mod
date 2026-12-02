@@ -48,7 +48,7 @@ the exact commands you run locally. Deeper material lives in sibling docs:
 4. **Respect the hard rules.** Tests must not fork `ChatOverlay.tsx` (mock its import to isolate the
    Electron shell, never duplicate it) and must assert the **public-mode lockdown** as a
    first-class behavior: in public mode the authed WebSocket is never opened and private
-   party/member/invite data is never rendered.
+   guild membership/invite/application data and guild actions are never rendered (only the read-only public guild directory).
 5. **Assert side effects, not throws.** Much of the overlay main process is fire-and-forget with
    swallowed errors. Tests spy on the side effect (IPC send, `setBounds`, `register`) rather than
    expecting a thrown error or return value.
@@ -80,7 +80,7 @@ Narrow renders of one component with its external seams mocked (`api` singleton,
 context). High-value targets:
 
 - **`ChatOverlay.tsx` public-mode lockdown** — composer absent, mod context-menu items absent,
-  authed `WebSocket` constructor never called, party queries disabled.
+  authed `WebSocket` constructor never called, authed guild queries disabled.
 - **`ChatOverlay.tsx` surface parity** — `isPublicMode` is derived from **both** `user` (outlet
   context) and the shell global; tests must control both.
 - Sub-components once exported — `Avatar`, `BlockManagerBody`, `SettingsModal`.
