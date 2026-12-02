@@ -281,6 +281,16 @@ roundtrip probes remain excluded.
   arbitrary badge text is never accepted. The HUD send acknowledgement and live
   event use the same server-resolved identity, so a supporter message typed in-game
   is marked consistently in the HUD, overlay, and Discord relay.
+- Guild tags: when the author belongs to a guild with a tag, the author segment
+  starts with `[TAG] `, before the star: `**[General]** **[ABC] ★ Name**: content`.
+  The tag comes from the server-resolved cosmetics (`relayAuthorCosmetics` in
+  `ingestMessage.ts`) and must match `A-Z0-9`, 2-5 characters, or it is dropped. A
+  decorated author is clamped to Discord's 80-character display-name limit;
+  undecorated authors are unchanged. The relay is not a webhook, so there is no
+  webhook username; the prefix is stored as `discordPrefix` on the message link so
+  edits keep the guild tag the message was sent with. Discord nicknames
+  (`supporterNicknameService.ts`) do not include guild tags, and guild chat is
+  never relayed to Discord.
 - Structured `wiki_share`, `camp_item`, `minerva`, `nuke_codes`, and
   `server_status` metadata is sent as a native Discord embed instead of the text
   prefix. The card has no actor mention, maps are clickable full-size images, and

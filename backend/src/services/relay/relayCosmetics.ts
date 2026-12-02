@@ -2,7 +2,7 @@
  * The small HUD projection understood by the in-game HUD widget.
  *
  * The web clients receive the complete cosmetics object. The HUD only needs the
- * validated name color, custom tag, and immutable supporter marker, so keeping this
+ * validated name color, custom tag, guild tag/color, and immutable supporter marker, so keeping this
  * projection explicit prevents accidental exposure of unsupported effects or
  * arbitrary badge text on the Scaleform surface.
  */
@@ -15,9 +15,14 @@ export interface RelayHudCosmetics {
   starColor?: string;
   nameColor?: string;
   linkUrl?: string;
+  /** Guild tag (2-5 chars, A-Z0-9). Display-only; never identity. */
+  guildTag?: string;
+  /** Guild colour `#rrggbb`; present only alongside guildTag. */
+  guildColor?: string;
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const GUILD_TAG = /^[A-Z0-9]{2,5}$/;
 export const HUD_COSMETICS_TRANSPORT_PREFIX = 'FCMHUD/1;';
 
 /** Project server-resolved cosmetics into the additive chat.v1 HUD fields. */
@@ -26,6 +31,12 @@ export function relayHudCosmetics(source: Record<string, unknown>): RelayHudCosm
   if (typeof source.nameColor === 'string' && HEX_COLOR.test(source.nameColor)) result.nameColor = source.nameColor;
   if (typeof source.tag === 'string' && source.tag.trim()) {
     result.tag = source.tag;
+  }
+  if (typeof source.guildTag === 'string' && GUILD_TAG.test(source.guildTag)) {
+    result.guildTag = source.guildTag;
+    if (typeof source.guildColor === 'string' && HEX_COLOR.test(source.guildColor)) {
+      result.guildColor = source.guildColor;
+    }
   }
   const metadata = source.metadata && typeof source.metadata === 'object'
     ? source.metadata as Record<string, unknown> : null;
@@ -58,6 +69,8 @@ export function withoutRelayHudCosmetics<T extends Record<string, unknown>>(even
   delete next.supporterStar;
   delete next.starColor;
   delete next.nameColor;
+  delete next.guildTag;
+  delete next.guildColor;
   return next as T;
 }
 
@@ -85,6 +98,14 @@ export function relayHudCosmeticTransport(
   if (cosmetics.supporterStar) fields.push('s=1');
   if (cosmetics.starColor && HEX_COLOR.test(cosmetics.starColor)) {
     fields.push(`c=${encodeURIComponent(cosmetics.starColor)}`);
+  }
+  // Guild chip. `g=` is already the private command-feedback key in send ACKs, so the
+  // guild uses two-letter keys that every deployed widget ignores (exact key match).
+  if (typeof cosmetics.guildTag === 'string' && GUILD_TAG.test(cosmetics.guildTag)) {
+    fields.push(`gt=${encodeURIComponent(cosmetics.guildTag)}`);
+    if (cosmetics.guildColor && HEX_COLOR.test(cosmetics.guildColor)) {
+      fields.push(`gc=${encodeURIComponent(cosmetics.guildColor)}`);
+    }
   }
   if (typeof cosmetics.tag === 'string' && cosmetics.tag.trim()) {
     fields.push(`t=${encodeURIComponent(cosmetics.tag)}`);

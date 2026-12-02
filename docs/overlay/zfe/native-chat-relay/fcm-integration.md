@@ -251,6 +251,27 @@ ignore that new key. The widget applies it only to author names; message text, p
 custom tags retain the standard text color. Missing or invalid name colors default to the
 configured sender color. Animated effects remain outside this HUD extension.
 
+Guild tags (see [guilds](../../../product/guilds.md)) travel the same way. The projection adds
+`guildTag` (2-5 characters, `A-Z0-9`) and `guildColor` (`#RRGGBB`, the guild's free colour
+preset) to live, history and ACK frames, and the native-known carrier adds `gt=<tag>` and
+`gc=%23RRGGBB` before `t=`. The guild keys are two letters because the single-letter `g=` key is
+already the private command-feedback line in send ACKs (giveaway, event and `/c` notices); a
+guild tag on `g=` would show as a private notice on every send in deployed widgets. Old widgets
+match keys exactly and ignore `gt`/`gc`. Both keys are omitted when the author has no guild tag,
+so a guild-less carrier is byte-identical to the previous format. The relay validates the tag and
+colour when projecting and again when encoding; the widget validates them a third time.
+
+The widget draws `[GUILD] ` before the supporter `[tag] `, then the star slot and the name. The
+chip uses the guild colour as a solid `setTextFormat` colour on its character range only: no
+StyleSheet, HTML, filters or glow, which crash GFx. A missing or invalid colour falls back to the
+standard text colour. The supporter tag keeps the standard text colour. The guild is
+display-only: it is not part of the message ID, echo matching, `markSeenEvent` dedupe, the
+canonical Server room, or any bridge state. A send ACK that carries the guild also teaches the
+widget the user's own guild, so later optimistic self-rows show the chip before the ACK arrives
+(through the same `rememberOwnCosmetics` path as the supporter tag); an ACK with no guild clears
+it. The invisible FCMServerBridge renders no chat rows and does not compile the feed code, so it
+needs no change.
+
 A self-authored in-game message creates one
 canonical local send transaction before the synchronous native send RPC runs, so a slow TLS/socket
 call cannot block the first visible feedback. The successful ACK carries the server-resolved

@@ -114,6 +114,7 @@ class FCMHarness extends Sprite {
                 XscalInputScenario.start(widget, scenario);
             if (scenario == "ultrawide") UltrawideScenario.start(widget, provider);
             if (scenario == "cosmetics-history") CosmeticsHistoryScenario.start(widget, provider);
+            if (scenario == "guild-tag") GuildTagScenario.start(widget, provider);
             if (scenario == "server-history-chronology") ServerHistoryChronologyScenario.start(widget, provider);
             if (StringTools.startsWith(scenario, "owned-input-")) OwnedInputScenario.start(widget, scenario);
         } catch (error:Dynamic) {

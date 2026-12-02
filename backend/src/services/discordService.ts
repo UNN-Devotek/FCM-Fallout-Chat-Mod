@@ -125,7 +125,11 @@ function stripMentions(text: string): string {
 export type RelayAuthorCosmetics = {
   /** Server-resolved supporter tiers only; arbitrary badge text is ignored. */
   badges?: readonly string[] | null;
+  /** Server-resolved guild tag (2-5 chars, A-Z0-9); anything else is ignored. */
+  guildTag?: string | null;
 };
+
+const GUILD_TAG = /^[A-Z0-9]{2,5}$/;
 
 const SUPPORTER_STAR_GLYPH = '★' as const;
 
@@ -139,11 +143,28 @@ export function buildDiscordRelayPrefix(
   channelName: string | undefined,
   username: string,
   badges?: readonly string[] | null,
+  guildTag?: string | null,
 ): string {
   const isSupporter = badges?.includes('supporter') || badges?.includes('overseer');
   const marker = isSupporter ? `${SUPPORTER_STAR_GLYPH} ` : '';
+  // Guild chip goes first in the author segment, matching the web/HUD order
+  // ([GUILD], supporter marker, name). Display-only: the link/dedupe key is the
+  // FCM message id, never this prefix.
+  const guild = typeof guildTag === 'string' && GUILD_TAG.test(guildTag) ? `[${guildTag}] ` : '';
+  const author = `${guild}${marker}${stripMentions(username)}`;
   const tag = channelName ? `**[${channelName}]** ` : '';
-  return `${tag}**${marker}${stripMentions(username)}**: `;
+  return `${tag}**${guild ? clampDiscordAuthor(author) : author}**: `;
+}
+
+/**
+ * Keep a guild-decorated author within Discord's 80-character display-name limit
+ * (the same bound a webhook username has). Undecorated authors are left exactly as
+ * before; the chip adds at most 8 characters, so only near-limit names are cut.
+ */
+export const DISCORD_AUTHOR_MAX = 80;
+function clampDiscordAuthor(author: string): string {
+  const chars = Array.from(author);
+  return chars.length <= DISCORD_AUTHOR_MAX ? author : chars.slice(0, DISCORD_AUTHOR_MAX).join('');
 }
 
 /**
@@ -1421,7 +1442,8 @@ async function relayAdmittedToDiscord(channelId: string, username: string, conte
     const input = structuredClone({ channelId, username, content, channelName: channelName ?? null,
       mentions: mentions ?? null, metadata: metadata ?? null, authorCosmetics: authorCosmetics ?? null });
     const cardMessage = discordCardMessage(input.metadata);
-    const discordPrefix = cardMessage ? '' : buildDiscordRelayPrefix(input.channelName ?? undefined, input.username, input.authorCosmetics?.badges);
+    const discordPrefix = cardMessage ? '' : buildDiscordRelayPrefix(input.channelName ?? undefined, input.username,
+      input.authorCosmetics?.badges, input.authorCosmetics?.guildTag);
     const retained = runtime.discordRelays.retain(sourceMessageId ?? '', sourceCreatedAt ?? '', {
       ...input, discordPrefix,
     });

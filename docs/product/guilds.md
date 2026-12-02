@@ -106,11 +106,13 @@ remove members, raise the member cap and disband. Every guild action is written 
   `user:identity_updated` so open clients re-render names.
 - Render order everywhere: `[GUILD]` chip in the guild color, then the supporter `[tag]`, then the
   star badge, then the name.
-- In-game HUD: the relay adds a `g=` field (tag) beside the existing `t=` supporter-tag field. The
-  HUD draws `[GUILD]` before the supporter tag, using the guild color as a solid text color
-  (no styles or effects in-game).
-- Discord: messages relayed to Discord prefix the webhook display name with `[GUILD] `. Discord
-  nicknames are not changed and guild chat is not bridged to Discord.
+- In-game HUD: the relay adds `gt=` (tag) and `gc=` (color) fields beside the existing `t=`
+  supporter-tag field. Not `g=`: that key is already the private command-feedback line in send
+  ACKs, and deployed widgets would show the tag as a notice. The HUD draws `[GUILD]` before the
+  supporter tag, using the guild color as a solid text color (no styles or effects in-game).
+- Discord: the relay posts through the bot with a bold author prefix (there is no webhook), and
+  that author segment starts with `[GUILD] ` (`**[General]** **[ABC] ★ Name**: ...`), clamped to
+  80 characters. Discord nicknames are not changed and guild chat is not bridged to Discord.
 - Public website: tags show on public messages. Guild rosters, chat and settings are never
   exposed in public mode.
 
@@ -199,8 +201,8 @@ recruitment), `guild:disbanded`, and `user:identity_updated` for tag changes.
 2. Website and overlay: Guild tab and directory, create and settings, invites and applications,
    roster, guild chat in the General feed, `[GUILD]` chip everywhere, `/c` autocomplete, removal
    of party UI and keybinds, Vitest tests.
-3. In-game HUD and Discord: relay `g=` field, HUD tag rendering with a Ruffle scenario and the
-   full harness, Discord webhook display-name prefix.
+3. In-game HUD and Discord: relay `gt=`/`gc=` fields, HUD tag rendering with a Ruffle scenario
+   and the full harness, Discord author-prefix tag.
 4. Later: Officers-only chat, guild activity log, custom rank names, HUD guild chat tab.
 
 Launch is gated by `GUILDS_ENABLED` and goes to the dev environment first.
