@@ -161,7 +161,7 @@ export function buildDiscordRelayPrefix(
  * (the same bound a webhook username has). Undecorated authors are left exactly as
  * before; the chip adds at most 8 characters, so only near-limit names are cut.
  */
-export const DISCORD_AUTHOR_MAX = 80;
+const DISCORD_AUTHOR_MAX = 80;
 function clampDiscordAuthor(author: string): string {
   const chars = Array.from(author);
   return chars.length <= DISCORD_AUTHOR_MAX ? author : chars.slice(0, DISCORD_AUTHOR_MAX).join('');
