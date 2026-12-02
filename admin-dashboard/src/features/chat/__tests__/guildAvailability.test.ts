@@ -26,8 +26,9 @@ describe('guild availability (replaces partyAvailability)', () => {
   });
 
   it('normalizes successful loads', async () => {
-    await expect(loadGuildMe(() => Promise.resolve({ guild: null, invites: [] })))
-      .resolves.toEqual({ guild: null, rank: null, invites: [], applications: [] });
+    // Backend getMyGuild shape for a caller without a guild.
+    await expect(loadGuildMe(() => Promise.resolve({ guild: null, rank: null, joinedAt: null, pendingApplicationCount: 0, invites: [], applications: [] })))
+      .resolves.toEqual({ guild: null, rank: null, pendingApplicationCount: 0, invites: [], applications: [] });
     const page = await loadGuildDirectory(() => Promise.resolve({ guilds: [{ id: 'g', name: 'G' }], nextCursor: null }));
     expect(page?.guilds.map(g => g.id)).toEqual(['g']);
   });

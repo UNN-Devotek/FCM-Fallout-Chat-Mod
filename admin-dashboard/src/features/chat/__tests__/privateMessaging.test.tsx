@@ -289,6 +289,40 @@ describe('ChatOverlay private messaging', () => {
     expect(container.querySelector('[data-pm-inbox="true"] img')).toBeNull();
   });
 
+  it('renders the other participant\'s [GUILD] chip from pm:list and keeps it on live messages', async () => {
+    const { container } = renderOverlay({ id: 'user-me', username: 'You', role: 'user' });
+    await screen.findByText('PM');
+    await act(async () => {
+      emitWs({
+        type: 'pm:list',
+        payload: {
+          conversations: [{
+            conversationId: 'conv-1', otherUserId: 'user-other', otherDisplayName: 'Stealthmog',
+            otherGuildTag: 'RAID', otherGuildColor: '#8CDB57',
+            lastMessagePreview: 'hi', lastMessageSenderId: 'user-other', lastMessageAt: '2026-06-25T15:53:00.000Z', unreadCount: 0,
+          }, {
+            conversationId: 'conv-2', otherUserId: 'user-friend', otherDisplayName: 'LocalDevLT',
+            lastMessagePreview: 'omw', lastMessageSenderId: 'user-me', lastMessageAt: '2026-06-25T15:52:00.000Z', unreadCount: 0,
+          }],
+        },
+      });
+    });
+    fireEvent.click(screen.getByText('PM'));
+    await screen.findByPlaceholderText('Type to search...');
+    const chips = () => [...container.querySelectorAll('[data-pm-inbox="true"] [data-fcm-guild-tag="true"]')] as HTMLElement[];
+    await waitFor(() => expect(chips().map(el => el.textContent)).toEqual(['[RAID]']));
+    expect(chips()[0].style.color).toBe('rgb(140, 219, 87)');
+    // A live pm:message has no guild identity; the chip resolved by pm:list stays.
+    await act(async () => {
+      emitWs({ type: 'pm:message', payload: {
+        id: 'pm-live', conversationId: 'conv-1', senderId: 'user-other', senderName: 'Stealthmog', recipientId: 'user-me',
+        content: 'still here', createdAt: '2026-06-25T16:00:00.000Z',
+      } });
+    });
+    await waitFor(() => expect(screen.getByText('Stealthmog: still here')).toBeTruthy());
+    expect(chips().map(el => el.textContent)).toEqual(['[RAID]']);
+  });
+
   it('filters PM inbox conversations by name and sender-aware preview text', async () => {
     renderOverlay({ id: 'user-me', username: 'You', role: 'user' });
     await screen.findByText('PM');

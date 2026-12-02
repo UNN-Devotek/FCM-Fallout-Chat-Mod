@@ -4,6 +4,7 @@ import {
   guildPermissions, canKickGuildMember, guildMemberActions, sortGuildRoster, filterGuildDirectory,
   guildDirectoryAction, resolveGuildCommand, composeNameRow, normalizeGuildSummary, normalizeGuildMe,
   normalizeGuildDirectory, normalizeGuildMembers, normalizeReviewApplications, normalizeGuildInvite,
+  normalizeInviteCandidates, guildInviteSearchPath,
   guildIdentityFromPayload, nextGuildTagChangeAt, guildSubTabs, resolveGuildView, guildSendFrame,
   guildHistoryFrame, historyRowChannelId, historyRowSource, migrateLegacyPartySettings,
   GUILD_RANK_LABELS, GUILD_MAIN_ID,
@@ -41,18 +42,30 @@ describe('guild tag input', () => {
 describe('guildErrorMessage (server rejection reasons)', () => {
   const problem = (code: string, detail = 'raw') => Object.assign(new Error(detail), { status: 409, data: { code, detail } });
   it.each([
+    // Every code here is one the backend GuildError actually emits.
+    ['tag_format', /2-5 characters/i],
     ['tag_reserved', /reserved/i],
     ['tag_blocked', /not allowed/i],
+    ['tag_prohibited', /not allowed/i],
     ['tag_taken', /already uses that tag/i],
     ['tag_held', /on hold/i],
     ['tag_cooldown', /once every 30 days/i],
-    ['tag_changed_recently', /once every 30 days/i],
+    ['name_taken', /already uses that name/i],
+    ['name_held', /on hold/i],
+    ['name_blocked', /not allowed/i],
+    ['already_in_guild', /already in a guild/i],
     ['guild_full', /full/i],
+    ['application_limit', /at most 3/i],
+    ['already_applied', /already applied/i],
+    ['target_in_guild', /already in a guild/i],
   ])('maps %s', (code, re) => {
     expect(guildErrorMessage(problem(code))).toMatch(re);
   });
   it('falls back to the problem detail, then the message, then the fallback', () => {
     expect(guildErrorMessage(problem('unknown_code', 'Server says no'))).toBe('Server says no');
+    // not_eligible keeps the server's specific reason (Discord link, account age, mute, ban).
+    expect(guildErrorMessage(problem('not_eligible', 'Link your Discord account before creating a guild.')))
+      .toBe('Link your Discord account before creating a guild.');
     expect(guildErrorMessage(new Error('boom'))).toBe('boom');
     expect(guildErrorMessage(null, 'fallback')).toBe('fallback');
   });
@@ -66,6 +79,7 @@ describe('guild rank permissions', () => {
     expect(gm).toMatchObject({ canChat: true, canLeave: false, canInvite: true, canEditSettings: true, canPromote: true, canTransfer: true, canDisband: true, canSetMotd: true });
     expect(officer).toMatchObject({ canChat: true, canLeave: true, canInvite: true, canReviewApplications: true, canSetMotd: true, canEditSettings: false, canDisband: false });
     expect(member).toMatchObject({ canChat: true, canLeave: true, canInvite: false, canReviewApplications: false, canSetMotd: false, canEditSettings: false });
+    expect([gm.canClaim, officer.canClaim, member.canClaim]).toEqual([false, true, false]);
     expect(Object.values(guildPermissions(null)).every(v => v === false)).toBe(true);
     expect(GUILD_RANK_LABELS.master).toBe('Guild Master');
   });
@@ -160,39 +174,66 @@ describe('name row order', () => {
 });
 
 describe('guild payload normalizers', () => {
-  it('normalizes a directory row (camel or snake case, preset-derived color)', () => {
-    expect(normalizeGuildSummary({
-      id: 'g1', name: 'Raiders', tag: 'raid', color_preset_id: 'mutagen', recruitment: 'apply',
-      member_count: 4, max_members: 30, active_members_7d: 2, emblem_url: '/e.png',
-    })).toEqual({
+  // Exact shape of backend guildService.serializeGuild: `color` is the preset id
+  // and `colorHex` its hex.
+  const serialized = {
+    id: 'g1', name: 'Raiders', tag: 'RAID', color: 'mutagen', colorHex: '#8CDB57', description: null,
+    emblemUrl: '/party-images/e.png', recruitment: 'apply', memberCount: 4, maxMembers: 30,
+    activeMembers7d: 2, messages7d: 9, activityScore: 59, tagChangedAt: null, createdAt: '2026-11-01T00:00:00.000Z',
+  };
+
+  it('normalizes a serializeGuild directory row (preset id in `color`, hex in `colorHex`)', () => {
+    expect(normalizeGuildSummary(serialized)).toEqual({
       id: 'g1', name: 'Raiders', tag: 'RAID', colorPresetId: 'mutagen', color: '#8CDB57', description: null,
-      emblemUrl: '/e.png', recruitment: 'apply', memberCount: 4, maxMembers: 30, activeMembers7d: 2,
+      emblemUrl: '/party-images/e.png', recruitment: 'apply', memberCount: 4, maxMembers: 30, activeMembers7d: 2,
     });
+    // Without colorHex the hex is derived from the preset id.
+    expect(normalizeGuildSummary({ ...serialized, colorHex: undefined })?.color).toBe('#8CDB57');
+    // An unknown preset id and no hex yields no color (the UI falls back to the theme).
+    expect(normalizeGuildSummary({ ...serialized, color: 'nope', colorHex: undefined })?.color).toBeNull();
     expect(normalizeGuildSummary({ id: 'g1' })).toBeNull();
     expect(normalizeGuildSummary({ id: 'g1', name: 'X', recruitment: 'weird' })?.recruitment).toBe('invite');
   });
 
   it('normalizes /me with and without a guild', () => {
     const me = normalizeGuildMe({
-      guild: { id: 'g1', name: 'Raiders', tag: 'RAID', color: '#57DBDB', motd: 'Hi', tagChangedAt: '2026-11-01T00:00:00Z' },
+      guild: { ...serialized, color: 'cryo', colorHex: '#57DBDB', motd: 'Hi', tagChangedAt: '2026-11-01T00:00:00Z' },
       rank: 'officer',
-      invites: [{ id: 'i1', guildId: 'g2', guildName: 'Other' }, { bad: true }],
+      joinedAt: '2026-11-01T00:00:00.000Z',
+      pendingApplicationCount: 2,
+      invites: [{ id: 'i1', guildId: 'g2', guildName: 'Other', guildTag: 'OTH', guildColorHex: '#ABBFED', inviterName: 'Boss', createdAt: 'x' }, { bad: true }],
       applications: [{ id: 'a1', guildId: 'g3', guildName: 'Third', message: 'pls' }],
     });
     expect(me.guild?.motd).toBe('Hi');
+    expect(me.guild?.color).toBe('#57DBDB');
+    expect(me.guild?.colorPresetId).toBe('cryo');
     expect(me.rank).toBe('officer');
+    expect(me.pendingApplicationCount).toBe(2);
     expect(me.invites).toHaveLength(1);
+    expect(me.invites[0].guildColor).toBe('#ABBFED');
     expect(me.applications[0].message).toBe('pls');
-    expect(normalizeGuildMe({ guild: null, invites: [] })).toEqual({ guild: null, rank: null, invites: [], applications: [] });
+    expect(normalizeGuildMe({ guild: null, invites: [], pendingApplicationCount: 0 }))
+      .toEqual({ guild: null, rank: null, pendingApplicationCount: 0, invites: [], applications: [] });
   });
 
   it('normalizes directory pages, members, review applications and invites', () => {
     expect(normalizeGuildDirectory({ guilds: [{ id: 'g', name: 'G' }, null], nextCursor: 'c2' }).guilds).toHaveLength(1);
     expect(normalizeGuildDirectory({ guilds: [] }).nextCursor).toBeNull();
-    expect(normalizeGuildMembers({ members: [{ userId: 'u', username: 'A', rank: 'master', online: true }, { userId: 'x', rank: 'boss' }] }))
-      .toEqual([{ userId: 'u', username: 'A', rank: 'master', online: true, joinedAt: null, avatarUrl: null }]);
+    // Backend listMembers rows carry displayName.
+    expect(normalizeGuildMembers({ members: [
+      { userId: 'u', displayName: 'A', avatarUrl: null, rank: 'master', joinedAt: 'j', lastActiveAt: null, online: true, blocked: false },
+      { userId: 'x', rank: 'boss' },
+    ] })).toEqual([{ userId: 'u', username: 'A', rank: 'master', online: true, joinedAt: 'j', avatarUrl: null }]);
     expect(normalizeReviewApplications({ applications: [{ id: 'a', applicantId: 'u', applicantName: 'Z' }] })[0].applicantName).toBe('Z');
-    expect(normalizeGuildInvite({ id: 'i', guildId: 'g', guildColor: 'javascript:1' })?.guildColor).toBeNull();
+    expect(normalizeGuildInvite({ id: 'i', guildId: 'g', guildColorHex: 'javascript:1' })?.guildColor).toBeNull();
+    // Live guild:invite frames use inviteId.
+    expect(normalizeGuildInvite({ inviteId: 'i2', guildId: 'g', guildName: 'G', guildTag: 'GG', guildColorHex: '#EDABAB', inviterName: 'Boss', createdAt: 'c' }))
+      .toEqual({ id: 'i2', guildId: 'g', guildName: 'G', guildTag: 'GG', guildColor: '#EDABAB', inviterName: 'Boss', createdAt: 'c' });
+    expect(normalizeInviteCandidates({ users: [
+      { userId: 'u1', displayName: 'One', avatarUrl: null, inGuild: true },
+      { userId: 'u2' },
+    ] })).toEqual([{ userId: 'u1', displayName: 'One', avatarUrl: null, inGuild: true }]);
+    expect(guildInviteSearchPath('g 1', ' ab ')).toBe('/api/guilds/g%201/invite-search?q=ab');
   });
 
   it('reads guild identity from chat payloads and identity updates', () => {

@@ -53,7 +53,7 @@ function route(handler: Handler, status = 200): RequestHandler {
       const data = await handler(req, res);
       if (!res.headersSent) res.status(status).json({ data: data ?? null });
     } catch (err) {
-      if (err instanceof GuildError) next(createError(err.status, err.message));
+      if (err instanceof GuildError) next(createError(err.status, err.message, err.code ? { code: err.code } : {}));
       else next(err);
     }
   };
@@ -61,7 +61,7 @@ function route(handler: Handler, status = 200): RequestHandler {
 
 function guildIdParam(req: Request): string {
   const id = paramStr(req, 'id');
-  if (!guilds.UUID_RE.test(id)) throw new GuildError(404, 'Guild not found.');
+  if (!guilds.UUID_RE.test(id)) throw new GuildError(404, 'Guild not found.', 'guild_not_found');
   return id;
 }
 
@@ -84,7 +84,7 @@ export const getGuildMembers = route(async (req) => {
 export const getGuildHistory = route(async (req) => {
   const id = guildIdParam(req);
   const history = await loadGuildHistory(callerId(req), { before: req.query.before, limit: req.query.limit });
-  if (history.guildId !== id) throw new GuildError(403, 'You are not a member of this guild.');
+  if (history.guildId !== id) throw new GuildError(403, 'You are not a member of this guild.', 'not_member');
   return history;
 });
 export const updateGuild = route(req => guilds.updateGuild(callerId(req), guildIdParam(req), (req.body ?? {}) as Record<string, unknown>));

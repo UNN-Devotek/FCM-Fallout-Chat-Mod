@@ -407,7 +407,9 @@ Requests the caller's private-message inbox. The server responds with `payload.c
         "lastMessagePreview": "meet at whitespring?",
         "lastMessageSenderId": "<uuid>",
         "lastMessageAt": "2026-06-25T15:53:00.000Z",
-        "unreadCount": 2
+        "unreadCount": 2,
+        "otherGuildTag": "RAID",
+        "otherGuildColor": "#8CDB57"
       }
     ]
   }
@@ -415,6 +417,10 @@ Requests the caller's private-message inbox. The server responds with `payload.c
 ```
 
 `lastMessageSenderId` is the user id of the most recent non-deleted private message in the conversation, or `null` when the conversation exists but has no messages yet.
+
+`otherGuildTag` / `otherGuildColor` (hex) are the other participant's `[GUILD]` chip, resolved
+through the cached cosmetics resolver. Both are omitted when that user has no tagged guild or
+guilds are disabled; a resolver failure drops the chip, never the inbox.
 
 The server returns at most 50 inbox rows, ordered by most recent activity. Unread counts are
 computed in one database aggregate using each participant's read watermark; clients must not
@@ -595,15 +601,16 @@ with no messages when the user has no guild or guilds are disabled).
 ### Guild state frames (S→C)
 Sent to the affected users (members, invitee or applicant) after REST actions:
 
-| Type | When |
-|------|------|
-| `guild:updated` | Settings, tag, name, MOTD or emblem changed |
-| `guild:member-update` | Join, leave, kick, rank change, transfer or claim (`action`, `userId`) |
-| `guild:invite` | An invite was sent to the recipient |
-| `guild:application` | An application was created, approved, denied or withdrawn |
-| `guild:disbanded` | The guild was disbanded by its Guild Master, staff or succession |
+| Type | When | Payload |
+|------|------|---------|
+| `guild:updated` | Settings, tag, name, MOTD or emblem changed | `{ guildId, fields, guild }` (`guild` is the serialized guild) |
+| `guild:member-update` | Join, leave, kick, rank change, transfer or claim | `{ guildId, action, userId, rank?, previousMasterId?, inviteId? }`, a delta only: it never carries the roster |
+| `guild:invite` | An invite was sent to the recipient | `{ inviteId, guildId, guildName, guildTag, guildColorHex, inviterName, createdAt }` |
+| `guild:application` | An application was created, approved, denied or withdrawn | Leaders: `{ guildId, applicationId, applicantId, applicantName, message, status }`; applicant: `{ guildId, applicationId, status }` |
+| `guild:disbanded` | The guild was disbanded by its Guild Master, staff or succession | `{ guildId, name }` |
 
-Clients should refetch `GET /api/guilds/me` on any of these.
+Clients should refetch `GET /api/guilds/me` on any of these, and the roster
+(`GET /api/guilds/:id/members`) on `guild:member-update`.
 
 ---
 

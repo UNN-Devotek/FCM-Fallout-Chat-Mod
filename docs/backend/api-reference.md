@@ -50,7 +50,7 @@ See [auth.md](./auth.md) for full details.
 | POST | `/api/users` | public + rate-limited | Register a new install (requires `X-App-Client-Key`) |
 | DELETE | `/api/users/session` | requireAuth | Log out / invalidate session token |
 | GET | `/api/users/mention-search` | public (apiLimiter only) | Username autocomplete for @mentions |
-| GET | `/api/users/:id/profile` | public | Public-safe user profile (excludes ban reason, installToken, endpoint) |
+| GET | `/api/users/:id/profile` | public | Public-safe user profile (excludes ban reason, installToken, endpoint); adds `guildTag` / `guildColor` (hex) when the user is in a tagged guild and guilds are enabled |
 | GET | `/api/users/:id` | requireDiscordRole(owner/admin/mod) | Full user record |
 | GET | `/api/users/:id/aliases` | requireDiscordRole(owner/admin/mod) | Username alias history |
 | GET | `/api/users/:id/messages` | requireDiscordRole(owner/admin/mod) | Messages by user |
@@ -146,8 +146,9 @@ are gone (404), so old clients hide their Party tab.
 
 Feature-gated: every guild route returns 404 when `GUILDS_ENABLED=false`. The flag defaults
 **on** outside production and **off** in production; an explicit `GUILDS_ENABLED` value always
-wins (`config/features.ts`, read per request). Errors are RFC 7807 with the guild rule's message;
-success bodies are wrapped in `{ "data": … }`. Malformed guild ids return 404.
+wins (`config/features.ts`, read per request). Errors are RFC 7807 with the guild rule's message
+in `detail` and, for client errors, a stable `code` (below); success bodies are wrapped in
+`{ "data": … }`. Malformed guild ids return 404 (`guild_not_found`).
 
 Public (unauthenticated, registered before the auth-gated mount):
 
@@ -161,7 +162,7 @@ Authenticated endpoints (`requireClientAuth` on the whole router):
 |--------|------|---------|-------------|
 | GET | `/api/guilds` | guildsListLimiter | Directory, activity-ranked; `q` matches name or tag prefix, `recruitment`, offset `cursor`, `limit` (max 100) |
 | POST | `/api/guilds` | guildCreateLimiter | Create (`name`, optional `tag`, `color`, `description`, `recruitment`) → 201. `recruitment` is `open`, `apply` or `invite`. Requires a linked Discord account, not muted/banned, not already in a guild |
-| GET | `/api/guilds/me` | guildsListLimiter | My guild, rank, pending invites and applications |
+| GET | `/api/guilds/me` | guildsListLimiter | `{ guild, rank, joinedAt, pendingApplicationCount, invites, applications }`. `guild` uses the serialized shape (`color` = preset id, `colorHex` = hex); invites carry `id, guildId, guildName, guildTag, guildColorHex, inviterName, createdAt` |
 | POST | `/api/guilds/upload-emblem` | guildEmblemUploadLimiter | Emblem upload (multer memory, raster formats only); returns the URL to save with PATCH |
 | GET | `/api/guilds/:id` | guildsListLimiter | Profile (members see MOTD) |
 | GET | `/api/guilds/:id/members` | guildsListLimiter | Roster (members only) |
@@ -173,7 +174,7 @@ Authenticated endpoints (`requireClientAuth` on the whole router):
 | GET | `/api/guilds/:id/applications` | guildsListLimiter | Pending applications (Officer+) |
 | POST | `/api/guilds/:id/applications/:appId/approve` · `/deny` | guildInviteLimiter | Review an application (Officer+) |
 | DELETE | `/api/guilds/applications/:appId` | guildJoinLimiter | Withdraw my application |
-| GET | `/api/guilds/:id/invite-search` | guildsListLimiter | Search guild-less users to invite (Officer+) |
+| GET | `/api/guilds/:id/invite-search` | guildsListLimiter | `?q=` (2+ chars) → `{ users: [{ userId, displayName, avatarUrl, inGuild }] }`, max 10, blocked users excluded (Officer+) |
 | POST | `/api/guilds/:id/invite` | guildInviteLimiter | Invite `userId` → 201 (Officer+) |
 | POST | `/api/guilds/invites/:inviteId/accept` · `/decline` | guildJoinLimiter | Answer an invite |
 | POST | `/api/guilds/:id/leave` | guildJoinLimiter | Leave (the Guild Master must transfer or disband first) |
@@ -185,6 +186,14 @@ Authenticated endpoints (`requireClientAuth` on the whole router):
 Accounts younger than 3 days cannot use guilds (403). Rule outcomes worth knowing: a full guild is **409 "This guild is full."**; a tag change inside
 the cooldown is **429**; an expired (7-day) invite or application is **410**; a reserved,
 blocklisted or prohibited name/tag is **400**.
+
+Problem `code` values (`GuildError` third argument; `errorHandler` emits a string `code` only on
+4xx): `name_required`, `name_length`, `name_characters`, `name_taken`, `name_held`, `name_blocked`,
+`text_blocked`, `tag_format`, `tag_reserved`, `tag_blocked`, `tag_prohibited`, `tag_taken`,
+`tag_held`, `tag_cooldown`, `not_eligible`, `guild_not_found`, `not_member`, `already_in_guild`,
+`guild_full`, `recruitment_mismatch`, `already_applied`, `application_limit`, `target_in_guild`,
+`already_invited`, `expired`, `master_cannot_leave`, `master_active`. Refusals without a code
+(rank checks, bad input) carry only `detail`.
 
 Staff endpoints (`requireDiscordRole('owner','admin','moderator')`, every action audited):
 

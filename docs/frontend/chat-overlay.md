@@ -254,7 +254,7 @@ All guild UI lives in `admin-dashboard/src/features/chat/guilds/` and renders in
 
 | File | Role |
 |------|------|
-| `guildTypes.ts` | Client shapes for `/api/guilds` responses (`GuildSummary`, `GuildDetail`, `GuildMember`, `GuildMe`, invites, applications). |
+| `guildTypes.ts` | Client shapes for `/api/guilds` responses (`GuildSummary`, `GuildDetail`, `GuildMember`, `GuildMe`, invites, applications, `GuildInviteCandidate`), matching the backend serializers: the server is the contract. |
 | `guildHelpers.ts` | Pure rules: tag input (`normalizeGuildTagInput`, `validateGuildTag`), rank permissions, roster actions/sort, directory filter and row action, `/c` parsing, name-row order, payload normalizers, frames (`guildSendFrame`, `guildHistoryFrame`), feed inclusion, settings migration. |
 | `guildAvailability.ts` | `loadGuildMe` / `loadGuildDirectory`: only an explicit 404 hides the Guild tab; other failures retry every 30 s. Replaces `partyAvailability.ts`. |
 | `guildColors.ts` | `GUILD_COLOR_PRESETS`, a mirror of the backend `FREE_COLORS`; `guildColors.test.ts` fails on drift. |
@@ -266,8 +266,15 @@ server's). Rows show emblem, `[TAG]` chip, name, member count / cap, members act
 recruitment mode and description. Search and the recruitment filter also apply locally while
 the debounced request is in flight, without reordering.
 
-**Membership.** `GET /api/guilds/me` returns `{ guild, rank, invites, applications }` and drives
-the tab, permissions and the pending badge. Pending invites (accept / decline via
+**Contract.** The normalizers read the backend shape directly: a guild's `color` is the preset
+id and `colorHex` its hex (create and PATCH send `color`); invites carry `id` (`inviteId` on the
+live frame) and `guildColorHex`; roster rows use `displayName`. There is no `masterId`; the
+caller's own rank comes from `/me`. `backend/tests/guildEndToEndReal.test.js` exercises this
+contract against real PostgreSQL, Redis and sockets.
+
+**Membership.** `GET /api/guilds/me` returns `{ guild, rank, joinedAt, pendingApplicationCount,
+invites, applications }` and drives the tab, permissions and the pending badge.
+`pendingApplicationCount` is the Roster sub-tab badge for Officers and the Guild Master. Pending invites (accept / decline via
 `POST /api/guilds/invites/:id/accept|decline`) and the user's own applications (withdraw via
 `DELETE /api/guilds/applications/:id`) list above the directory. A live `guild:invite` frame shows
 a non-focus-stealing accept/decline toast.
@@ -281,28 +288,36 @@ as a banner above guild chat. Guild sends are never queued in the outbox.
 and per-row actions from `guildMemberActions`: the GM can promote, demote, transfer (confirmed) and
 kick; Officers kick Members only. Officers and the GM review applications
 (`GET /api/guilds/:id/applications`, approve / deny) and invite players (name search through
-`GET /api/block/search`, then `POST /api/guilds/:id/invite`). Member actions POST `{ userId }` to
+`GET /api/guilds/:id/invite-search?q=`, which returns `{ users }` with `inGuild`; players already
+in a guild show "IN A GUILD" instead of INVITE; then `POST /api/guilds/:id/invite`). Member actions POST `{ userId }` to
 `/api/guilds/:id/{promote,demote,transfer,kick}`.
 
 **Settings.** Officers edit the MOTD. The GM edits name, tag, color (free presets), description,
 emblem (`POST /api/guilds/upload-emblem`, multipart field `image`), recruitment and member cap
 (clamped 2-50), sending only changed fields in `PATCH /api/guilds/:id`. The tag field is disabled
 for 30 days after a change. Officers and Members can leave; the GM cannot leave and instead
-transfers leadership or disbands (`DELETE /api/guilds/:id`). While any guild dialog is open,
+transfers leadership or disbands (`DELETE /api/guilds/:id`). Officers also get a confirmed
+**CLAIM LEADERSHIP** button (`POST /api/guilds/:id/claim`); the server refuses it with
+`master_active` until the Guild Master has been inactive 60 days. While any guild dialog is open,
 `onModalOpenChange` holds idle collapse.
 
 **Tag input.** 2-5 characters, auto-uppercased, `A-Z0-9` only, validated live. Server rejection
-codes map to readable reasons in `guildErrorMessage` (`tag_reserved`, `tag_blocked`,
-`tag_taken`, `tag_held`, `tag_cooldown` / `tag_changed_recently`, plus name and membership
-codes); any other problem `detail` is shown verbatim.
+codes (the problem `code` field) map to readable reasons in `guildErrorMessage` (`tag_format`,
+`tag_reserved`, `tag_blocked`, `tag_prohibited`, `tag_taken`, `tag_held`, `tag_cooldown`, plus
+name and membership codes); any other problem, including `not_eligible`, shows its `detail`
+verbatim.
 
 **`[GUILD]` chip.** Message rows render the guild chip, then the supporter `[tag]`, then the
 star, then the name (`composeNameRow` documents the order). `guildTag` / `guildColor` come from
 message payloads, history rows and `user:identity_updated`, which re-renders history already on
-screen. Only `#RRGGBB` colors are accepted (`safeGuildHex`).
+screen. The profile page header (`GET /api/users/:id/profile` `guildTag` / `guildColor`) and PM
+inbox rows (`pm:list` `otherGuildTag` / `otherGuildColor`, kept across live `pm:message` updates)
+render the same chip. The Server roster has no chip: bridge roster names carry no account
+identity, and `/api/presence/same-server` is not mounted. Only `#RRGGBB` colors are accepted
+(`safeGuildHex`).
 
-**Live frames.** `guild:application` refreshes the review list; `guild:member-update` refreshes
-(or replaces, when it carries `members`) the roster; `guild:updated` refreshes membership and the
+**Live frames.** `guild:application` refreshes the review list; `guild:member-update` (a delta
+without the roster) refetches the roster; `guild:invite` is normalized like a `/me` invite; `guild:updated` refreshes membership and the
 directory; `guild:disbanded` clears that guild's cached data and chat.
 
 **`/c <message>`** sends to the caller's guild through `guild:send`. It is in autocomplete and
