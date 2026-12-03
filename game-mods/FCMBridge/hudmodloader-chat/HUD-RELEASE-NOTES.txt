@@ -1,3 +1,25 @@
+FCM HUD 2.10.155 test candidate
+===============================
+
+Private messages
+----------------
+Send a private message from the HUD with /w <name> <message> (/pm, /msg and
+/whisper also work; put a name with spaces in quotes). Reply to your last PM
+partner with /re <message> (or /reply). The name is the in-game name FCM shows
+in chat. PMs use the same private-message service as the overlay and website,
+so it is one conversation history everywhere, with the same rules: linked
+accounts only, blocks, mutes, rate limits and the chat filter. A PM is never
+posted to a channel or Discord. The result ("PM sent to Name." or the reason it
+could not be sent) appears only on your HUD.
+
+Received PMs appear as [PM] Name: text in the new PM tab (the last tab) and in
+General. Your sent PMs appear as [PM] To Name: text in the PM tab. The PM tab
+shows an unread count until you open it. Type p alone to select it. Plain text
+typed on the PM tab is not sent; use /w or /re. /r is still Raids.
+
+Requires the matching backend update. Older HUD versions do not receive PMs.
+This is a test candidate; native game acceptance is pending.
+
 FCM HUD 2.10.151 DEV test candidate
 ==============
 

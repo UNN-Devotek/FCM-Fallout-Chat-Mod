@@ -14,6 +14,13 @@ its upstream default. The 0.4.31 files are backed up in `xscal-backup-0.4.31/` i
 game folder. The HUD under test is 2.10.154 (installed 2026-11-20). In-game acceptance on
 0.5.38 is pending.
 
+**HUD 2.10.155 private-messages candidate (2026-12-02):** `/w <name> <message>` and `/re <message>`
+send private messages through the relay's governed PM path (one history with the overlay); a new
+PM tab with a local unread count shows them, and received PMs are mirrored into General. PM events
+reach only 2.10.155+ widgets. See the [widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#private-messages)
+and the [protocol spec](native-chat-relay/protocol-spec.md#private-messages-widget-v210155).
+Local gates only; in-game acceptance is pending.
+
 **HUD 2.10.154 responsiveness candidate (2026-11-20):** the 2.10.153 field test delivered HUD
 sends to Discord in 1-2 s, but confirmations and incoming messages took up to 5 s (the `pollMs`
 interval), and each new message rebuilt every feed row (62-81 ms). 2.10.154 polls xScal every

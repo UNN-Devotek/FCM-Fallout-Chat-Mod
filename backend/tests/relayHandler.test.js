@@ -258,7 +258,22 @@ jest.mock('../src/websocket/handlers', () => ({
   broadcastToGuildMembers: jest.fn(),
   getConnectedUserIds:     jest.fn().mockReturnValue([]),
   refreshClientBlocks:     jest.fn(),
+  sendGovernedPrivateMessage: jest.fn(),
+  checkWsRateLimit:        jest.fn().mockResolvedValue(false),
 }));
+
+// HUD private messages: keep the real parser, event builder and delivery registry; stub the
+// database lookups so recipient resolution, reply targets and backfill are test-controlled.
+jest.mock('../src/services/relay/hudPrivateMessages', () => {
+  const actual = jest.requireActual('../src/services/relay/hudPrivateMessages');
+  return {
+    ...actual,
+    resolvePrivateMessageRecipient: jest.fn().mockResolvedValue({ kind: 'none' }),
+    lastPrivateMessagePartner: jest.fn().mockResolvedValue(null),
+    recentPrivateMessagesForHud: jest.fn().mockResolvedValue([]),
+    chatDisplayNames: jest.fn(async (ids) => new Map(ids.map((id) => [id, `Name-${id}`]))),
+  };
+});
 
 jest.mock('../src/controllers/healthController', () => ({
   incrementMessageCount: jest.fn(),
@@ -2552,6 +2567,227 @@ describe('relay WebSocket ops', () => {
     });
     wsSub.close();
   });
+
+  // ── HUD private messages (/w, /re) ─────────────────────────────────────────
+
+  describe('HUD private messages', () => {
+    const pmModule = () => require('../src/services/relay/hudPrivateMessages');
+    const handlersModule = () => require('../src/websocket/handlers');
+    const PM_VERSION = '2.10.155';
+
+    async function registerLinked(displayName, clientVersion) {
+      const { ws: wsReg, msgs: msgsReg } = await conn();
+      const regRes = await waitForMsg(wsReg, msgsReg, () =>
+        send(wsReg, { op: 'register', displayName, ...(clientVersion ? { clientVersion } : {}) }),
+      );
+      wsReg.close();
+      const rawId = lastRawUserId();
+      _userMap[rawId] = { id: rawId, discordId: `disc-${displayName}`, steamId: null, isBanned: false, isMuted: false };
+      return { token: regRes.token, accountId: rawId };
+    }
+
+    async function subscribe(token) {
+      const { ws, msgs } = await conn();
+      await waitForMsg(ws, msgs, () => send(ws, { op: 'subscribe', token, cursor: 0 }));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return { ws, msgs };
+    }
+
+    async function hudSend(token, body, channel = 'global') {
+      const { ws, msgs } = await conn();
+      const res = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token, channel, body }));
+      ws.close();
+      return res;
+    }
+
+    const feedbackOf = (res) => decodeURIComponent(String(res?.targetUserId ?? '').replace(/^FCMHUD\/1;g=/, ''));
+    const pmEvents = (msgs) => msgs.filter((msg) => msg.op === 'event' && /;pm=(in|out);/.test(msg.event?.targetUserId ?? ''));
+    const waitFor = async (predicate, timeout = 1000) => {
+      const started = Date.now();
+      while (!predicate() && Date.now() - started < timeout) await new Promise((resolve) => setTimeout(resolve, 20));
+    };
+
+    beforeEach(() => {
+      pmModule().resolvePrivateMessageRecipient.mockResolvedValue({ kind: 'none' });
+      pmModule().lastPrivateMessagePartner.mockResolvedValue(null);
+      pmModule().recentPrivateMessagesForHud.mockResolvedValue([]);
+      handlersModule().checkWsRateLimit.mockResolvedValue(false);
+      handlersModule().sendGovernedPrivateMessage.mockReset();
+    });
+
+    test('parses send, reply and usage forms without touching /r Raids or /c guild chat', () => {
+      const { parseHudPrivateMessageCommand: parse } = pmModule();
+      expect(parse('/w Bob hello there')).toEqual({ kind: 'send', name: 'Bob', content: 'hello there' });
+      expect(parse('/PM bob hi')).toEqual({ kind: 'send', name: 'bob', content: 'hi' });
+      expect(parse('/msg Bob hi')).toMatchObject({ kind: 'send', name: 'Bob' });
+      expect(parse('/whisper Bob hi')).toMatchObject({ kind: 'send', name: 'Bob' });
+      expect(parse('/w "Vault Dweller" hi')).toEqual({ kind: 'send', name: 'Vault Dweller', content: 'hi' });
+      expect(parse('/re see you')).toEqual({ kind: 'reply', content: 'see you' });
+      expect(parse('/reply see you')).toEqual({ kind: 'reply', content: 'see you' });
+      expect(parse('/w Bob')).toEqual({ kind: 'usage', feedback: 'Usage: /w <name> <message>' });
+      expect(parse('/re')).toEqual({ kind: 'usage', feedback: 'Usage: /re <message>' });
+      expect(parse(`/w ${'x'.repeat(65)} hi`)).toMatchObject({ kind: 'usage' });
+      expect(parse('/r raid at 5')).toBeNull();
+      expect(parse('/c guild hello')).toBeNull();
+      expect(parse('/where is everyone')).toBeNull();
+      expect(parse('w Bob hi')).toBeNull();
+    });
+
+    test('/w resolves the name, sends through the governed PM path and answers privately', async () => {
+      const { token, accountId } = await registerLinked('PmSender', PM_VERSION);
+      pmModule().resolvePrivateMessageRecipient.mockResolvedValue({ kind: 'one', userId: 'fcm-bob', name: 'Bob' });
+      handlersModule().sendGovernedPrivateMessage.mockResolvedValue({ ok: true, message: { id: 'pm-1' } });
+      const ingest = require('../src/services/ingestMessage').ingestMessage;
+
+      const res = await hudSend(token, '/w bob meet at the vault');
+
+      expect(pmModule().resolvePrivateMessageRecipient).toHaveBeenCalledWith('bob');
+      expect(handlersModule().sendGovernedPrivateMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ id: accountId }), 'fcm-bob', 'meet at the vault');
+      expect(res).toMatchObject({ success: true, messageId: 'pm-1' });
+      expect(feedbackOf(res)).toBe('PM sent to Bob.');
+      // A PM never enters a community channel, Discord or any public broadcast.
+      expect(ingest).not.toHaveBeenCalled();
+      expect(redisMock.publish.mock.calls.some(([channel, msg]) => channel === 'chat:broadcast'
+        && String(msg).includes('meet at the vault'))).toBe(false);
+    });
+
+    test('/w reports unknown and ambiguous names without sending', async () => {
+      const { token } = await registerLinked('PmUnknown', PM_VERSION);
+      const unknown = await hudSend(token, '/w Nobody76 hello');
+      expect(feedbackOf(unknown)).toBe('No FCM player named Nobody76.');
+
+      pmModule().resolvePrivateMessageRecipient.mockResolvedValue({ kind: 'many' });
+      const ambiguous = await hudSend(token, '/w Twin hello');
+      expect(feedbackOf(ambiguous)).toBe('More than one FCM player is named Twin. Use the overlay to message them.');
+
+      const usage = await hudSend(token, '/w Twin');
+      expect(feedbackOf(usage)).toBe('Usage: /w <name> <message>');
+      expect(handlersModule().sendGovernedPrivateMessage).not.toHaveBeenCalled();
+    });
+
+    test('/re goes to the last PM partner and reports when there is none', async () => {
+      const { token } = await registerLinked('PmReplier', PM_VERSION);
+      const none = await hudSend(token, '/re anyone there?');
+      expect(feedbackOf(none)).toBe('No one to reply to yet.');
+
+      pmModule().lastPrivateMessagePartner.mockResolvedValue('fcm-carol');
+      handlersModule().sendGovernedPrivateMessage.mockResolvedValue({ ok: true, message: { id: 'pm-re' } });
+      const res = await hudSend(token, '/reply on my way', 'raids');
+      expect(handlersModule().sendGovernedPrivateMessage).toHaveBeenCalledWith(
+        expect.any(Object), 'fcm-carol', 'on my way');
+      expect(feedbackOf(res)).toBe('PM sent to Name-fcm-carol.');
+    });
+
+    test('service refusals and the shared PM rate limit come back as private feedback', async () => {
+      const { token } = await registerLinked('PmRefused', PM_VERSION);
+      pmModule().resolvePrivateMessageRecipient.mockResolvedValue({ kind: 'one', userId: 'fcm-blocked', name: 'Blocked' });
+      handlersModule().sendGovernedPrivateMessage.mockResolvedValue({ ok: false, error: 'Message unavailable.' });
+      expect(feedbackOf(await hudSend(token, '/w Blocked hi'))).toBe('Message unavailable.');
+
+      handlersModule().checkWsRateLimit.mockResolvedValue(true);
+      const limited = await hudSend(token, '/w Blocked hi again');
+      expect(limited).toMatchObject({ success: false, error: { code: 'rate_limited', retryAfterMs: 1000 } });
+    });
+
+    test('a muted sender is refused before any PM lookup', async () => {
+      const { token, accountId } = await registerLinked('PmMuted', PM_VERSION);
+      _userMap[accountId].isMuted = true;
+      const res = await hudSend(token, '/w Bob hi');
+      expect(res).toMatchObject({ success: false, error: { code: 'user_muted' } });
+      expect(pmModule().resolvePrivateMessageRecipient).not.toHaveBeenCalled();
+    });
+
+    test('an overlay PM reaches only the capable HUD subscribers of both participants', async () => {
+      const sender = await registerLinked('PmOverlaySender', PM_VERSION);
+      const recipient = await registerLinked('PmOverlayRecipient', PM_VERSION);
+      const legacy = await registerLinked('PmLegacyRecipient', '2.10.154');
+      const bystander = await registerLinked('PmBystander', PM_VERSION);
+      const subs = {
+        sender: await subscribe(sender.token),
+        recipient: await subscribe(recipient.token),
+        legacy: await subscribe(legacy.token),
+        bystander: await subscribe(bystander.token),
+      };
+
+      pmModule().notifyHudPrivateMessage({ id: 'pm-live', senderId: sender.accountId,
+        recipientId: recipient.accountId, content: 'from the overlay', createdAt: '2026-12-02T10:00:00.000Z' });
+      await waitFor(() => pmEvents(subs.sender.msgs).length && pmEvents(subs.recipient.msgs).length);
+
+      const incoming = pmEvents(subs.recipient.msgs)[0];
+      expect(incoming.event).toMatchObject({ channel: 'system', senderUserId: 'system', messageId: 'pm-live',
+        body: 'from the overlay', createdAt: '2026-12-02T10:00:00.000Z' });
+      expect(incoming.event.targetUserId).toBe(`FCMHUD/1;m=pm-live;pm=in;pn=Name-${sender.accountId}`);
+      expect(incoming.cursor).toBe(incoming.event.id);
+      const outgoing = pmEvents(subs.sender.msgs)[0];
+      expect(outgoing.event.targetUserId).toBe(`FCMHUD/1;m=pm-live;pm=out;pn=Name-${recipient.accountId}`);
+      expect(outgoing.cursor).toBe(incoming.cursor);
+      expect(pmEvents(subs.legacy.msgs)).toHaveLength(0);
+      expect(pmEvents(subs.bystander.msgs)).toHaveLength(0);
+      expect(subs.legacy.msgs.some((msg) => msg.event?.body === 'from the overlay')).toBe(false);
+      expect(subs.bystander.msgs.some((msg) => msg.event?.body === 'from the overlay')).toBe(false);
+      Object.values(subs).forEach(({ ws }) => ws.close());
+    });
+
+    test('a PM broadcast from another backend instance reaches the local HUD recipient', async () => {
+      const recipient = await registerLinked('PmRemoteRecipient', PM_VERSION);
+      const sub = await subscribe(recipient.token);
+      await redisMock.publish('chat:broadcast', JSON.stringify({
+        instanceId: 'other-instance', scope: 'users', userIds: ['fcm-remote', recipient.accountId],
+        payload: { type: 'pm:message', payload: { id: 'pm-remote', senderId: 'fcm-remote',
+          recipientId: recipient.accountId, content: 'cross instance', createdAt: '2026-12-02T10:01:00.000Z', isPrivate: true } },
+      }));
+      await waitFor(() => pmEvents(sub.msgs).length > 0);
+      expect(pmEvents(sub.msgs)[0].event).toMatchObject({ messageId: 'pm-remote', body: 'cross instance',
+        targetUserId: 'FCMHUD/1;m=pm-remote;pm=in;pn=Name-fcm-remote' });
+      sub.ws.close();
+    });
+
+    test('subscribe backfills recent PMs before HISTORY-DONE only for capable widgets', async () => {
+      const capable = await registerLinked('PmBackfill', PM_VERSION);
+      pmModule().recentPrivateMessagesForHud.mockResolvedValue([
+        { id: 'pm-old', senderId: 'fcm-dave', recipientId: capable.accountId, content: 'older', createdAt: '2026-12-01T09:00:00.000Z' },
+        { id: 'pm-new', senderId: capable.accountId, recipientId: 'fcm-dave', content: 'newer', createdAt: '2026-12-01T09:05:00.000Z' },
+      ]);
+      const sub = await subscribe(capable.token);
+      const rows = pmEvents(sub.msgs);
+      expect(rows.map((msg) => msg.event.messageId)).toEqual(['pm-old', 'pm-new']);
+      expect(rows[0].event.targetUserId).toBe('FCMHUD/1;m=pm-old;pm=in;pn=Name-fcm-dave;ph=1');
+      expect(rows[1].event.targetUserId).toBe('FCMHUD/1;m=pm-new;pm=out;pn=Name-fcm-dave;ph=1');
+      const done = sub.msgs.findIndex((msg) => msg.event?.body === 'FCMCTL/1/HISTORY-DONE');
+      expect(done).toBeGreaterThan(sub.msgs.indexOf(rows[1]));
+      expect(rows[0].cursor).toBeLessThan(rows[1].cursor);
+      expect(pmModule().recentPrivateMessagesForHud).toHaveBeenCalledWith(capable.accountId);
+      sub.ws.close();
+
+      pmModule().recentPrivateMessagesForHud.mockClear();
+      const legacy = await registerLinked('PmBackfillLegacy', '2.10.154');
+      const legacySub = await subscribe(legacy.token);
+      expect(pmEvents(legacySub.msgs)).toHaveLength(0);
+      expect(pmModule().recentPrivateMessagesForHud).not.toHaveBeenCalled();
+      legacySub.ws.close();
+    });
+
+    test('a capable subscriber stays within the 128-event native queue with PMs and Server history', async () => {
+      const capable = await registerLinked('PmBudget', PM_VERSION);
+      const worldId = 'world-pm-budget';
+      await setWorldId(capable.accountId, worldId);
+      _lists[`relay:serverchat:${worldId}`] = Array.from({ length: 50 }, (_, i) => JSON.stringify({
+        id: 500 + i, kind: 'chat.message', messageId: `server:${worldId}:${i}`, channel: 'server',
+        senderUserId: 'u1', senderDisplayName: 'P', body: `server ${i}`, targetUserId: '', createdAt: '2026-12-01T00:00:00.000Z',
+      })).reverse();
+      pmModule().recentPrivateMessagesForHud.mockResolvedValue(Array.from({ length: 20 }, (_, i) => ({
+        id: `pm-budget-${i}`, senderId: 'fcm-eve', recipientId: capable.accountId, content: `pm ${i}`,
+        createdAt: '2026-12-01T00:00:00.000Z',
+      })));
+      const sub = await subscribe(capable.token);
+      const server = sub.msgs.filter((msg) => msg.event?.channel === 'server');
+      expect(server).toHaveLength(30);
+      expect(server.at(-1).event.body).toBe('server 49');
+      expect(pmEvents(sub.msgs)).toHaveLength(20);
+      sub.ws.close();
+    });
+  });
 });
 
 // ── authenticated world-control tests ─────────────────────────────────────────
@@ -2880,6 +3116,36 @@ describe('server chat (worldId-scoped room)', () => {
     const leave = await sendLeave(a);
     expect(leave).toMatchObject({ success: true, messageId: expect.any(String) });
     expect(leave.messageId).not.toBe('');
+  });
+
+  test('history resync replays a capable widget\'s PMs with their private carrier before HISTORY-DONE', async () => {
+    const pm = require('../src/services/relay/hudPrivateMessages');
+    const { ws: wsReg, msgs: msgsReg } = await connectWs(srv.port);
+    const reg = await waitForMsg(wsReg, msgsReg, () => wsReg.send(JSON.stringify({ op: 'register', displayName: 'PmResync', clientVersion: '2.10.155' })));
+    wsReg.close();
+    _userMap['fcm-pm-resync'] = { id: 'fcm-pm-resync', discordId: 'd-fcm-pm-resync', steamId: null, isBanned: false, isMuted: false };
+    markTokensLinked(reg.userId, 'fcm-pm-resync');
+    const user = { token: reg.token };
+    pm.recentPrivateMessagesForHud.mockResolvedValue([]);
+    const { ws: wsSub, msgs: msgsSub } = await connectWs(srv.port);
+    await waitForMsg(wsSub, msgsSub, () => send(wsSub, { op: 'subscribe', token: user.token, cursor: 0 }));
+    await new Promise((r) => setTimeout(r, 100));
+    const beforeResync = msgsSub.length;
+
+    pm.recentPrivateMessagesForHud.mockResolvedValue([
+      { id: 'pm-resync', senderId: 'fcm-frank', recipientId: 'fcm-pm-resync', content: 'after resync', createdAt: '2026-12-01T10:00:00.000Z' },
+    ]);
+    expect(await sendCtrl(user, RESYNC_SENTINEL)).toMatchObject({ success: true });
+    await new Promise((r) => setTimeout(r, 150));
+
+    const recovery = msgsSub.slice(beforeResync).filter((m) => m.op === 'event');
+    const pmRow = recovery.find((m) => m.event.messageId === 'pm-resync');
+    expect(pmRow.event.targetUserId).toBe('FCMHUD/1;m=pm-resync;pm=in;pn=Name-fcm-frank;ph=1');
+    expect(recovery.at(-1).event.body).toBe('FCMCTL/1/HISTORY-DONE');
+    expect(recovery.indexOf(pmRow)).toBeLessThan(recovery.length - 1);
+    expect(recovery.every((m, i) => i === 0 || m.event.id > recovery[i - 1].event.id)).toBe(true);
+    pm.recentPrivateMessagesForHud.mockResolvedValue([]);
+    wsSub.close();
   });
 
   test('history resync replays static history but defers server history until a fresh world bind', async () => {

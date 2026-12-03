@@ -25,6 +25,16 @@ class MockXscal {
     public static var ordinarySendCount(default, null):Int = 0;
     public static var lastChatBody(default, null):String = "";
     public static var giveawayMode:Bool = false;
+    /** Simulated relay PM support: `/w` and `/re` answer privately and deliver PM events. */
+    public static var pmMode:Bool = false;
+    /** The relay's PM capability gate; PM events reach only widgets at or above it. */
+    public static var pmGateVersion:String = "2.10.155";
+    public static var lastClientVersion(default, null):String = "";
+    public static var lastPmBody(default, null):String = "";
+    public static var lastPmChannel(default, null):String = "";
+    public static var pmCommandCount(default, null):Int = 0;
+    public static var pmEventsDelivered(default, null):Int = 0;
+    static var pmPartner:String = "";
     public static var eventMode:Bool = false;
     /** Ordinary sends containing this phrase get the relay's synchronous automod rejection. */
     public static var blockedPhrase:String = "";
@@ -62,6 +72,7 @@ class MockXscal {
     static var nextServerRoom:Int = 0;
 
     public static function resetEvents():Void {
+        lastPmBody = ""; lastPmChannel = ""; pmCommandCount = 0; pmEventsDelivered = 0; pmPartner = "";
         scenarioEvents = [];
         cursor = 0;
         pollCount = 0;
@@ -79,6 +90,44 @@ class MockXscal {
     public static function enqueueEvent(event:Dynamic):Void {
         if (scenarioEvents == null) scenarioEvents = [];
         scenarioEvents.push(event);
+    }
+
+    /** Numeric dotted-version comparison, mirroring the relay's capability gate. */
+    static function versionAtLeast(version:String, minimum:String):Bool {
+        var a = version == null ? [] : version.split(".");
+        var b = minimum.split(".");
+        for (i in 0...Std.int(Math.max(a.length, b.length))) {
+            var x = i < a.length ? Std.parseInt(a[i]) : 0;
+            var y = i < b.length ? Std.parseInt(b[i]) : 0;
+            if (x == null || y == null) return false;
+            if (x != y) return x > y;
+        }
+        return true;
+    }
+
+    /** True when the connected widget passes the relay's PM capability gate. */
+    public static function widgetReceivesPms():Bool {
+        return versionAtLeast(lastClientVersion, pmGateVersion);
+    }
+
+    /** One relay PM event as the real relay builds it (private system carrier). */
+    static function pmEvent(id:Int, messageId:String, direction:String, peer:String, body:String,
+            history:Bool):Dynamic {
+        return {kind:"chat.message", id:id, messageId:messageId, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:body,
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";pm=" + direction
+                + ";pn=" + StringTools.urlEncode(peer) + (history ? ";ph=1" : "")};
+    }
+
+    /** Deliver a PM from another player; the relay gate drops it for older widgets. */
+    public static function enqueueIncomingPm(messageId:String, from:String, body:String,
+            history:Bool = false):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        pmPartner = from;
+        if (!widgetReceivesPms()) return;
+        pmEventsDelivered++;
+        scenarioEvents.push(pmEvent(scenarioEvents.length + 1, messageId, "in", from, body, history));
     }
 
     public static function enqueueServerHistory(room:String):Void {
@@ -134,8 +183,13 @@ class MockXscal {
             return response({success:true, runtime:"xScal Chat", version:"sim-1", protocol:1,
                 mode:"simulated", capabilities:["xscal-chat-interface"]});
         });
-        Reflect.setField(chat, "connect", function(_:Dynamic):String {
+        Reflect.setField(chat, "connect", function(args:Dynamic):String {
             connectCount++;
+            try {
+                var parsed:Dynamic = Std.isOfType(args, String) ? haxe.Json.parse(args) : args;
+                var version:Dynamic = parsed == null ? null : Reflect.field(parsed, "clientVersion");
+                if (version != null) lastClientVersion = Std.string(version);
+            } catch (_:Dynamic) {}
             SimLog.emit("CHAT connect accepted");
             if (!authReady) return response({success:true, status:"connecting", code:"connecting"});
             return response({success:true, status:"authenticated", code:"connected"});
@@ -204,6 +258,38 @@ class MockXscal {
                         ? "You've entered giveaway [ABC234]! Total entries: 1."
                         : "Giveaway started";
                 return response({success:true, messageId:messageId,
+                    targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode(feedback)});
+            }
+            if (pmMode && FcmCommand.privateMessageCommand(body) == body) {
+                // Mirror the relay: resolve the name, answer on g=, deliver the outgoing row.
+                lastPmBody = body;
+                lastPmChannel = channel;
+                pmCommandCount++;
+                var reply = StringTools.startsWith(body, "/re");
+                var text = StringTools.trim(body.substr(reply ? 3 : 2));
+                var peer = "";
+                var feedback = "";
+                if (reply) {
+                    if (pmPartner.length == 0) feedback = "No one to reply to yet.";
+                    else peer = pmPartner;
+                } else {
+                    var space = text.indexOf(" ");
+                    var name = space > 0 ? text.substr(0, space) : "";
+                    text = space > 0 ? StringTools.trim(text.substr(space + 1)) : "";
+                    if (name.length == 0 || text.length == 0) feedback = "Usage: /w <name> <message>";
+                    else if (name.toLowerCase() == "nobody76") feedback = "No FCM player named " + name + ".";
+                    else peer = name;
+                }
+                if (peer.length > 0) {
+                    pmPartner = peer;
+                    feedback = "PM sent to " + peer + ".";
+                    if (widgetReceivesPms()) {
+                        pmEventsDelivered++;
+                        scenarioEvents.push(pmEvent(scenarioEvents.length + 1, "pm-" + messageId, "out",
+                            peer, text, false));
+                    }
+                }
+                return response({success:true, messageId:peer.length > 0 ? "pm-" + messageId : messageId,
                     targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode(feedback)});
             }
             if (eventMode && FcmEventCommands.command(body).length > 0) {

@@ -513,6 +513,22 @@ Delivered only to the sender and recipient.
 }
 ```
 
+#### In-game HUD delivery (widget 2.10.155+)
+
+The `pm:send` handler and the HUD relay share one governed send (`sendGovernedPrivateMessage` in
+`websocket/handlers.ts`), so a PM sent from the in-game HUD with `/w <name> <message>` or
+`/re <message>` is the same stored message, with the same rules, as one sent here, and both sides
+see one history. After a PM is stored, the server broadcasts `pm:message` to the sender's and
+recipient's sockets as above and notifies the native relay on the same instance. The relay also
+treats a `pm:message` arriving on the Redis `chat:broadcast` channel from another instance as a PM
+to deliver. The relay then sends a private `system` event to the PM-capable native subscribers
+(widget `clientVersion` 2.10.155 or later) of those two users only; older widgets receive nothing.
+Each event carries the PM id as `messageId`, a fresh `relaySeq` cursor, and the FCMHUD/1 carrier
+keys `pm=in|out`, `pn=<peer name>` and `ph=1` for backfilled rows. Subscribe and static resync
+replay up to 20 recent PMs for a capable widget. Wire details:
+[native relay protocol](../overlay/zfe/native-chat-relay/protocol-spec.md#private-messages-widget-v210155).
+The HUD never receives PMs through a channel feed, Discord, or public website mode.
+
 ### `pm:read` (C→S and S→C)
 
 Marks the caller's read watermark for one conversation. The server echoes a `pm:read` frame to the caller's sockets so multiple overlay windows/tabs keep the unread badge in sync.

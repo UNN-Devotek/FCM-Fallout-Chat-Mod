@@ -68,6 +68,7 @@ import { getActiveQaVersion } from '../services/activeQaVersion';
 import env from '../config/environment';
 import { INSTANCE_ID } from '../config/instanceIdentity';
 import { notifyRelayLiveChatMessage } from '../services/relay/relayLiveFanout';
+import { notifyHudPrivateMessage } from '../services/relay/hudPrivateMessages';
 import { BridgeConnection } from './bridgeConnection';
 import { isBridgeLeaveReason, LocalExportBridge } from '../services/relay/localExportBridge';
 import { SERVER_EVENTS_CHANNEL, type ServerEventEnvelope } from '../services/relay/serverChat';
@@ -622,7 +623,7 @@ let pubsubActive = false;
 //
 // NOTE: returns TRUE when the limit IS EXCEEDED (caller should reject the frame).
 // This is the inverse of checkWsRateLimitBucket (which returns true=OK).
-async function checkWsRateLimit(userId: string): Promise<boolean> {
+export async function checkWsRateLimit(userId: string): Promise<boolean> {
   const redis = await getRedisClient();
   const key = `ws_rate:${userId}`;
   const now = Date.now();
@@ -638,6 +639,57 @@ async function checkWsRateLimit(userId: string): Promise<boolean> {
 
   // results[2] is zCard count AFTER the add; reject if it exceeds the limit
   return results[2] > limit;
+}
+
+export type GovernedPrivateMessageResult =
+  | { ok: true; message: Awaited<ReturnType<typeof sendPrivateMessage>> }
+  | { ok: false; error: string; shadowMuted?: boolean };
+
+/**
+ * The governed private-message send shared by the overlay/website `pm:send` frame and the
+ * in-game HUD `/w` and `/re` commands. Callers apply their own mute check, rate limit and
+ * payload validation first. This applies emoji shortcodes, automod (shadow-muting spam),
+ * the PM service rules (no self-PM, blocked pairs, 255-character limit), then delivers the
+ * one stored message to both participants' websockets and their capable HUD widgets.
+ */
+export async function sendGovernedPrivateMessage(
+  sender: Parameters<typeof engineEvaluate>[2],
+  recipientUserId: string,
+  rawContent: string,
+  options: { conversationId?: string | null } = {},
+): Promise<GovernedPrivateMessageResult> {
+  const content = emojifyShortcodes(rawContent);
+  const engineResult = await engineEvaluate(content, `pm:${recipientUserId}`, sender);
+  if (engineResult.block) {
+    const shadowMuted = Boolean(engineResult.customMessage?.includes('Spam'));
+    if (shadowMuted) await shadowMute(sender.id);
+    return { ok: false, error: engineResult.customMessage || 'Message blocked by content filter.', shadowMuted };
+  }
+
+  try {
+    if (options.conversationId) {
+      const conversation = await getOrCreatePrivateConversation(sender.id, recipientUserId);
+      if (conversation.id !== options.conversationId) return { ok: false, error: 'Invalid conversationId.' };
+    }
+
+    const message = await sendPrivateMessage(sender.id, recipientUserId, content);
+    await broadcastToUsers({
+      type: 'pm:message',
+      payload: {
+        ...message,
+        isPrivate: true,
+      },
+    }, [sender.id, recipientUserId]);
+    notifyHudPrivateMessage(message);
+    return { ok: true, message };
+  } catch (err: any) {
+    if (err instanceof PrivateConversationAccessError || err instanceof PrivateMessageUnavailableError
+      || err?.statusCode === 400) {
+      return { ok: false, error: err.message };
+    }
+    logger.warn({ err, userId: sender.id, recipientUserId }, '[pm:send] failed');
+    return { ok: false, error: 'Could not send private message.' };
+  }
 }
 
 /**
@@ -2067,43 +2119,10 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
           }
         }
 
-        content = emojifyShortcodes(content);
-        const pmEngineResult = await engineEvaluate(content, `pm:${recipientUserId}`, user);
-        if (pmEngineResult.block) {
-          if (pmEngineResult.customMessage?.includes('Spam')) {
-            await shadowMute(user.id);
-            pmClient.isMuted = true;
-          }
-          sendWsError(ws, pmEngineResult.customMessage || 'Message blocked by content filter.');
-          break;
-        }
-
-        try {
-          if (conversationId) {
-            const conversation = await getOrCreatePrivateConversation(user.id, recipientUserId);
-            if (conversation.id !== conversationId) {
-              sendWsError(ws, 'Invalid conversationId.');
-              break;
-            }
-          }
-
-          const message = await sendPrivateMessage(user.id, recipientUserId, content);
-          await broadcastToUsers({
-            type: 'pm:message',
-            payload: {
-              ...message,
-              isPrivate: true,
-            },
-          }, [user.id, recipientUserId]);
-        } catch (err: any) {
-          if (err instanceof PrivateConversationAccessError || err instanceof PrivateMessageUnavailableError) {
-            sendWsError(ws, err.message);
-          } else if (err?.statusCode === 400) {
-            sendWsError(ws, err.message);
-          } else {
-            logger.warn({ err, userId: user.id, recipientUserId }, '[pm:send] failed');
-            sendWsError(ws, 'Could not send private message.');
-          }
+        const pmResult = await sendGovernedPrivateMessage(user, recipientUserId, content, { conversationId });
+        if (!pmResult.ok) {
+          if (pmResult.shadowMuted) pmClient.isMuted = true;
+          sendWsError(ws, pmResult.error);
         }
         break;
       }
@@ -2950,6 +2969,8 @@ module.exports = {
   updateClientEndpoint,
   broadcastToSession,
   broadcastToUsers,
+  sendGovernedPrivateMessage,
+  checkWsRateLimit,
   resolveDisplayName,
   decideFlapHandoff,
   WS_FLAP_GRACE_MS_EXPORT,

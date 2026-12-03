@@ -140,6 +140,16 @@ export default function HudKeybindGuide({ variant = 'dashboard' }: HudKeybindGui
         Type <code style={codeStyle}>/hide</code> by itself to hide the feed.
       </p>
 
+      <p style={sectionStyle}>PRIVATE MESSAGES</p>
+      <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
+        In HUD 2.10.155 and newer, <code style={codeStyle}>/w &lt;name&gt; &lt;message&gt;</code> sends a
+        private message to an FCM player by the name FCM shows in chat (use quotes for a name with
+        spaces). <code style={codeStyle}>/re &lt;message&gt;</code> replies to your last PM partner;{' '}
+        <code style={codeStyle}>/r</code> stays the Raids prefix. Received PMs appear in the PM tab
+        and in General; type <code style={codeStyle}>p</code> to open the PM tab. These are the same
+        conversations as overlay and website PMs, and they are never relayed to Discord or a public feed.
+      </p>
+
       <p style={sectionStyle}>INSERT OPENS CHAT AND THE DLSS MENU?</p>
       <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
         The <a href={XSCAL_FRAMEGEN_MOD_URL} target="_blank" rel="noopener noreferrer" style={sourceLinkStyle}>

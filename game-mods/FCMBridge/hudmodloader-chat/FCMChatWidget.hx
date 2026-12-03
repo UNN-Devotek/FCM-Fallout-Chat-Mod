@@ -40,6 +40,9 @@ private typedef ChatRecord = {
     @:optional var guildColor:String;
     // Provider-accepted send with no relay receipt or echo inside FcmReconnect.SEND_CONFIRM_MS.
     @:optional var unconfirmed:Bool;
+    // Private message received from another player. Mirrored into General; outgoing PMs
+    // and every other record leave this unset.
+    @:optional var pmIncoming:Bool;
 }
 
 private typedef FeedRowView = {
@@ -89,7 +92,7 @@ class FCMChatWidget extends MovieClip {
     // 2.10.0 is the first build that reports clientVersion to the relay. The relay
     // treats "no version reported" as "oldest possible client" and gates any new wire
     // field on this, so the version bump IS the capability signal.
-    static inline var VERSION:String  = "2.10.154"; // keep unchanged feed rows on acks/trims, 1 s xScal polling, perf summary
+    static inline var VERSION:String  = "2.10.155"; // private messages: /w, /re, PM tab, General mirror
     static inline var SETTINGS_PATH:String = "settings.ini";
     // This is a top-level ZFE command, not a relay operation. ZFE owns the DPAPI/local auth file
     // and must clear it; the SWF is not allowed to write arbitrary files from the HUD domain.
@@ -147,8 +150,9 @@ class FCMChatWidget extends MovieClip {
     // ── Channel tables ────────────────────────────────────────────────────────
     // Slugs match AllowedChannels in Data/ZFE/TextChat/fragments/FCMChatWidget.ini.
     // "server" (index 5) is the world-session channel — not directly selectable.
-    static var CHAN_SLUGS:Array<String> = ["global", "trade", "events", "infests", "raids", "server"];
-    static var CHAN_NAMES:Array<String> = ["GENERAL", "TRADING", "EVENTS", "INFESTS", "RAIDS", "SERVER"];
+    // "pm" (index 6) is the local private-message view; nothing is ever sent to it.
+    static var CHAN_SLUGS:Array<String> = ["global", "trade", "events", "infests", "raids", "server", "pm"];
+    static var CHAN_NAMES:Array<String> = ["GENERAL", "TRADING", "EVENTS", "INFESTS", "RAIDS", "SERVER", "PM"];
 
     // ── Layout ────────────────────────────────────────────────────────────────
     // Row order from top: TAB_H (main tab) | SUB_H (channel tabs) | log | input height
@@ -298,6 +302,7 @@ class FCMChatWidget extends MovieClip {
 
     // ── Channel state ─────────────────────────────────────────────────────────
     var _chanIdx:Int             = 0;   // 0=global
+    var _pmUnread:Int            = 0;   // live incoming PMs since the PM tab was last shown (local only)
 
     // ── Hide state (CAP-011) ────────────────────────────────────────────────────
     var _hidden:Bool             = false;   // true while the panel is hidden (/hide, F11 menu, hideKey)
@@ -589,7 +594,8 @@ class FCMChatWidget extends MovieClip {
                 FcmConfig.hudTransportNameColor(carrier),
                 FcmConfig.hudTransportGuildTag(carrier), FcmConfig.hudTransportGuildColor(carrier));
             var giveawayFeedback = FcmConfig.hudTransportValue(carrier, "g");
-            if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(entry.channel, giveawayFeedback);
+            if (giveawayFeedback.length > 0)
+                addPrivateGiveawayFeedback(commandFeedbackChannel(entry.channel, entry.body), giveawayFeedback);
             if (giveawayFeedback.length == 0 && _outbox.entries.length == 0 && !_inputOpen) setPrompt(idlePrompt());
             return;
         }
@@ -1103,7 +1109,8 @@ class FCMChatWidget extends MovieClip {
      * player's server-room control. Nearby-player observations alone are not membership.
      */
     function tabOrder():Array<Int> {
-        return _serverSessionReady ? [0, 5, 1, 2, 3, 4] : [0, 1, 2, 3, 4];
+        // PM (slug index 6) is always the last tab.
+        return _serverSessionReady ? [0, 5, 1, 2, 3, 4, 6] : [0, 1, 2, 3, 4, 6];
     }
 
     function renderMainTabs():Void {
@@ -1115,6 +1122,7 @@ class FCMChatWidget extends MovieClip {
     }
 
     function channelTabLabel(index:Int):String {
+        if (CHAN_SLUGS[index] == FcmPrivateMessage.SLUG) return FcmPrivateMessage.tabLabel(_pmUnread);
         return CHAN_SLUGS[index] == "server" && _canModerate ? "YOUR SERVER" : CHAN_NAMES[index];
     }
 
@@ -1149,7 +1157,7 @@ class FCMChatWidget extends MovieClip {
         if (!_cfg.showHints) return "";
         var suffix:String = _canModerate ? "  |  [F11] moderation" : "";
         return '<font face="' + FONT_BODY + '" size="13" color="' + hx(_cfg.promptColor) + '">&#x203A; ['
-            + _cfg.openKey + '] chat  |  [g/t/e/i/r/s] tab | [/t message] send' + suffix + '</font>';
+            + _cfg.openKey + '] chat  |  [g/t/e/i/r/s/p] tab | [/t message] send' + suffix + '</font>';
     }
 
     function typingPrompt():String {
@@ -1672,6 +1680,7 @@ class FCMChatWidget extends MovieClip {
         // (SERVER is excluded when not in a world).
         if (tabOrder().indexOf(idx) < 0 || idx == _chanIdx) { setSelectedTab(_chanIdx); return; }
         _chanIdx = idx;
+        if (CHAN_SLUGS[idx] == FcmPrivateMessage.SLUG) _pmUnread = 0; // viewing the PM tab reads them
         // Keep ALL channels' messages in _records (from the history backfill + live); renderRecords
         // filters by the active channel. Do NOT clear here, or switching a channel would blank its
         // history (the backfilled messages for that channel would be discarded).
@@ -3456,6 +3465,14 @@ class FCMChatWidget extends MovieClip {
         // Authorization is still repeated by the relay from the linked Discord role.
         if (handleModerationCommand(s)) return;
 
+        // Private messages are relay commands on the General transport. The relay resolves the
+        // recipient and answers privately; the text never becomes a public row or optimistic echo.
+        var privateCommand = FcmCommand.privateMessageCommand(s);
+        if (privateCommand.length > 0) {
+            sendMessage(privateCommand, 0);
+            return;
+        }
+
         if (FcmCommand.isGiveawayHelp(s)) {
             addPrivateGiveawayHelp();
             return;
@@ -3484,6 +3501,10 @@ class FCMChatWidget extends MovieClip {
         var channelCommand = FcmCommand.channelSubmission(s);
         if (channelCommand.handled) {
             destinationIndex = channelCommand.channelIndex;
+            if (CHAN_SLUGS[destinationIndex] == FcmPrivateMessage.SLUG && channelCommand.body.length > 0) {
+                showPrivateMessageHint();
+                return; // `/p text` is never published; PMs need a recipient.
+            }
             if (destinationIndex == 5 && !_serverSessionReady) {
                 setLogText(_serverSessionError.length > 0
                     ? ("Server chat is unavailable: " + _serverSessionError)
@@ -3496,6 +3517,10 @@ class FCMChatWidget extends MovieClip {
                 return;
             }
             s = channelCommand.body;
+        }
+        if (CHAN_SLUGS[destinationIndex] == FcmPrivateMessage.SLUG) {
+            showPrivateMessageHint();
+            return; // Plain text on the PM tab stays local; it is never sent to a public channel.
         }
 
         var emojiCommand = FcmEmojiCommand.resolve(s);
@@ -3827,8 +3852,10 @@ class FCMChatWidget extends MovieClip {
 
         var isGiveawayCommand:Bool = FcmCommand.giveawayCommand(raw).length > 0;
         var isEventCommand:Bool = FcmEventCommands.command(raw).length > 0;
+        var isPrivateMessage:Bool = FcmCommand.privateMessageCommand(raw).length > 0;
         var idx = destinationIndex == -1 ? _chanIdx : destinationIndex;
         if (idx < 0 || idx >= CHAN_SLUGS.length) return;
+        if (CHAN_SLUGS[idx] == FcmPrivateMessage.SLUG) { showPrivateMessageHint(); return; }
         var slug:String = CHAN_SLUGS[idx];
         if (isGiveawayCommand && slug == "server") {
             setLogText("Giveaways need a community channel.");
@@ -3854,7 +3881,7 @@ class FCMChatWidget extends MovieClip {
         }
         var nativeSubmit:Bool = _nativeSubmitInFlight;
         var ownCosmetics = ownCosmeticsForSend();
-        if (!isGiveawayCommand && !isEventCommand) {
+        if (!isGiveawayCommand && !isEventCommand && !isPrivateMessage) {
             addOptimisticEcho(slug, raw, "", ownCosmetics.tag, ownCosmetics.supporterStar,
                 ownCosmetics.starColor, localUserId, localSendId,
                 ownCosmetics.guildTag, ownCosmetics.guildColor);
@@ -3989,7 +4016,7 @@ class FCMChatWidget extends MovieClip {
                     // validated cosmetics in the known targetUserId member.
                     var ackHudTransport:String = extractJsonString(rs, "targetUserId");
                     var giveawayFeedback = FcmConfig.hudTransportValue(ackHudTransport, "g");
-                    if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(slug, giveawayFeedback);
+                    if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(commandFeedbackChannel(slug, raw), giveawayFeedback);
                     var ackTransportMessageId:String = FcmConfig.hudTransportMessageId(ackHudTransport);
                     if (ackTransportMessageId.length > 0) messageId = ackTransportMessageId;
                     if (messageId.length > 0 || FcmOutbox.receipt(ackHudTransport) == localSendId) _outbox.remove(localSendId);
@@ -5451,6 +5478,19 @@ class FCMChatWidget extends MovieClip {
             // otherwise `"quoted"` local sends compare against `\"quoted\"` authoritative
             // events and both rows remain in the feed.
             var body:String         = FcmConfig.decodeJsonText(extractJsonString(obj, "body"));
+            // Private messages ride the private system carrier. Check them before every other
+            // system intercept: a PM body is player text and must never act as a control marker.
+            if (rawChannel == "system" && senderUserId == "system"
+                    && FcmPrivateMessage.isPrivateMessage(hudTransport)) {
+                updateCursorFromEvent(obj);
+                parsedCount++;
+                if (acceptPrivateMessage(extractJsonInt(obj, "id"), hudTransport, body,
+                        extractJsonString(obj, "createdAt"))) {
+                    appendedCount++;
+                    newRecords = true;
+                } else duplicateRejectedCount++;
+                continue;
+            }
             if (rawChannel == "system" && senderUserId == "system" && StringTools.startsWith(body, FcmNameplates.EVENT)) {
                 updateCursorFromEvent(obj);
                 if (_cfg.blueNameplates && _serverSessionReady && _connected && !_needsLink)
@@ -5650,6 +5690,15 @@ class FCMChatWidget extends MovieClip {
                 if (_needsLink) clearLinkGate("ZFE relay accepted send");
                 var isGiveaway = FcmCommand.giveawayCommand(entry.body).length > 0;
                 var isEvent = FcmEventCommands.command(entry.body).length > 0;
+                if (FcmCommand.privateMessageCommand(entry.body).length > 0) {
+                    // A PM command is complete when the relay answers; its row arrives as a PM event.
+                    _outbox.remove(localSendId);
+                    var pmFeedback = FcmConfig.hudTransportValue(FcmWire.asyncResultTargetUserId(obj), "g");
+                    if (pmFeedback.length > 0)
+                        addPrivateGiveawayFeedback(commandFeedbackChannel(entry.channel, entry.body), pmFeedback);
+                    zfeLog("info", "send", "private message command answered requestId=" + requestId);
+                    return;
+                }
                 if (isGiveaway || isEvent) {
                     _outbox.remove(localSendId);
                     var feedback = FcmConfig.hudTransportValue(
@@ -5722,6 +5771,41 @@ class FCMChatWidget extends MovieClip {
                 _lastRosterSentAt = 0;
             }
         }
+    }
+
+    /**
+     * Store one PM row (deduplicated by relay cursor and PM id). A live incoming PM counts as
+     * unread until the PM tab is shown; backfilled history never does.
+     */
+    function acceptPrivateMessage(evId:Int, wire:String, body:String, createdAt:String):Bool {
+        var messageId:String = FcmConfig.hudTransportMessageId(wire);
+        if (body.length == 0 || !markSeenEvent(FcmPrivateMessage.SLUG, evId, messageId)) return false;
+        var direction:String = FcmPrivateMessage.direction(wire);
+        var incoming:Bool = direction == "in";
+        _records.push({
+            color: "", channel: FcmPrivateMessage.SLUG,
+            user: FcmPrivateMessage.rowUser(direction, FcmPrivateMessage.peer(wire)),
+            tag: "", supporterStar: false, starColor: "", body: body, messageId: messageId,
+            senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
+            createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
+            pmIncoming: incoming,
+        });
+        while (_records.length > _cfg.maxMessages) _records.shift();
+        var active:String = CHAN_SLUGS[_chanIdx];
+        var unread:Int = FcmPrivateMessage.nextUnread(_pmUnread, incoming,
+            FcmPrivateMessage.isHistory(wire), active == FcmPrivateMessage.SLUG);
+        if (unread != _pmUnread) { _pmUnread = unread; renderSubTabs(); }
+        if (_bScrolling && FcmCommand.recordVisible(active, FcmPrivateMessage.SLUG, incoming)) _newWhileScrolled++;
+        return true;
+    }
+
+    /** PM command feedback follows the player's visible tab; other commands keep their channel. */
+    function commandFeedbackChannel(channel:String, body:String):String {
+        return FcmCommand.privateMessageCommand(body).length > 0 ? CHAN_SLUGS[_chanIdx] : channel;
+    }
+
+    function showPrivateMessageHint():Void {
+        addPrivateGiveawayNotice(CHAN_SLUGS[_chanIdx], "[PM]", FcmPrivateMessage.TAB_SEND_HINT);
     }
 
     /** Keep replay identity scoped to the feed whose records are retained. Backscroll fix: scan live _records so LRU-evicted messageIds don't re-append randomly. */
@@ -6626,6 +6710,11 @@ class FCMChatWidget extends MovieClip {
         formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD, nameColor);
         formatFeedRange(contentTf, runs.nameEnd, runs.statusStart, FONT_BODY, _cfg.textColor);
         formatFeedRange(contentTf, runs.statusStart, contentTf.length, FONT_BODY, _cfg.promptColor);
+        if (rec.channel == FcmPrivateMessage.SLUG) {
+            // Whisper rows: the name and message share the PM colour, not only the [PM] tag.
+            formatFeedRange(contentTf, runs.channelEnd, runs.statusStart, FONT_BODY, _cfg.chanColorPm);
+            formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD, _cfg.chanColorPm);
+        }
         var contentHeight:Float = Math.max(contentTf.height, measuredFeedHeight(contentTf));
         var lineHeight:Float = measuredFeedLineHeight(contentTf);
         _renderStep = "native-marker";
@@ -7035,13 +7124,14 @@ class FCMChatWidget extends MovieClip {
 
         var oldestStaticAt:String = "";
         for (rec in _records) {
-            if (rec.channel == "server" || rec.createdAt == null || rec.createdAt.length == 0) continue;
+            if (rec.channel == "server" || rec.channel == FcmPrivateMessage.SLUG
+                    || rec.createdAt == null || rec.createdAt.length == 0) continue;
             if (oldestStaticAt.length == 0 || rec.createdAt < oldestStaticAt) oldestStaticAt = rec.createdAt;
         }
         var visibleRecords:Array<ChatRecord> = [];
         for (rec in _records) {
             var activeChannel:String = CHAN_SLUGS[_chanIdx];
-            if (FcmCommand.channelVisible(activeChannel, rec.channel)
+            if (FcmCommand.recordVisible(activeChannel, rec.channel, rec.pmIncoming == true)
                     && FcmFeedPlan.replayVisibleInFeed(activeChannel, rec.channel,
                         rec.serverReplay, rec.createdAt, oldestStaticAt)) visibleRecords.push(rec);
         }
@@ -7226,7 +7316,7 @@ class FCMChatWidget extends MovieClip {
             var fallback = new StringBuf();
             for (rec in _records) {
                 if ((!_connected && _outboxIdentity.length == 0) || _needsLink) break;
-                if (!FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], rec.channel)) continue;
+                if (!FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], rec.channel, rec.pmIncoming == true)) continue;
                 fallback.add("[" + FcmConfig.chanLabel(rec.channel, _canModerate) + "] " + rec.user + ": " + rec.body + "\n");
             }
             _logTf.text = !_connected && _outboxIdentity.length == 0 ? "connecting..."

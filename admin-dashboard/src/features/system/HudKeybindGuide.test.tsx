@@ -22,6 +22,10 @@ describe('HUD keybind guide', () => {
       expect(row).toBeInTheDocument();
     }
     expect(guide).toHaveTextContent('Server selection and /s message require a confirmed current Server chat session');
+    expect(within(guide).getByText('PRIVATE MESSAGES')).toBeInTheDocument();
+    expect(guide).toHaveTextContent('/w <name> <message> sends a private message');
+    expect(guide).toHaveTextContent('/re <message> replies to your last PM partner');
+    expect(guide).toHaveTextContent('/r stays the Raids prefix');
 
     expect(within(guide).getByText('ZFE OPEN-CHAT KEY')).toBeInTheDocument();
     expect(within(guide).getByText('xSCAL OPEN-CHAT KEY')).toBeInTheDocument();

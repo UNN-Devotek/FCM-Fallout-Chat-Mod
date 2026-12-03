@@ -81,6 +81,7 @@ class FcmConfig {
     public var chanColorInfests:Int = 0x5ABD0A;   // Infests
     public var chanColorRaids:Int   = 0xCE0909;   // Raids
     public var chanColorServer:Int  = 0xECBB51;   // Server / world (Fallout 76 parent)
+    public var chanColorPm:Int      = 0xE38AFF;   // Private messages (whisper colour)
 
     // ── Limits ─────────────────────────────────────────────────────────────────
     // Keep the complete bounded subscribe backfill: up to 15 rows per static channel
@@ -294,6 +295,7 @@ class FcmConfig {
             case "infests": return chanColorInfests;
             case "raids":   return chanColorRaids;
             case "server":  return chanColorServer;
+            case "pm":      return chanColorPm;
         }
         return channelTagColor;
     }
@@ -568,6 +570,7 @@ class FcmConfig {
             case "infests": return "Infests";
             case "raids":   return "Raids";
             case "server":  return canModerate ? "Your server" : "Server";
+            case "pm":      return "PM";
         }
         var lo:String = s.toLowerCase();
         return lo.charAt(0).toUpperCase() + lo.substr(1);

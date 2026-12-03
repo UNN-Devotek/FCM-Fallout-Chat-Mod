@@ -61,6 +61,21 @@ for (const provider of ['xscal', 'zfe']) {
     await expect(page.locator('#log')).not.toContainText('GIVEAWAY FAIL');
   });
 
+  test(`private messages: PM tab, General mirror, unread, /w, /re and unknown-name feedback (${provider})`, async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=pm`);
+    await expect(page.locator('#log')).toContainText(/PM (PASS|FAIL)/, { timeout: 65_000 });
+    await expect(page.locator('#log')).toContainText(`PM PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('PM FAIL');
+  });
+
+  test(`a widget below the relay PM gate receives no PM events (${provider})`, async ({ page }) => {
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=pm-legacy`);
+    await expect(page.locator('#log')).toContainText(/PM-LEGACY PASS|PM FAIL/, { timeout: 25_000 });
+    await expect(page.locator('#log')).toContainText(`PM-LEGACY PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('PM FAIL');
+  });
+
   test(`event help scrolls by line and shortcut announces in Events (${provider})`, async ({ page }) => {
     await page.goto(`/?mode=harness&provider=${provider}&scenario=events`);
     await expect(page.locator('#log')).toContainText(/EVENT (PASS|FAIL)/, { timeout: 25_000 });

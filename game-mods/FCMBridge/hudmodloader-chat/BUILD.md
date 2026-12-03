@@ -1,5 +1,18 @@
 # FCMChatWidget build, install, and verification
 
+## Private messages test candidate 2.10.155 — 2026-12-02
+
+**Widget version:** 2.10.155. Local test candidate; native acceptance pending.
+
+- `/w <name> <message>` (`/pm`, `/msg`, `/whisper`) and `/re <message>` (`/reply`) send
+  private messages through the relay's governed PM path; the relay answers privately on `g=`.
+- New PM tab (slug index 6, last in the strip) with a local unread count; received PMs are
+  mirrored into General. PM rows use the whisper colour `#E38AFF`.
+- The relay sends PM events (carrier keys `pm`, `pn`, `ph`) only to widgets at 2.10.155+.
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml` and `test-private-message.hxml`, the complete simulator suite (new `pm`
+  and `pm-legacy` scenarios on xScal and ZFE), `test_package.py`, `test_artifact_freshness.py`.
+
 ## Responsiveness test candidate 2.10.154 — 2026-11-20
 
 **Widget version:** 2.10.154. Local test candidate; native frame-time acceptance pending.
