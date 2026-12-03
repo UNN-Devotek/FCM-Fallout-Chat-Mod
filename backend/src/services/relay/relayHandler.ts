@@ -49,7 +49,24 @@ import {
 import {
   rememberTokenClientVersionDurable,
   tokenSupportsHudCosmeticsTransportDurable,
+  tokenSupportsHudPrivateMessagesDurable,
 } from './clientCapabilityStore';
+import {
+  HUD_PM_BACKFILL_LIMIT,
+  chatDisplayNames,
+  hudPmFeedback,
+  hudPrivateMessageEvent,
+  hudPrivateMessageFeedbackTarget,
+  isHudPrivateMessageEvent,
+  lastPrivateMessagePartner,
+  parseHudPrivateMessageCommand,
+  privateMessagePeer,
+  readHudPrivateMessage,
+  recentPrivateMessagesForHud,
+  registerHudPrivateMessageDelivery,
+  resolvePrivateMessageRecipient,
+  type HudPrivateMessage,
+} from './hudPrivateMessages';
 import { ingestMessage } from '../ingestMessage';
 import { getCommands, tryHandleCommand } from '../commandService';
 import { hudGiveawayCommand, hudGiveawayFeedback } from './hudGiveawayCommand';
@@ -149,6 +166,15 @@ const SUBSCRIBE_STATIC_HISTORY_LIMIT =
   SUBSCRIBE_STATIC_HISTORY_PER_CHANNEL * STATIC_HISTORY_CHANNEL_IDS.length;
 const SUBSCRIBE_SERVER_HISTORY_LIMIT =
   NATIVE_SUBSCRIBE_HISTORY_LIMIT - SUBSCRIBE_STATIC_HISTORY_LIMIT;
+// A PM-capable widget also receives up to HUD_PM_BACKFILL_LIMIT private rows. Its Server
+// window shrinks by the same amount so the snapshot still fits xScal's 128-event queue.
+const SUBSCRIBE_SERVER_HISTORY_LIMIT_WITH_PMS =
+  SUBSCRIBE_SERVER_HISTORY_LIMIT - HUD_PM_BACKFILL_LIMIT;
+
+/** Newest rows of an oldest-first Server window that fit this subscriber's queue budget. */
+function serverWindowFor(history: Array<Record<string, unknown>>, supportsPrivateMessages: boolean) {
+  return supportsPrivateMessages ? history.slice(-SUBSCRIBE_SERVER_HISTORY_LIMIT_WITH_PMS) : history;
+}
 const REDIS_BROADCAST_CHANNEL   = 'chat:broadcast';
 const RELAY_CONTROL_CHANNEL     = 'relay:control';
 const MAX_SOCKET_BUFFER_BYTES    = 1_048_576;
@@ -574,6 +600,8 @@ interface SubscriberState {
   cursor: number;
   worldId: string | null;
   supportsHudCosmeticsTransport: boolean;
+  /** Widget renders private-message events; older widgets must receive no PM at all. */
+  supportsHudPrivateMessages: boolean;
   // Keep live events out of the socket while the cursor-zero history snapshot is being built.
   // Without this barrier a live frame can arrive before older backfill rows, and the same event
   // is then replayed again by the initial-history loop (or displayed out of order by a native HUD).
@@ -599,6 +627,43 @@ registerRelayLiveFanout((payload) => fanoutRelayLiveChatMessage(
   subscribers,
   (subscriber, frame, cursor) => sendSubscriberFrame(subscriber, frame, cursor),
 ));
+
+/**
+ * Deliver one stored PM to the sender's and recipient's PM-capable native subscribers on
+ * this instance. Each viewer gets its own direction and peer name; nobody else gets a frame.
+ */
+async function pushHudPrivateMessageLocal(pm: HudPrivateMessage): Promise<void> {
+  const targets = [...subscribers].filter(sub => sub.supportsHudPrivateMessages && sub.ws.readyState === 1
+    && (sub.linkedUserId === pm.senderId || sub.linkedUserId === pm.recipientId));
+  if (targets.length === 0) return;
+  return runRequiredPublicationPrerequisite('relay-private-message:local-delivery', async () => {
+    const names = await chatDisplayNames([pm.senderId, pm.recipientId]);
+    const cursor = await nextRelaySeq();
+    for (const sub of targets) {
+      const viewer = sub.linkedUserId!;
+      const event = hudPrivateMessageEvent(pm, viewer, names.get(privateMessagePeer(pm, viewer)) ?? 'unknown', cursor);
+      if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
+    }
+  });
+}
+
+registerHudPrivateMessageDelivery((pm) => {
+  pushHudPrivateMessageLocal(pm).catch(err => logger.warn({ err }, '[relayHandler] HUD private message delivery failed'));
+});
+
+/** Recent PMs for one capable subscriber, each with a fresh private cursor (history rows). */
+async function hudPrivateMessageBackfill(accountId: string): Promise<PendingLiveFrame[]> {
+  const messages = await recentPrivateMessagesForHud(accountId);
+  if (messages.length === 0) return [];
+  const names = await chatDisplayNames(messages.map(pm => privateMessagePeer(pm, accountId)));
+  const frames: PendingLiveFrame[] = [];
+  for (const pm of messages) {
+    const cursor = await nextRelaySeq();
+    const event = hudPrivateMessageEvent(pm, accountId, names.get(privateMessagePeer(pm, accountId)) ?? 'unknown', cursor, true);
+    frames.push({ cursor, frame: JSON.stringify({ op: 'event', cursor, event }) });
+  }
+  return frames;
+}
 
 function hasSubscriberSocket(ws: WebSocket): boolean {
   for (const subscriber of subscribers) {
@@ -795,11 +860,19 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       const history: Array<Record<string, unknown>> = worldId === null
         ? await fetchHistoryEvents(0, SUBSCRIBE_STATIC_HISTORY_LIMIT, SUBSCRIBE_STATIC_HISTORY_PER_CHANNEL)
         : await getServerHistory(worldId, 0, SUBSCRIBE_SERVER_HISTORY_LIMIT) as unknown as Array<Record<string, unknown>>;
+      // Static recovery also restores recent PMs, but only for PM-capable widgets.
+      const pmAccount = worldId === null
+        ? targets.find(sub => sub.supportsHudPrivateMessages && sub.linkedUserId)?.linkedUserId ?? null
+        : null;
+      const privateMessages = pmAccount ? await recentPrivateMessagesForHud(pmAccount) : [];
+      const pmNames = privateMessages.length > 0
+        ? await chatDisplayNames(privateMessages.map(pm => privateMessagePeer(pm, pmAccount!)))
+        : new Map<string, string>();
       // Replay identity is distinct from persisted message identity. Reserve a contiguous
       // delivery range only after reading the snapshot; pending live frames are merged below.
       // Original messageId/createdAt and SQL/Redis history cursors remain unchanged.
       const confirmation = worldId !== null && requestId.length > 0;
-      const count = history.length + (worldId === null || confirmation ? 1 : 0);
+      const count = history.length + privateMessages.length + (worldId === null || confirmation ? 1 : 0);
       if (count === 0) return;
       const redis = await getRedisClient();
       const end = await runRequiredMutation('publication', '78371529b4f7cc552a93a8c4', { stage: 'primary-write-unconfirmed' }, () => redis.incrBy('relay:seq', count), undefined, undefined, undefined);
@@ -809,6 +882,9 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
         senderUserId: 'system', senderDisplayName: 'FCM', targetUserId: '',
         body: `FCMCTL/1/SERVER-READY:${requestId}|${worldId}`, createdAt: new Date().toISOString(),
       });
+      // PM rows sit between the static rows and the terminal marker; they are private events.
+      const pmReplay = privateMessages.map((pm, index) => hudPrivateMessageEvent(pm, pmAccount!,
+        pmNames.get(privateMessagePeer(pm, pmAccount!)) ?? 'unknown', end - privateMessages.length + index, true));
       if (worldId === null) replay.push({
         id: end, kind: 'chat.message', channel: 'system', messageId: uuidv4(),
         senderUserId: 'system', senderDisplayName: 'FCM', targetUserId: '',
@@ -816,10 +892,18 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       });
       for (const sub of targets) {
         if (!subscribers.has(sub) || (worldId !== null && sub.worldId !== worldId)) continue;
-        for (const event of replay) {
+        const ownPms = sub.supportsHudPrivateMessages && sub.linkedUserId === pmAccount ? pmReplay : [];
+        const rows = worldId === null
+          ? [...replay.slice(0, -1), ...ownPms, ...replay.slice(-1)]
+          : [...replay.slice(0, confirmation ? 1 : 0),
+            ...serverWindowFor(replay.slice(confirmation ? 1 : 0), sub.supportsHudPrivateMessages)];
+        for (const event of rows) {
           const cursor = Number(event.id);
-          if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor,
-            event: relayHudEventForClient(event, sub.supportsHudCosmeticsTransport) }), cursor)) {
+          // A PM event already carries its own private carrier; cosmetic encoding would replace it.
+          const wire = isHudPrivateMessageEvent(event)
+            ? event
+            : relayHudEventForClient(event, sub.supportsHudCosmeticsTransport);
+          if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event: wire }), cursor)) {
             subscribers.delete(sub);
             break;
           }
@@ -908,6 +992,13 @@ async function ensurePubSub(): Promise<void> {
       const isScheduledEventEdit = envelope.type === 'chat:edit'
         && (envelope.payload as Record<string, unknown> | undefined)?.metadata
         && ((envelope.payload as Record<string, unknown>).metadata as Record<string, unknown>).type === 'scheduled_event';
+      // A PM stored on another instance reaches this instance's capable HUD subscribers only.
+      if (envelope.type === 'pm:message') {
+        const pm = readHudPrivateMessage(envelope.payload);
+        if (pm) pushHudPrivateMessageLocal(pm).catch(err =>
+          logger.warn({ err }, '[relayHandler] remote HUD private message delivery failed'));
+        return;
+      }
       if (envelope.type !== 'chat:message' && !isScheduledEventEdit) return;
       fanoutRelayLiveChatMessage(envelope, subscribers,
         (subscriber, frame, cursor) => sendSubscriberFrame(subscriber, frame, cursor));
@@ -1499,6 +1590,42 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
       messageId: guildCommand.handled && guildCommand.actionType === 'guild' ? guildCommand.messageId : uuidv4(),
       targetUserId: `FCMHUD/1;g=${encodeURIComponent(guildFeedback.slice(0, 180))}`,
     });
+    return;
+  }
+
+  // `/w <name> <message>` and `/re <message>` from the HUD: a private message through the
+  // same governed path as the overlay. It never enters a community channel, Discord or any
+  // public feed; the sender gets the outcome privately on the g= feedback channel.
+  const privateCommand = parseHudPrivateMessageCommand(body);
+  if (privateCommand) {
+    const feedback = async (text: string, messageId: string = uuidv4()): Promise<void> => {
+      await reply({ success: true, messageId, targetUserId: hudPrivateMessageFeedbackTarget(text) });
+    };
+    if (privateCommand.kind === 'usage') { await feedback(privateCommand.feedback); return; }
+    const handlers = require('../../websocket/handlers') as typeof import('../../websocket/handlers');
+    if (await handlers.checkWsRateLimit(identity.linkedUserId!)) {
+      await reply(errEnvelope('rate_limited', 'Rate limit exceeded. Slow down.', 1000));
+      return;
+    }
+    let recipientId: string;
+    let recipientName: string;
+    if (privateCommand.kind === 'send') {
+      const recipient = await resolvePrivateMessageRecipient(privateCommand.name);
+      if (recipient.kind === 'none') { await feedback(hudPmFeedback.noMatch(privateCommand.name)); return; }
+      if (recipient.kind === 'many') { await feedback(hudPmFeedback.ambiguous(privateCommand.name)); return; }
+      recipientId = recipient.userId;
+      recipientName = recipient.name;
+    } else {
+      const partner = await lastPrivateMessagePartner(identity.linkedUserId!);
+      if (!partner) { await feedback(hudPmFeedback.noReplyTarget); return; }
+      recipientId = partner;
+      recipientName = (await chatDisplayNames([partner])).get(partner) ?? 'unknown';
+    }
+    const result = await handlers.sendGovernedPrivateMessage(
+      { id: identity.linkedUserId!, username: identity.fo76Name, discordId: user?.discordId ?? null },
+      recipientId, privateCommand.content);
+    if (result.ok) await feedback(hudPmFeedback.sent(recipientName), result.message.id);
+    else await feedback(result.error);
     return;
   }
 
@@ -2168,6 +2295,8 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
   }
 
   const supportsHudCosmeticsTransport = await tokenSupportsHudCosmeticsTransportDurable(rawToken);
+  const supportsHudPrivateMessages = Boolean(identity.linkedUserId)
+    && await tokenSupportsHudPrivateMessagesDurable(rawToken);
 
   const cursor = typeof frame.cursor === 'number' ? frame.cursor : 0;
   const worldId = await getWorldId(identity.userId);
@@ -2178,6 +2307,7 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
     cursor,
     worldId,
     supportsHudCosmeticsTransport,
+    supportsHudPrivateMessages,
     initializing: true,
     pendingLiveFrames: [],
     pendingLiveBytes: 0,
@@ -2238,7 +2368,8 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
   if (worldId) {
     try {
       const serverHistory = await getServerHistory(worldId, cursor, SUBSCRIBE_SERVER_HISTORY_LIMIT);
-      initialHistory.push(...serverHistory as unknown as Array<Record<string, unknown>>);
+      initialHistory.push(...serverWindowFor(serverHistory as unknown as Array<Record<string, unknown>>,
+        supportsHudPrivateMessages));
     } catch (err) {
       logger.warn({ err, userId: identity.userId }, '[relayHandler] server history backfill on subscribe failed');
     }
@@ -2255,6 +2386,17 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
     }
     initialCursors.add(eventCursor);
     state.cursor = Math.max(state.cursor, eventCursor);
+  }
+
+  // Recent PMs follow the public snapshot for PM-capable widgets. Their fresh cursors sort
+  // with any live frames queued meanwhile; the widget dedupes a repeated PM by messageId.
+  let privateFrames: PendingLiveFrame[] = [];
+  if (supportsHudPrivateMessages) {
+    try {
+      privateFrames = await hudPrivateMessageBackfill(identity.linkedUserId!);
+    } catch (err) {
+      logger.warn({ err, userId: identity.userId }, '[relayHandler] private message backfill on subscribe failed');
+    }
   }
 
   // Reserve the terminal cursor while the live-frame barrier remains closed. Any live frame
@@ -2276,7 +2418,7 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
 
   // Live events that arrived during the database/Redis reads are sorted and replayed once,
   // skipping any cursor already included in the snapshot. The terminal marker follows them.
-  const pendingLiveFrames = state.pendingLiveFrames.splice(0);
+  const pendingLiveFrames = [...state.pendingLiveFrames.splice(0), ...privateFrames];
   state.pendingLiveBytes = 0;
   pendingLiveFrames.sort((a, b) => a.cursor - b.cursor);
   for (const pending of pendingLiveFrames) {

@@ -15,8 +15,10 @@ import {
   rememberTokenClientVersion,
   supportsCosmetics,
   supportsHudCosmeticsTransport,
+  supportsHudPrivateMessages,
   tokenSupportsCosmetics,
   tokenSupportsHudCosmeticsTransport,
+  tokenSupportsHudPrivateMessages,
 } from './clientCapability';
 
 const KEY_PREFIX = 'relay:client-capability:';
@@ -105,8 +107,30 @@ export async function tokenSupportsHudCosmeticsTransportDurable(
   }
 }
 
+/** Resolve the HUD private-message capability; fails closed like the other gates. */
+export async function tokenSupportsHudPrivateMessagesDurable(
+  token: unknown,
+  redisFactory: RedisFactory = getRedisClient,
+): Promise<boolean> {
+  if (typeof token !== 'string' || !token) return false;
+  if (tokenSupportsHudPrivateMessages(token)) return true;
+
+  try {
+    const redis = await redisFactory();
+    const raw = await redis.get(tokenCapabilityKey(token));
+    if (typeof raw !== 'string' || !raw.trim()) return false;
+
+    rememberTokenClientVersion(token, raw);
+    return supportsHudPrivateMessages(raw);
+  } catch (err) {
+    logger.warn({ err }, '[relay] durable HUD private-message capability read failed');
+    return false;
+  }
+}
+
 export default {
   tokenCapabilityKey,
+  tokenSupportsHudPrivateMessagesDurable,
   rememberTokenClientVersionDurable,
   tokenSupportsCosmeticsDurable,
   tokenSupportsHudCosmeticsTransportDurable,

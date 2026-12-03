@@ -341,7 +341,9 @@ fields are present.
 
 Carrier keys: `m` message ID, `n` name colour, `s=1` supporter star, `c` star colour, `gt` guild
 tag (2-5 `A-Z0-9`), `gc` guild colour (only with `gt`), `t` custom tag, `u` link URL, `h` Server
-history room, and `g` private command feedback (ACK only). `guildTag`, `guildColor`, `gt` and
+history room, `g` private command feedback (ACK only), and the private-message keys `pm`
+(`in`|`out`), `pn` (peer name) and `ph=1` (backfilled PM) on PM events (see
+[Private messages](#private-messages-widget-v210155)). `guildTag`, `guildColor`, `gt` and
 `gc` are omitted when the author has no guild tag. They are display-only and never change the
 message ID, the dedupe key or the canonical room.
 
@@ -438,6 +440,8 @@ FCM's native subscriber implementation uses a separate bounded subscribe-time ba
 HUD receives context on first load. A cursor-zero subscription sends up to 15 recent rows for
 each static feed (`global`, `trade`, `events`, `infests`, and `raids`) and up to 50 rows for the
 current ephemeral `server` room, followed by one terminal `FCMCTL/1/HISTORY-DONE` system event.
+For a PM-capable widget (2.10.155+) the Server window is the newest 30 rows and up to 20 recent
+private messages precede HISTORY-DONE, so the snapshot stays at 125 events (75 + 30 + 20).
 This is an FCM relay policy chosen to fit xScal's queue; the widget requests 16 events per
 `pollEvents` call and drains the ordered snapshot over multiple polls. Other relay consumers must
 not assume this exact window.
@@ -652,3 +656,49 @@ The widget retries at most three times with at least ten seconds between attempt
 completion. World-bind replay also receives fresh delivery IDs, remains scoped to the bound
 room, and does not emit the static-completion marker. A bounded per-subscriber barrier orders
 live traffic alongside replay; overflow closes the subscriber instead of silently losing rows.
+
+### Private messages (widget v2.10.155)
+
+The HUD sends `/w <name> <message>` (aliases `/pm`, `/msg`, `/whisper`; a quoted name may contain
+spaces) or `/re <message>` (`/reply`) as an ordinary `send` on `global`. The relay intercepts these
+bodies on any channel before ingestion, after the link, mute, ban and kick checks, so the text never
+reaches a public channel, Discord or a public feed. `/r` stays the Raids prefix. The recipient is
+resolved by exact, case-insensitive match on the names FCM shows in chat (chat name, otherwise the
+linked FO76 name or profile display name). `/re` targets the partner of the sender's most recent PM,
+sent or received. The send uses the same governed private-message service as the overlay
+(`pm:send`): linked users only, no self-PM, blocked pairs receive the generic `Message unavailable.`,
+mutes, rate limits, automod and the 255-character limit apply. HUD and overlay PMs are one history.
+
+The send response is always private feedback on the `g=` key, for example
+`FCMHUD/1;g=PM%20sent%20to%20Bob.`, `No FCM player named X.`, `More than one FCM player is named X.
+Use the overlay to message them.`, `No one to reply to yet.` or a usage line. A successful send's
+`messageId` is the PM id. The relay rate limit returns `rate_limited`.
+
+Delivery is a private event on the proven `system` channel:
+
+```json
+{
+  "id": 4812,
+  "kind": "chat.message",
+  "channel": "system",
+  "messageId": "pm_8f2c",
+  "senderUserId": "system",
+  "senderDisplayName": "FCM",
+  "targetUserId": "FCMHUD/1;m=pm_8f2c;pm=in;pn=Vault%20Dweller",
+  "body": "meet at the train station",
+  "createdAt": "2026-12-02T18:00:00.000Z"
+}
+```
+
+`pm` is the direction from the receiving player's side, `pn` the other participant's chat name and
+`ph=1` marks a backfilled row. Each event has a fresh relay cursor from `relaySeq` and the PM id as
+its stable `messageId`. Events go only to the open native subscribers of the sender and recipient
+whose widget reported `clientVersion` 2.10.155 or later (`MIN_HUD_PRIVATE_MESSAGES_VERSION`; the
+durable token capability is checked at subscribe). Older widgets receive nothing: they would read any
+unrecognized `system` body as a link notice. PMs sent from the overlay or website reach the HUD the
+same way, on this instance directly and on other instances through the existing `pm:message`
+broadcast. A subscribe snapshot and `FCMCTL/1/RESYNC` static replay include up to 20 recent PMs
+(blocked pairs and deleted messages excluded) before HISTORY-DONE, each with its own cursor; the
+widget deduplicates by PM id. The widget checks the PM carrier before every other system intercept,
+so PM text can never act as a control or link notice.
+
