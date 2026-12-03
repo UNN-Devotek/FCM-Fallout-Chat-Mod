@@ -21,6 +21,20 @@ Dot forms such as .t message and full-name aliases such as /trading message also
 Server selection and sending require a confirmed current Server chat session;
 an unavailable Server message is never redirected into a community channel.
 
+PRIVATE MESSAGES (HUD 2.10.155+)
+--------------------------------
+  /w <name> <message>     private message an FCM player (/pm, /msg, /whisper also work)
+  /w "Two Words" <message> use quotes for a name with spaces
+  /re <message>           reply to your last PM partner, sent or received (/reply)
+  p                       select the PM tab (the last tab)
+
+The name is the in-game name FCM shows in chat (exact, not case sensitive). If two
+players share it, send from the overlay instead. The reply ("PM sent to Name." or why
+it could not be sent) appears only on your HUD. Received PMs show as [PM] Name: text in
+the PM tab and also in General; your sent PMs show as [PM] To Name: text in the PM tab
+only. The PM tab shows an unread count, e.g. PM (2), until you open it. Plain text typed
+on the PM tab is never sent; use /w or /re. /r remains the Raids prefix.
+
 PROVIDER KEYBIND CONTRACT
 -------------------------
 One FCMChatWidget.ba2 serves both providers, but the open-key source is different:

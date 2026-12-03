@@ -31,6 +31,9 @@ class FcmCommand {
             case "i", "inf", "infests": 3;
             case "r", "raid", "raids": 4;
             case "s", "server": 5;
+            // PM is a view of private messages; only a bare `p` selects it. A body after
+            // `/p` is never sent anywhere (see FcmPrivateMessage.TAB_SEND_HINT).
+            case "p": 6;
             default: -1;
         };
     }
@@ -46,8 +49,10 @@ class FcmCommand {
         return "HUD COMMANDS (private)\n"
             + "/help — show this guide\n"
             + "/g /t /e /i /r /s <message> — send to General, Trading, Events, Infests, Raids, Server\n"
-            + "g / t / e / i / r / s alone — select that tab\n"
+            + "g / t / e / i / r / s / p alone — select that tab (p = PM)\n"
             + "Channel-prefixed messages keep your current tab; add text after the prefix.\n"
+            + "/w <name> <message> — private message an FCM player (/pm /msg /whisper)\n"
+            + "/re <message> — reply to your last PM (/reply)\n"
             + "/hide — hide chat; open key restores it\n"
             + "/relink — reset ZFE chat link\n"
             + "/emoji <name> — send a named emoji\n"
@@ -70,6 +75,33 @@ class FcmCommand {
         var rest = text.substr(start + 8);
         if (rest.length > 0 && rest.charAt(0) != " ") return "";
         return "/giveaway" + rest;
+    }
+
+    /**
+     * Normalize a private-message command to `/w <rest>` or `/re <rest>`, or "" for
+     * anything else. Native input can consume the leading slash, so `w`, `whisper`,
+     * `re` and `reply` are also accepted bare when they carry a body (a recipient and
+     * message for `w`). Bare `pm` and `msg` stay ordinary chat ("pm me later").
+     * `/r` remains Raids: only the exact words below match.
+     */
+    public static function privateMessageCommand(raw:String):String {
+        if (raw == null) return "";
+        var text = StringTools.trim(raw);
+        var explicit = text.charAt(0) == "/" || text.charAt(0) == ".";
+        var start = explicit ? 1 : 0;
+        var end = start;
+        while (end < text.length && !StringTools.isSpace(text, end)) end++;
+        var word = text.substring(start, end).toLowerCase();
+        var rest = StringTools.trim(text.substr(end));
+        var send = word == "w" || word == "whisper" || (explicit && (word == "pm" || word == "msg"));
+        var reply = word == "re" || word == "reply";
+        if (!send && !reply) return "";
+        if (!explicit) {
+            if (rest.length == 0) return "";
+            if (send && rest.indexOf(" ") < 0 && rest.charAt(0) != "\"") return "";
+        }
+        var canonical = send ? "/w" : "/re";
+        return rest.length > 0 ? canonical + " " + rest : canonical;
     }
 
     /** Bare giveaway (or explicit help) is a local, private feed instruction. */
@@ -313,8 +345,18 @@ class FcmCommand {
         switch (channel) {
             case "global", "server", "trade", "events", "infests", "raids":
                 return active == "global" || active == channel;
+            case "pm": return active == "pm";
             default: return false;
         }
+    }
+
+    /**
+     * Visibility for one stored record. PM rows live on the PM tab; an incoming PM is
+     * also mirrored into General so it is not missed. Outgoing PMs stay on the PM tab.
+     */
+    public static function recordVisible(active:String, channel:String, pmIncoming:Bool):Bool {
+        if (channel == "pm" && pmIncoming && active == "global") return true;
+        return channelVisible(active, channel);
     }
 
     public static function isExternalInputAction(raw:String):Bool {

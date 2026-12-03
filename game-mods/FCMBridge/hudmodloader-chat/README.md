@@ -3,7 +3,14 @@
 FCMChatWidget is the optional HUDModLoader chat widget for Fallout 76. It uses ZFE or xScal's
 native chat bridge and FCM's `/relay`. It is independent of the desktop overlay.
 
-**Current 2.10.153 test candidate:** recovers automatically when the relay link goes
+**Current 2.10.155 test candidate:** private messages. `/w <name> <message>` (also `/pm`,
+`/msg`, `/whisper`) and `/re <message>` (`/reply`) send through the same governed PM
+service as the overlay, so HUD and overlay PMs are one history. Received and sent PMs
+appear in a new **PM** tab (last in the strip, unread count until opened); received PMs
+are mirrored into General. Requires the matching backend (relay gate 2.10.155). See
+[Private messages](#private-messages). Native testing remains pending.
+
+**2.10.153 test candidate:** recovers automatically when the relay link goes
 quiet, and lets xScal retry a dropped send once a relay receipt proves retries are
 deduplicated (see `BUILD.md`). Native testing remains pending.
 
@@ -356,11 +363,36 @@ provider owns an editor, Delete remains a text-edit key and cannot close or hide
 xScal's numeric `Input.*` operations require Boolean results; ZFE's compatibility decoder also
 handles its legacy envelopes. Registration does not promise gameplay suppression.
 
-Slash shortcuts include `/g`, `/t`, `/e`, `/i`, `/r`, and `/s`; `/help` adds a
+Slash shortcuts include `/g`, `/t`, `/e`, `/i`, `/r`, and `/s`; `/w` and `/re` send private
+messages (see [Private messages](#private-messages)); `/help` adds a
 private command guide to the feed, `/hide` hides it, and `/relink` requests the provider's supported credential reset. Reset failure
 must not claim a new identity. `/emoji` searches/sends bundled emoji. Staff-only `/mod` commands
 resolve visible targets to immutable IDs and repeat permission checks on the backend. See
 [staff commands](BUILD.md#staff-moderation-commands).
+
+## Private messages
+
+2.10.155 adds private messages (PMs). `/w <name> <message>` (aliases `/pm`, `/msg`,
+`/whisper`; quote a name with spaces) and `/re <message>` (`/reply`, last partner sent or
+received) are sent on the General transport and intercepted by the relay, which resolves the
+name exactly (case-insensitive) against the names FCM shows in chat and sends through the
+governed PM service: linked users only, no self-PM, blocks, mutes, rate limits, automod and the
+255-character limit all apply. A PM never enters a public channel, Discord or any public feed;
+the outcome arrives privately on the `g=` feedback carrier and shows on the visible tab. Because
+the native editor can eat the slash, bare `w`/`whisper` (with a name and text) and `re`/`reply`
+(with text) are accepted too; bare `pm`/`msg` stay ordinary chat. `/r` remains Raids.
+
+Delivery is a private `system` event with the FCMHUD/1 carrier keys `pm=in|out`, `pn=<peer>` and
+`ph=1` (history), sent only to PM-capable widgets (2.10.155+) of the two participants; up to 20
+recent PMs are backfilled before HISTORY-DONE. The PM carrier is checked before every other
+system intercept, so PM text can never act as a control or link notice. PM rows are stored once
+on the local `pm` view (slug index 6, last tab) and rendered as `[PM] Name: text` (received) or
+`[PM] To Name: text` (sent), whole row in the whisper colour `#E38AFF`. Received PMs are also
+shown in General. The tab label shows a local unread count of live received PMs, e.g. `PM (2)`,
+cleared when the PM tab is shown; backfilled history never counts. Plain text or `/p <text>` on
+the PM tab is never sent. Pure logic lives in `FcmPrivateMessage.hx` and `FcmCommand.hx`
+(`test-private-message.hxml`, `test-command.hxml`); Ruffle covers it with the `pm` and
+`pm-legacy` scenarios. Wire contract: [protocol spec](../../../docs/overlay/zfe/native-chat-relay/protocol-spec.md).
 
 ## Rendering and customization
 
@@ -400,7 +432,7 @@ Server-resolved user colors override the default local sender color. Timestamps 
 channel colors/tags, badges, emoji, and available/default channels are not appearance controls.
 See [CUSTOMIZATION.txt](CUSTOMIZATION.txt) for active/retired INI keys and saved-setting precedence.
 
-Type a bare channel letter (`g`, `t`, `e`, `i`, `r`, `s`) and press Enter to select
+Type a bare channel letter (`g`, `t`, `e`, `i`, `r`, `s`, or `p` for PM) and press Enter to select
 that tab without sending a message. Prefix a message with `/t`, `/i`, or another
 channel command to send there while keeping the selected tab. For example,
 `/t looking for plans` sends to Trading while you remain on General. Prefixes without
