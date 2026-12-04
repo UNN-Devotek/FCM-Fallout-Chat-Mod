@@ -35,7 +35,7 @@ import { errorHandler, createError } from './middleware/errorHandler';
 import { requireCookieRequestOrigin } from './middleware/cookieRequestOrigin';
 import { apiLimiter, authLimiter, debugReportLimiter, channelsLimiter, guildsListLimiter } from './middleware/rateLimiter';
 import { requireAdminKey } from './middleware/requireAdminKey';
-import { requireClientAuth } from './middleware/requireClientAuth';
+import { requireClientAuth, requireClientOrWebUser } from './middleware/requireClientAuth';
 import { query as dbQueryFn, pool as dbPool } from './config/database';
 import { getHealth } from './controllers/healthController';
 
@@ -96,7 +96,6 @@ import { getAvatarObject, getPartyImageObject } from './config/storage';
 import * as roleVerificationService from './services/roleVerificationService';
 import { handleConnection, broadcast, broadcastMessageDeletion, broadcastReportAlert, broadcastChannelUpdate, broadcastCommandsUpdate, getClientCount, initPubSub, snapshotActiveClients, resolveDisplayName, pushToUser, isUserWsConnected, isPendingDisconnect, refreshClientIdentity, broadcastToUsers, refreshClientBlocks } from './websocket/handlers';
 import { startGuildActivityJob } from './jobs/guildActivity';
-import { guildsEnabled } from './config/features';
 import { startWikiIngestJob } from './jobs/wikiIngest';
 import { startWikiSyncSchedule } from './jobs/wikiSyncSchedule';
 import { triggerWikiIngest, getWikiUpdates } from './controllers/wikiAdminController';
@@ -109,7 +108,6 @@ import giveawaysRouter, { adminCancelGiveaway } from './routes/giveaways';
 import * as giveawayService from './services/giveawayService';
 import { finalizeMessage } from './services/ingestMessage';
 import {
-  requireGuildsEnabled,
   listPublicGuilds,
   adminListGuilds,
   adminGetGuild,
@@ -1958,10 +1956,11 @@ app.use('/api/camp', campRouter);
 
 // Public, unauthenticated, read-only guild directory (logged-out website).
 // Registered BEFORE the auth-gated /api/guilds mount so it is not captured by
-// requireClientAuth. Directory fields only: never rosters, chat, motd or settings.
+// the client auth below. Directory fields only: never rosters, chat, motd or settings.
 // /api/parties is gone, so old clients get 404 and hide the Party tab.
 app.get('/api/guilds/public', guildsListLimiter, listPublicGuilds);
-app.use('/api/guilds', requireClientAuth, guildsRouter);
+// Overlay (X-Auth-Token) or signed-in website user with a linked game account.
+app.use('/api/guilds', requireClientOrWebUser, guildsRouter);
 app.use('/api/giveaways', requireClientAuth, giveawaysRouter);
 app.use('/api/block', requireClientAuth, blockRouter);
 app.use('/api/reports', reportsRouter);
@@ -2022,7 +2021,7 @@ app.use('/admin/debug/community-stats', communityStatsDebugRouter);
 app.use('/admin/migration', requireMigrationKey, migrationRouter);
 
 // Guild staff tools (owner|admin|moderator). Every action is audited in guildService.
-const guildStaff = [requireGuildsEnabled, requireDiscordRole('owner', 'admin', 'moderator')];
+const guildStaff = [requireDiscordRole('owner', 'admin', 'moderator')];
 app.get('/api/admin/guilds', ...guildStaff, adminListGuilds);
 app.get('/api/admin/guilds/reserved-tags', ...guildStaff, adminGetGuildReservedTags);
 app.put('/api/admin/guilds/reserved-tags', ...guildStaff, adminSetGuildReservedTags);
@@ -2039,9 +2038,9 @@ app.post('/api/admin/guilds/:id/disband', ...guildStaff, adminDisbandGuild);
 app.delete('/api/admin/giveaways/:shortId', requireDiscordRole('owner', 'admin', 'moderator'), adminCancelGiveaway);
 
 // X-Admin-API-Key debug mirrors (CLI tooling, read-only)
-app.get('/admin/debug/guilds', apiLimiter, requireGuildsEnabled, requireAdminKey, adminListGuilds);
-app.get('/admin/debug/guilds/:id', apiLimiter, requireGuildsEnabled, requireAdminKey, adminGetGuild);
-app.get('/admin/debug/guilds/:id/messages', apiLimiter, requireGuildsEnabled, requireAdminKey, adminListGuildMessages);
+app.get('/admin/debug/guilds', apiLimiter, requireAdminKey, adminListGuilds);
+app.get('/admin/debug/guilds/:id', apiLimiter, requireAdminKey, adminGetGuild);
+app.get('/admin/debug/guilds/:id/messages', apiLimiter, requireAdminKey, adminListGuildMessages);
 
 // Wiki catalog — admin endpoints (owner|admin only)
 // POST /api/admin/wiki/ingest  — trigger ingestion (incremental default or full)
@@ -2611,7 +2610,7 @@ if (shouldStartBackgroundJobs(env.NODE_ENV) && !runtime.isFrozen()) {
 
   // Guild activity — every 10 min: directory ranking, invite/application expiry,
   // name/tag hold release and the Guild Master succession sweep.
-  if (guildsEnabled()) startGuildActivityJob();
+  startGuildActivityJob();
 
   // Giveaway service — restore draw timers for any in-flight giveaways after restart.
   void runProducer('giveaway-startup', () => giveawayService.init({

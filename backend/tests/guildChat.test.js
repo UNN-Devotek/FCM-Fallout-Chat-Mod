@@ -11,7 +11,6 @@ describe('sendGuildMessage', () => {
   let membership;
   let verdict;
   let broadcast;
-  const ORIGINAL_GUILDS = process.env.GUILDS_ENABLED;
   const USER = {
     id: 'user-1', username: 'wanderer', chatName: null, discordId: '100000000000000001', discordUsername: 'wand',
     discordDisplayName: 'Wanderer', steamDisplayName: null, installToken: null, isBanned: false, isMuted: false,
@@ -20,7 +19,6 @@ describe('sendGuildMessage', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    process.env.GUILDS_ENABLED = 'true';
     membership = { guildId: 'guild-1', rank: 'member' };
     verdict = { block: false };
     broadcast = jest.fn().mockResolvedValue(2);
@@ -47,11 +45,6 @@ describe('sendGuildMessage', () => {
     }));
     jest.doMock('../src/websocket/handlers', () => ({ __esModule: true, broadcastToGuildMembers: broadcast }));
     ({ sendGuildMessage } = require('../src/services/guilds/guildChatService'));
-  });
-
-  afterAll(() => {
-    if (ORIGINAL_GUILDS === undefined) delete process.env.GUILDS_ENABLED;
-    else process.env.GUILDS_ENABLED = ORIGINAL_GUILDS;
   });
 
   test('persists a guild row, decorates the frame with the guild tag and fans out to members only', async () => {
@@ -96,12 +89,6 @@ describe('sendGuildMessage', () => {
   test('validates content and length', async () => {
     await expect(sendGuildMessage({ userId: 'user-1', content: '   ' })).resolves.toMatchObject({ ok: false, reason: 'invalid' });
     await expect(sendGuildMessage({ userId: 'user-1', content: 'x'.repeat(501) })).resolves.toMatchObject({ ok: false, reason: 'too_long' });
-  });
-
-  test('GUILDS_ENABLED=false disables guild chat', async () => {
-    process.env.GUILDS_ENABLED = 'false';
-    await expect(sendGuildMessage({ userId: 'user-1', content: 'hello' })).resolves.toMatchObject({ ok: false, reason: 'disabled' });
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 });
 

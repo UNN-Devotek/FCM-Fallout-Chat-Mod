@@ -1,7 +1,6 @@
 import express from 'express';
 import multer from 'multer';
 import {
-  requireGuildsEnabled,
   listGuilds,
   getMyGuild,
   createGuild,
@@ -51,9 +50,6 @@ const emblemUpload = multer({
 
 /** Mounted at /api/guilds behind requireClientAuth. */
 const router = express.Router();
-
-// Feature gate first: with GUILDS_ENABLED off every guild route is a clean 404.
-router.use(requireGuildsEnabled);
 
 // Literal segments before /:id so they are never parsed as a guild id.
 router.post('/upload-emblem', guildEmblemUploadLimiter, emblemUpload.single('image'), uploadEmblem);

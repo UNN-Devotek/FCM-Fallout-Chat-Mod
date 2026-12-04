@@ -120,7 +120,7 @@ Runs on a cron schedule to lift expired temporary bans and mutes. Auto-lift also
 
 **Defined in:** `backend/src/jobs/guildActivity.ts`
 
-Started from `server.ts` via `startGuildActivityJob()` only when `GUILDS_ENABLED` is on. Runs every
+Started from `server.ts` via `startGuildActivityJob()` with the other background jobs. Runs every
 **10 minutes** (`GUILD_ACTIVITY_INTERVAL_MS`) and once at startup as a reconciliation pass. It
 replaced the retired party reap job.
 

@@ -24,12 +24,10 @@ const svc = require('../src/services/cosmetics/cosmeticsService');
 const { DEFAULT_GUILD_COLOR, resolveGuildColor } = require('../src/services/guilds/guildPolicy');
 
 const ORIGINAL_SUPPORTER = env.SUPPORTER_TIER_ENABLED;
-const ORIGINAL_GUILDS = process.env.GUILDS_ENABLED;
 
 beforeEach(() => {
   jest.clearAllMocks();
   env.SUPPORTER_TIER_ENABLED = false;
-  process.env.GUILDS_ENABLED = 'true';
   redisMock.get.mockResolvedValue(null);
   redisMock.set.mockResolvedValue('OK');
   prismaMock.guildMember.findUnique.mockImplementation(async ({ where }) => (
@@ -45,8 +43,6 @@ beforeEach(() => {
 
 afterAll(() => {
   env.SUPPORTER_TIER_ENABLED = ORIGINAL_SUPPORTER;
-  if (ORIGINAL_GUILDS === undefined) delete process.env.GUILDS_ENABLED;
-  else process.env.GUILDS_ENABLED = ORIGINAL_GUILDS;
 });
 
 describe('guild tag decoration', () => {
@@ -83,13 +79,12 @@ describe('guild tag decoration', () => {
     expect(prismaMock.guildMember.findUnique).toHaveBeenCalledTimes(2);
   });
 
-  test('GUILDS_ENABLED=false removes the tag and, with supporters off, every lookup', async () => {
-    process.env.GUILDS_ENABLED = 'false';
+  test('guild tags attach with the supporter kill switch off and never read supporter rows', async () => {
     const payload = { id: 'm2', userId: 'member-1', content: 'hi', source: 'game' };
     await svc.attachCosmetics(payload);
-    expect(payload.guildTag).toBeUndefined();
-    expect(redisMock.get).not.toHaveBeenCalled();
-    expect(prismaMock.guildMember.findUnique).not.toHaveBeenCalled();
+    expect(payload).toMatchObject({ guildTag: 'VLT', guildColor: resolveGuildColor(DEFAULT_GUILD_COLOR) });
+    expect(payload.nameColor).toBeUndefined();
+    expect(prismaMock.userCosmetic.findUnique).not.toHaveBeenCalled();
   });
 
   test('refreshCosmeticsFor busts the cache and re-resolves each distinct user once', async () => {

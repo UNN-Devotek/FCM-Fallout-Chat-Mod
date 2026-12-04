@@ -57,7 +57,6 @@ import {
 } from '../services/privateMessagingService';
 import { emojifyShortcodes } from '../utils/emoji';
 import { editOwnedMessage, MessageEditError } from '../services/messageEditService';
-import { guildsEnabled } from '../config/features';
 import { loadGuildHistory, sendGuildMessage } from '../services/guilds/guildChatService';
 import { getMembership, touchGuildActivity } from '../services/guilds/guildService';
 
@@ -1895,7 +1894,7 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
 
     // Guild Master inactivity is measured from authenticated socket activity,
     // written at most hourly per user (throttled in memory).
-    if (guildsEnabled()) touchGuildActivity(user.id);
+    touchGuildActivity(user.id);
 
     try {
     switch (frame.type) {
@@ -2602,7 +2601,7 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
           localBroadcast(typingPayload, ws);
         }
         // Guild typing: broadcast only to members of the sender's own guild.
-        if (typingGuildId && typeof typingGuildId === 'string' && UUID_RE.test(typingGuildId) && guildsEnabled()) {
+        if (typingGuildId && typeof typingGuildId === 'string' && UUID_RE.test(typingGuildId)) {
           try {
             const typingMembership = await getMembership(typingClient.userId);
             if (typingMembership && typingMembership.guildId === typingGuildId) {
@@ -2726,7 +2725,6 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
       // ── Guild chat frames ──────────────────────────────────────────────────
 
       case 'guild:send': {
-        if (!guildsEnabled()) { sendWsError(ws, 'Guilds are not available.'); break; }
         const { content: gsRawContent, clientCreatedAt: gsClientTs } = frame.payload || {};
 
         const gsRateLimited = await checkWsRateLimit(user.id);
@@ -2775,7 +2773,6 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
       }
 
       case 'guild:history': {
-        if (!guildsEnabled()) { ws.send(JSON.stringify({ type: 'chat:history', payload: { channelId: null, source: 'guild', messages: [] } })); break; }
         const { before: ghBefore, limit: ghLimit } = frame.payload || {};
         try {
           const history = await loadGuildHistory(user.id, { before: ghBefore, limit: ghLimit });
@@ -2975,6 +2972,7 @@ module.exports = {
   decideFlapHandoff,
   WS_FLAP_GRACE_MS_EXPORT,
   isUserWsConnected,
+  isUserConnected,
   isPendingDisconnect,
   isUserAutoAttachBlocked,
   broadcastToGuildMembers,

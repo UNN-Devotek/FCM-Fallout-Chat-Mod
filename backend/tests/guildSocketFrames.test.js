@@ -31,9 +31,9 @@ async function drive(frame, overrides = {}) {
     const token = 'fixture-token';
     const bindings = {
       ...fx, prisma: {}, logger, runtime, __importStar: x => x,
-      require: n => (n.includes('features') ? { guildsEnabled: () => true } : (() => { throw Error('Unbound require ' + n); })()),
+      require: n => { throw Error('Unbound require ' + n); },
       ws, user, token, clients: new Map([[token, { ws, userId: uid, isMuted: false }]]), displayName: 'fixture', identity: { discordId: 'fixture' },
-      UUID_RE: /^[a-f0-9-]+$/, guildsEnabled: () => true, touchGuildActivity: () => {}, checkWsRateLimit: async () => false,
+      UUID_RE: /^[a-f0-9-]+$/, touchGuildActivity: () => {}, checkWsRateLimit: async () => false,
       sendWsError: (_ws, message) => state.errors.push(message), CLIENT_TIMESTAMP_SKEW_MS: 30000, incrementMessageCount: () => {},
       getMembership: async () => ({ guildId: uid, rank: 'member' }),
       sendGuildMessage: async (input) => { state.guildSends.push(input); return { ok: true, messageId: 'm1', guildId: uid, createdAt: 'now', payload: {} }; },

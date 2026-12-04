@@ -7,7 +7,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import prisma from '../../config/prisma';
 import logger from '../../config/logger';
-import { guildsEnabled } from '../../config/features';
 import { runRequiredLookup, runRequiredMutation } from '../../lib/requiredEffects';
 import { engineEvaluate } from '../autoModEngine';
 import { buildAvatarUrl } from '../avatarService';
@@ -19,7 +18,7 @@ import { displayNameOf, getMembership } from './guildService';
 
 export type GuildSendResult =
   | { ok: true; messageId: string; guildId: string; createdAt: string; payload: Record<string, unknown> }
-  | { ok: false; reason: 'disabled' | 'not_member' | 'muted' | 'banned' | 'invalid' | 'too_long' | 'blocked'; message: string;
+  | { ok: false; reason: 'not_member' | 'muted' | 'banned' | 'invalid' | 'too_long' | 'blocked'; message: string;
     mute?: { until: string | null; reason: string | null; category: string | null } };
 
 export const NOT_IN_GUILD_MESSAGE = 'You are not in a guild.';
@@ -49,8 +48,6 @@ export async function sendGuildMessage(input: {
   displayName?: string;
   clientCreatedAt?: unknown;
 }): Promise<GuildSendResult> {
-  if (!guildsEnabled()) return { ok: false, reason: 'disabled', message: 'Guilds are not available.' };
-
   const user = await prisma.user.findUnique({
     where: { id: input.userId },
     select: {

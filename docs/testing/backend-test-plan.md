@@ -22,7 +22,7 @@ Redis needed for most suites.
 | `integration.test.js` | Auth middleware contract, rate-limit headers, input validation |
 | `guildPolicy.test.js` | Pure guild rules: tag format, reserved/leet/blocklist checks, names, ranks, timings, colours, activity ranking |
 | `guildService.test.js` | Guild lifecycle against an in-memory Prisma with a row-lock mutex: create, tag cooldown, recruitment modes, applications, invites, capacity race, kick/leave, claim, succession |
-| `guildRoutes.test.js` | `/api/guilds` transport: `GUILDS_ENABLED` 404 gate, `{ data }` wrapping, GuildError status mapping |
+| `guildRoutes.test.js` | `/api/guilds` transport: `{ data }` wrapping, GuildError status mapping |
 | `guildChat.test.js` | `sendGuildMessage` paths and `/c` command routing |
 | `guildSocketFrames.test.js` | Real game-socket callback: retired `party:*` frames, `guild:send`, `guild:history` |
 | `guildCosmetics.test.js` | Guild tag/colour on live chat frames and history rows |

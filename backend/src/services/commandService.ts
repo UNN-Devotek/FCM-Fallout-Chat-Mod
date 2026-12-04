@@ -11,7 +11,6 @@ import { GiveawayError } from './giveawayService';
 import { getMinervaInventory, getMinervaStatus } from './minervaService';
 import { bestMatch, getEntry } from './wikiCatalogService';
 import { validateSearchQuery } from '../lib/wikiValidation';
-import { guildsEnabled } from '../config/features';
 
 export const MINERVA_SOURCE_NAME = 'Fallout Builds';
 export const MINERVA_SOURCE_URL = 'https://www.falloutbuilds.com/fo76/minerva';
@@ -154,10 +153,8 @@ export function buildHelpResponse(commands: ChatCommand[], options: { discordUsa
   lines.push('/r (/raid) <message> — Send to Raids');
   lines.push('/i <message> — Send to Infests');
 
-  if (guildsEnabled()) {
-    lines.push('', '— GUILD (private — only your guild sees this) —');
-    lines.push('/c <message> — Send to your guild chat');
-  }
+  lines.push('', '— GUILD (private — only your guild sees this) —');
+  lines.push('/c <message> — Send to your guild chat');
 
   lines.push('', '— MODERATION —');
   lines.push('/report bug <description> — Report a bug to the team');

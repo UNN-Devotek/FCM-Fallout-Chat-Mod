@@ -2,7 +2,7 @@
 
 /**
  * REST transport for /api/guilds (routes/guilds + guildsController): the
- * GUILDS_ENABLED 404 gate, `{ data }` wrapping and GuildError -> RFC 7807 status.
+ * `{ data }` wrapping and GuildError -> RFC 7807 status.
  * Rules themselves are covered by guildService.test.js.
  */
 const express = require('express');
@@ -45,21 +45,7 @@ function app() {
   return a;
 }
 
-const ORIGINAL = process.env.GUILDS_ENABLED;
-afterEach(() => {
-  if (ORIGINAL === undefined) delete process.env.GUILDS_ENABLED;
-  else process.env.GUILDS_ENABLED = ORIGINAL;
-});
-
-test('every guild route 404s while GUILDS_ENABLED is off', async () => {
-  process.env.GUILDS_ENABLED = 'false';
-  const res = await request(app()).get('/api/guilds');
-  expect(res.status).toBe(404);
-  expect(service.listDirectory).not.toHaveBeenCalled();
-});
-
 test('success bodies are wrapped in { data } and create returns 201', async () => {
-  process.env.GUILDS_ENABLED = 'true';
   const list = await request(app()).get('/api/guilds?q=vault');
   expect(list.status).toBe(200);
   expect(list.body).toEqual({ data: { guilds: [{ id: 'g' }], nextCursor: null } });
@@ -70,7 +56,6 @@ test('success bodies are wrapped in { data } and create returns 201', async () =
 });
 
 test('GuildError maps to its HTTP status; a malformed guild id is a 404', async () => {
-  process.env.GUILDS_ENABLED = 'true';
   const full = await request(app()).post(`/api/guilds/${GUILD_ID}/join`);
   expect(full.status).toBe(409);
   expect(full.body).toMatchObject({ status: 409, detail: 'This guild is full.', code: 'guild_full' });
