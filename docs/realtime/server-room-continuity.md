@@ -112,6 +112,26 @@ prevents a raid-completion HUD reconstruction from emitting `bridge:leave` and d
 stopped writer, persistent invalid file, explicit inactive snapshot, game exit or real generation
 change still retires authority.
 
+A rebuilt HUD can also restart the bridge, which then writes a new `sessionId` to the same file. The
+first document of a new session is only a baseline, and until this change the reader dropped the
+previous session at that moment and reported `invalid_export`, a hard leave, about two to five seconds
+before the new session attached.
+The reader now keeps the previous session's last validated sample during that handoff:
+
+- only when the previous session was live and the new session's first document is `active` with a
+  local name; an `inactive` or `holding` first document, or the previous session's own `inactive`
+  document, still ends authority at once;
+- for at most five seconds and never past the previous session's own evidence deadline; the handoff
+  renews nothing;
+- until the new session's next document. If that document advances and is active the new session is
+  published; if it is inactive, holding or invalid, or the previous session writes again, authority
+  ends at once. A third session does not extend the handoff.
+
+No `bridge:leave` is sent for a completed handoff. The backend still treats the new session as a new
+generation: it retires the old session, clears membership and assigns the room again from the new
+roster, so shared history is kept only when the roster still places the player with the same room.
+The previous session is retired in the reader as before and can never attach again.
+
 Desktop local-export leaves carry a fixed reason. `observation_timeout` is the only soft reason: the
 backend revokes the socket's Server binding immediately, but retains its existing room affinity for a
 nonrenewable 30-second recovery window. A fresh observation from the same authenticated export session
