@@ -116,6 +116,22 @@ describe('monotonic evidence and writer liveness', () => {
     const holding = new ExportCursor(); holding.accept(snapshot({ state: 'holding' }), 0);
     expect(holding.accept(snapshot({ sequence: 2, state: 'holding' }), 1000)).toBeNull();
   });
+  it('keeps holding live only for an observation it already read as active', () => {
+    // Bridge 0.2.20 and older could begin holding with an observation that write
+    // coalescing had not yet published. That stays not live, as invalid_export,
+    // even for later writes of the same observation.
+    const unread = new ExportCursor(); unread.accept(snapshot(), 0); unread.accept(snapshot({ sequence: 2 }), 1000);
+    expect(unread.accept(snapshot({ sequence: 3, observationSequence: 2, state: 'holding' }), 2000)).toBeNull();
+    expect(unread.inactiveReason(2000)).toBe('invalid_export');
+    expect(unread.accept(snapshot({ sequence: 4, observationSequence: 2 }), 3000)).toBeNull();
+    // Bridge 0.2.21 publishes the observation as active first, then holds it.
+    const published = new ExportCursor(); published.accept(snapshot(), 0); published.accept(snapshot({ sequence: 2 }), 1000);
+    expect(published.accept(snapshot({ sequence: 3, observationSequence: 2, observationAgeMs: 2000 }), 2000)).not.toBeNull();
+    expect(published.accept(snapshot({ sequence: 4, observationSequence: 2, observationAgeMs: 3000, state: 'holding' }), 3000)).not.toBeNull();
+    expect(published.accept(snapshot({ sequence: 5, observationSequence: 2, observationAgeMs: 9000 }), 9000)).not.toBeNull();
+    expect(published.current(29999)).not.toBeNull();
+    expect(published.current(30000)).toBeNull();
+  });
   it('accepts a fresh world, quarantines old worlds, and baselines new writer sessions', () => {
     const c = new ExportCursor(); c.accept(snapshot(), 0); c.accept(snapshot({ sequence: 2 }), 1000);
     expect(c.accept(snapshot({ sequence: 3, observationSequence: 2, worldGeneration: 'world-b' }), 2000)).not.toBeNull();

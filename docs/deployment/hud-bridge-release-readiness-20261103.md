@@ -69,6 +69,11 @@ does not change installed desktop readers. Update the desktop before the bridge.
 before freezing the new artifact. The HUD already reports 2.10.152; the desktop
 package and lockfile still report 1.4.3 and need the proposed 1.4.4 bump.
 
+**2026-12-07: bridge source now reports 0.2.21**, an unreleased candidate for
+[in-world evidence continuation](../overlay/zfe/background-server-bridge.md#in-world-evidence-continuation-0221).
+The packaging scripts still pin the reviewed 0.2.20 ZIP by hash. Build, natively
+accept and pin a 0.2.21 candidate before publishing it; this assessment does not cover it.
+
 **Overlay packaging deliberately pins the old bridge.** Both
 `Packaging/package-downloads.ps1` and `Packaging/package-nexus-downloads.ps1`
 pin the previous ZIP; the latter also checks its BA2. They and
