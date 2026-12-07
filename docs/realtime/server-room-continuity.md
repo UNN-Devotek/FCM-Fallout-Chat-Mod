@@ -123,6 +123,15 @@ desktop clients, a missing reason is treated as `observation_timeout`; an explic
 still fails closed as `explicit_inactive`. Privacy-safe diagnostics record `soft_leave_started`, `soft_leave_recovered`, or
 `soft_leave_expired` without raw account, room, roster, session, or world identifiers.
 
+Bridge builds up to 0.2.20 produce these leaves repeatedly for a player who is still in the world:
+`observation_timeout` or `explicit_inactive` roughly every thirty seconds of unchanged game roster
+lists, and `invalid_export` when a loading screen begins before the newest observation was written.
+Each hard leave clears membership, and the next observation can land in a different room. Bridge
+source 0.2.21 removes both causes on the bridge side with no reader or backend change; see
+[in-world evidence continuation](../overlay/zfe/background-server-bridge.md#in-world-evidence-continuation-0221).
+When checking whether a build still shows the problem, group `[localExportBridge] state` log lines by
+their `build` and `reason` fields.
+
 The overlay and visible HUD separately retain accepted Server rows as bounded, in-memory display
 history for the current game/widget session across backend room moves. This does not retain room
 authorization: incoming delivery, history acceptance and sends remain fenced to the current

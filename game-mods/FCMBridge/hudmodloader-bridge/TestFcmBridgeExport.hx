@@ -80,6 +80,8 @@ class TestFcmBridgeExport {
         coalescedXscalWrites();
         publishedWorldFence();
         identityObservation();
+        quietWorld();
+        holdAfterUnwrittenObservation();
         var state = new FcmBridgeState(function() return "world-1");
         state.menu(FcmHudRosterReader.menu({dataReady:true,isTest:false,data:{menuStackA:[]}}));
         var observation = new FcmHudRosterReader.FcmRosterObservation("PlayerListData", 1000, "");
@@ -207,6 +209,106 @@ class TestFcmBridgeExport {
         selectedExport.update(31000, selected, "Self", "zfe", save);
         check(documents[documents.length - 1].state == "inactive", "loading cannot preserve map beyond actual observation expiry");
         Sys.println("PASS FcmBridgeExport: " + count + " checks");
+    }
+    static function inWorld(name:String):FcmBridgeState {
+        var state = new FcmBridgeState(function() return name);
+        state.menu(FcmHudRosterReader.menu({dataReady:true,isTest:false,data:{menuStackA:[]}}));
+        return state;
+    }
+    /** The game publishes once, then nothing changes for two minutes. */
+    static function quietWorld():Void {
+        for (provider in ["xscal", "zfe"]) {
+            var state = inWorld("world-quiet");
+            var observation = new FcmHudRosterReader.FcmRosterObservation("PlayerListData", 1000, "");
+            observation.names = ["Peer"]; observation.revision = 1;
+            state.observe(observation); state.settle(1000);
+            var exporter = new FcmBridgeExport("movie-quiet", "prod");
+            var documents:Array<Dynamic> = [];
+            var times:Array<Float> = [];
+            var now = 1000.0;
+            var save = function(text:String):Bool { documents.push(haxe.Json.parse(text)); times.push(now); return true; };
+            exporter.update(now, state, "Self", provider, save);
+            observation.at = 3000; observation.revision++;
+            state.observe(observation);
+            for (step in 0...241) {
+                now = 3000 + step * 500;
+                if (step % 4 == 0) { state.settle(now); exporter.update(now, state, "Self", provider, save); }
+                else exporter.heartbeat(now, provider, save);
+            }
+            var last = documents[documents.length - 1];
+            check(times[times.length - 1] >= 118000 && last.state == "active" && last.names[0] == "Peer"
+                && last.worldGeneration == "world-quiet", "a quiet world keeps exporting its published roster as active");
+            for (index in 2...documents.length) {
+                check(documents[index].state == "active" && documents[index].observationAgeMs < 6000
+                    && documents[index].observationSequence > documents[index - 1].observationSequence,
+                    "every quiet-world export carries newer evidence with a small true age");
+                check(times[index] - times[index - 1] >= (provider == "xscal" ? 5000 : 4000),
+                    "continuation does not raise the export write rate");
+            }
+            state.menu(FcmHudRosterReader.menu({dataReady:true,isTest:false,data:{menuStackA:[{menuName:"LoadingMenu"}]}}));
+            var count = documents.length;
+            for (step in 1...81) {
+                now = 123000 + step * 500;
+                if (step % 4 == 0) { state.settle(now); exporter.update(now, state, "Self", provider, save); }
+                else exporter.heartbeat(now, provider, save);
+            }
+            check(documents[documents.length - 1].state == "inactive",
+                "continuation never carries a roster through a long loading screen");
+            for (index in count...documents.length) if (documents[index].state == "holding")
+                check(documents[index].observationSequence == documents[index - 1].observationSequence,
+                    "a holding export never introduces an observation sequence");
+        }
+    }
+    /** xScal coalescing, the write budget or a failed save can leave the newest
+     * observation unwritten when a loading screen begins. The overlay rejects a
+     * holding document for an observation it never read as active. */
+    static function holdAfterUnwrittenObservation():Void {
+        var loading = FcmHudRosterReader.menu({dataReady:true,isTest:false,data:{menuStackA:[{menuName:"LoadingMenu"}]}});
+        var state = inWorld("world-hold");
+        var observation = new FcmHudRosterReader.FcmRosterObservation("PlayerListData", 1000, "");
+        observation.names = ["Peer"]; observation.revision = 1;
+        state.observe(observation); state.settle(1000);
+        var exporter = new FcmBridgeExport("movie-hold", "prod");
+        var documents:Array<Dynamic> = [];
+        var succeed = true;
+        var save = function(text:String):Bool { documents.push(haxe.Json.parse(text)); return succeed; };
+        exporter.update(1000, state, "Self", "xscal", save);
+        observation.at = 3000; observation.revision++;
+        state.observe(observation); state.settle(3000);
+        exporter.update(3000, state, "Self", "xscal", save);
+        observation.at = 5000; observation.revision++;
+        state.observe(observation); state.settle(5000);
+        check(!exporter.update(5000, state, "Self", "xscal", save) && documents.length == 2,
+            "the newest observation is coalesced and not yet written");
+        state.menu(loading);
+        check(exporter.update(7000, state, "Self", "xscal", save) && documents[2].state == "active"
+            && documents[2].observationSequence > documents[1].observationSequence
+            && documents[2].observationAgeMs == 2000 && documents[2].names[0] == "Peer",
+            "the unwritten observation is published as active, with its true age, before holding");
+        check(!exporter.update(7500, state, "Self", "xscal", save), "the holding write still respects the write budget");
+        check(exporter.heartbeat(8000, "xscal", save) && documents[3].state == "holding"
+            && documents[3].observationSequence == documents[2].observationSequence
+            && documents[3].observationAgeMs == 3000, "holding then repeats the observation the overlay already read");
+        var failing = inWorld("world-failed-save");
+        observation.at = 1000; observation.revision++;
+        failing.observe(observation); failing.settle(1000);
+        var retry = new FcmBridgeExport("movie-failed-save", "prod");
+        documents = [];
+        retry.update(1000, failing, "Self", "zfe", save);
+        succeed = false;
+        observation.at = 3000; observation.revision++;
+        failing.observe(observation); failing.settle(3000);
+        check(retry.update(3000, failing, "Self", "zfe", save) && !retry.lastSuccess, "the newer observation fails to save");
+        failing.menu(loading);
+        check(retry.update(5000, failing, "Self", "zfe", save) && documents[2].state == "active" && !retry.lastSuccess,
+            "a failed save is retried as active instead of being replaced by holding");
+        succeed = true;
+        check(retry.update(7000, failing, "Self", "zfe", save) && documents[3].state == "active"
+            && documents[3].observationSequence > documents[0].observationSequence && retry.lastSuccess,
+            "the observation is written once storage recovers");
+        check(retry.update(9000, failing, "Self", "zfe", save) && documents[4].state == "holding"
+            && documents[4].observationSequence == documents[3].observationSequence,
+            "holding follows only after the active write succeeded");
     }
     static function identityObservation():Void {
         var state = new FcmBridgeState(function() return "world-identity");

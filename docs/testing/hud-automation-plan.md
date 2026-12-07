@@ -1,5 +1,43 @@
 # Automated HUD-mod test harness plan
 
+## Bridge in-world continuation - source 0.2.21 (2026-12-07)
+
+Bridge source 0.2.21 continues roster evidence while the player stays in a world
+and publishes an unwritten observation before holding it. The rules and their
+evidence are in the
+[bridge guide](../overlay/zfe/background-server-bridge.md#in-world-evidence-continuation-0221).
+
+Pure coverage runs in the required `gamemod-anchors` job. `TestFcmBridgeState.hx`
+samples every two seconds, as the live bridge does, and covers a first sighting,
+two quiet minutes after a publication, a loading screen, a sampling gap, an emptied
+roster, a published solo world and a reader restart. `TestFcmBridgeExport.hx` covers
+two quiet minutes on both providers, including write spacing, a long load, an
+observation that coalescing left unwritten, and a failed save. Removing each rule in
+turn makes one of these tests fail. `local-bridge-files.test.js` records the desktop
+reader contract the export fix relies on.
+
+The `stays active through a quiet world` case in `packaged-bridge.spec.ts` loads the
+real packaged SWF on both providers and waits 34 seconds of real production timer
+ticks after one publication. It requires no leave, an advancing observation sequence
+and an age under six seconds, then a valid holding document at a loading screen. On
+xScal it also resumes with an unchanged cache and requires the leave that follows.
+The isolated host now fails every packaged-bridge case if a holding document
+introduces an observation sequence, which is the condition the desktop reader
+reports as `invalid_export`. The two cases add about two and a half minutes.
+
+Local results on 2026-12-07: bridge state 79 checks and export 328 checks pass,
+`test_package.py` and the release-script contract tests pass, the Flash bridge
+build reports no diagnostics, the reader test file passes 42 tests, and the
+complete Ruffle suite passes 116/116 in 13.7 minutes. Hosted CI and native
+acceptance are not claimed here.
+
+Ruffle cannot prove the assumption the continuation depends on: that a change of
+world always shows a loading screen or main menu to a bridge that is sampling every
+two seconds, including when the game rebuilds the HUD movie. It also cannot show how
+often the game republishes its roster lists. Both need the native acceptance listed
+in the bridge guide: repeated fast travel, a true hop on ZFE and xScal, and a quiet
+private world left idle for several minutes.
+
 ## Simulator startup synchronization - 2026-11-03
 
 The native xScal session and background fast-travel smoke cases wait for the

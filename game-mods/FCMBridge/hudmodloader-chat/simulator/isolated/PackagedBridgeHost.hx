@@ -153,6 +153,12 @@ class PackagedBridgeHost extends Sprite {
             || data.sequence <= 0 || data.observationAgeMs < 0) violation = true;
         for (key in ["token","password","code","room","accountId"]) if (Reflect.hasField(data,key)) violation = true;
         if (snapshot != null && data.sequence <= snapshot.sequence) violation = true;
+        // The desktop reader keeps a holding document live only when it repeats an
+        // observation it already read from an active or holding document.
+        if (data.state == "holding" && (snapshot == null || snapshot.state == "inactive"
+                || data.observationSequence != snapshot.observationSequence)) {
+            violation = true; violationReason = "holding-unread-observation";
+        }
         snapshot = data;
         var nextActive = data.state == "active" || data.state == "holding";
         if (active && !nextActive) leaves++;
@@ -285,6 +291,9 @@ class PackagedBridgeHost extends Sprite {
                 publish("PlayerListData", [{isLocalPlayer:true,displayName:"HarnessSelf"},
                     {isLocalPlayer:false,displayName:"PeerA"}, {isLocalPlayer:false,displayName:"PeerB"}]);
             case "resume": roster(["PeerB", "PeerA"]); publish("MenuStackData", {menuStackA:[]});
+            // A load during which the game republishes no roster list at all.
+            case "quiet-loading": publish("MenuStackData", {menuStackA:[{menuName:"LoadingMenu"}]});
+            case "quiet-resume": publish("MenuStackData", {menuStackA:[]});
             case "hop": phase = "hop"; roster(["NewPeer"]);
                 if (cosmeticPlate != null) { cosmeticPlate.Name_tf.text = "NewPeer"; markers(); }
             case "cosmetic-expire": cosmeticReplies = false;

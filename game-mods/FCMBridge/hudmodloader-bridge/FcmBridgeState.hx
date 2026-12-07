@@ -7,10 +7,20 @@ class FcmBridgeState {
     public var inWorld(default, null):Bool = false;
     public var observedAt(default, null):Float = -60000;
     var roster:FcmRoster = new FcmRoster();
-    var snapshots:Array<{key:String, revision:Int, names:Array<String>, selfName:String, at:Float, blocked:Bool}> = [];
+    /** A longer gap between settled samples may have hidden a loading screen. */
+    static inline var SAMPLE_GAP:Float = 10000;
+    /** Every continuation is a new observation for the exporter, and on ZFE each
+     * one is a write plus an overlay message. Keep a quiet world near the existing
+     * five-second heartbeat rate instead of one per two-second sample. */
+    static inline var CONTINUE_EVERY:Float = 4000;
+    /** `stable` marks a list the game published or changed while this bridge
+     * watched, with no loading screen or sample gap since. Only such a snapshot
+     * may be continued by settle(). */
+    var snapshots:Array<{key:String, revision:Int, names:Array<String>, selfName:String, at:Float, blocked:Bool, stable:Bool}> = [];
     var selfLabels:Array<{name:String, at:Float}> = [];
     var loading:Bool = false;
     var waiting:Bool = false;
+    var settledAt:Float = -60000;
     var lastNames:String = "";
     var makeId:Void->String;
     var menuReason:String = "not observed";
@@ -35,6 +45,9 @@ class FcmBridgeState {
         for (entry in readReasons) entry.reason = "not observed";
         for (entry in snapshots) entry.blocked = true;
     }
+    /** The roster reader was cleared, so its next read of every list is a first
+     * sighting again and no remembered revision can match it. */
+    public function restart():Void { snapshots = []; reset(); }
     /** A transport reconnect within the same observed world need not wait for a
      * roster mutation. World/menu boundaries still block cached providers. */
     public function reconnect():Void { session.begin(makeId()); }
@@ -65,6 +78,9 @@ class FcmBridgeState {
     public function menu(observation:FcmMenuObservation):Void {
         loading = observation.loading;
         menuReason = observation.reason;
+        // A loading screen or a lost world gate may be a world change. Evidence
+        // accepted before it must be confirmed again by the game before it can continue.
+        if (loading || !observation.allowed) for (entry in snapshots) entry.stable = false;
         if (observation.allowed && loading) return;
         if (!observation.allowed && inWorld) reset();
         inWorld = observation.allowed;
@@ -80,14 +96,21 @@ class FcmBridgeState {
             noteRead(key, "old world cache"); return;
         }
         var names = observation.names.copy();
+        // The reader returns the original timestamp when it rereads an unchanged
+        // cache. That is not new evidence and must not undo a continuation.
+        var reread = previous != null && !previous.blocked && previous.revision == observation.revision
+            && observation.at <= previous.at;
         if (previous == null) {
-            previous = {key:key, revision:observation.revision, names:names, selfName:observation.selfName, at:observation.at, blocked:false};
+            // A first sighting may be a cache left from before this bridge started.
+            // It is trusted for the evidence window as before, but not continued.
+            previous = {key:key, revision:observation.revision, names:names, selfName:observation.selfName, at:observation.at, blocked:false, stable:false};
             snapshots.push(previous);
-        } else {
+        } else if (!reread) {
             previous.revision = observation.revision; previous.names = names;
             previous.selfName = observation.selfName; previous.at = observation.at; previous.blocked = false;
+            previous.stable = true;
         }
-        roster.replace(key, names, observation.at);
+        if (!reread) roster.replace(key, names, observation.at);
         var self = cleanName(observation.selfName).toLowerCase();
         if (self.length > 0) {
             var known = null;
@@ -152,8 +175,28 @@ class FcmBridgeState {
         }
         return source != "" ? -60000 : Math.isFinite(oldest) ? oldest : newest;
     }
+    /** The game publishes a roster list only when it changes, so a quiet world
+     * can go longer than the evidence window without a push. While the player
+     * stays in the world with no loading screen, a list the game published in
+     * this period is still the current one. Continue it from an unbroken chain
+     * of settled samples: never across a loading screen, a main menu, a sample
+     * gap, a blocked old-world cache, a roster that is waiting for recovery, or
+     * evidence that already reached the deadline. Heartbeats and file writes
+     * never call this. */
+    function continueEvidence(now:Float):Void {
+        if (!inWorld || loading || waiting) return;
+        for (entry in snapshots) if (!entry.blocked && entry.stable
+                && now - entry.at >= CONTINUE_EVERY && now - entry.at < 30000) {
+            entry.at = now;
+            roster.replace(entry.key, entry.names, now);
+            if (now > observedAt) observedAt = now;
+        }
+    }
     /** Settle a complete observation batch before sending controls. No timers or lease renewal. */
     public function settle(now:Float):Void {
+        if (now - settledAt > SAMPLE_GAP) for (entry in snapshots) entry.stable = false;
+        settledAt = now;
+        continueEvidence(now);
         waiting = false;
         if (!fresh(now)) {
             if (lastNames.length > 0 || session.room.length > 0) reset();
