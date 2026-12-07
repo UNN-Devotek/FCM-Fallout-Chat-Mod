@@ -294,6 +294,12 @@ class PackagedBridgeHost extends Sprite {
             // A load during which the game republishes no roster list at all.
             case "quiet-loading": publish("MenuStackData", {menuStackA:[{menuName:"LoadingMenu"}]});
             case "quiet-resume": publish("MenuStackData", {menuStackA:[]});
+            // The game publishes the in-world menu, then its getter starts returning
+            // an object the bridge never received as a publication.
+            case "menu-diverge":
+                publish("MenuStackData", {menuStackA:[]});
+                for (entry in providers) if (entry.key == "MenuStackData")
+                    entry.value = new IsolatedProvider({menuStackA:[{menuName:"MainMenu"}]}, true);
             case "hop": phase = "hop"; roster(["NewPeer"]);
                 if (cosmeticPlate != null) { cosmeticPlate.Name_tf.text = "NewPeer"; markers(); }
             case "cosmetic-expire": cosmeticReplies = false;

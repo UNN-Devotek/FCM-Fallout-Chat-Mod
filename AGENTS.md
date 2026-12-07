@@ -139,7 +139,8 @@ These are non-negotiable. Each links to the doc with the full context.
   expiry and stale-confirmation rejection. Run backend/overlay/dashboard and full Ruffle gates;
   then manual two-client native acceptance. Heartbeats never refresh stale observations. The
   bridge's in-world continuation (bridge guide) is not a heartbeat: only a settled in-world sample
-  may confirm unexpired evidence, and never across a loading screen, main menu or sampling gap.
+  that read the menu and the selected roster list cleanly may confirm unexpired evidence, and never
+  across a loading screen, main menu or sampling gap.
 - **EULA §4(F) — two tracks, kept strictly separate.** The product ships in two forms:
   1. **Default overlay (EULA-safe).** The transparent desktop overlay is the default, EULA-safe path.
      It only checks whether the `Fallout76` process is running (to show/hide the overlay) — it never

@@ -10,10 +10,12 @@ Two causes were found.
   publication, so a player whose lists did not change for longer than that was
   exported as inactive until the next change. 0.2.21 continues a list the game
   published or changed while the bridge was watching, for as long as the player
-  stays in the world with no loading screen, main menu or gap in sampling. A
-  list the bridge has only ever read from the cache, an emptied roster waiting
-  for recovery, and anything observed before a loading screen are not continued
-  and expire as before.
+  stays in the world with no loading screen, main menu or gap in sampling.
+  Only the selected roster list is continued, at most every twelve seconds, and
+  only by a sample that read both the menu and that list cleanly. A list the
+  bridge has only ever read from the cache, a list or menu that cannot be read,
+  an emptied roster waiting for recovery, and anything observed before a
+  loading screen are not continued and expire as before.
 - **Holding an unwritten observation.** When a loading screen started while the
   newest observation was not yet written (xScal write coalescing, the
   one-second write budget or a failed save), the bridge wrote `holding` with an
@@ -22,8 +24,9 @@ Two causes were found.
   observation once as `active`, with its true age, before it holds.
 
 The export schema, storage paths and write budget are unchanged, and the
-Overlay 1.4.4 reader and the backend need no change. A quiet ZFE world writes
-about every four seconds instead of every five; xScal is unchanged. Heartbeats
+Overlay 1.4.4 reader and the backend need no change. A quiet ZFE world adds one
+write about every twelve seconds to its five-second heartbeats; xScal is
+unchanged. Heartbeats
 and file writes still never renew evidence. Pure tests, the package tests and
 the complete Ruffle suite cover the change; native two-client acceptance,
 including repeated fast travel and a true world hop, has not been done. The

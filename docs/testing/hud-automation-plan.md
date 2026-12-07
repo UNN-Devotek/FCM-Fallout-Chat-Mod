@@ -10,26 +10,35 @@ evidence are in the
 Pure coverage runs in the required `gamemod-anchors` job. `TestFcmBridgeState.hx`
 samples every two seconds, as the live bridge does, and covers a first sighting,
 two quiet minutes after a publication, a loading screen, a sampling gap, an emptied
-roster, a published solo world and a reader restart. `TestFcmBridgeExport.hx` covers
-two quiet minutes on both providers, including write spacing, a long load, an
-observation that coalescing left unwritten, and a failed save. Removing each rule in
+roster, a published solo world and a reader restart. It also covers the read
+rules: a list or menu that was not read, failed, or stopped being ready in a
+sample is not continued and expires at the deadline of its last clean sample;
+a nearby list cannot keep a world alive; and an unselected roster list keeps its
+own age. `TestFcmBridgeExport.hx` covers two quiet minutes on both providers,
+including the twelve-second observation rate and the write count, a long load,
+an observation that coalescing left unwritten, and a failed save. Removing each rule in
 turn makes one of these tests fail. `local-bridge-files.test.js` records the desktop
 reader contract the export fix relies on.
 
 The `stays active through a quiet world` case in `packaged-bridge.spec.ts` loads the
 real packaged SWF on both providers and waits 34 seconds of real production timer
 ticks after one publication. It requires no leave, an advancing observation sequence
-and an age under six seconds, then a valid holding document at a loading screen. On
+and an age inside the window, waits for the next continuation (age under six
+seconds), then requires a valid holding document at a loading screen. On
 xScal it also resumes with an unchanged cache and requires the leave that follows.
-The isolated host now fails every packaged-bridge case if a holding document
-introduces an observation sequence, which is the condition the desktop reader
-reports as `invalid_export`. The two cases add about two and a half minutes.
+The `stops continuing when the menu can no longer be read` case publishes a roster
+and then makes the menu getter return a main-menu object that was never published,
+while the roster keeps reading cleanly. The bridge trusts the published menu for
+thirty seconds and then has no menu reading; the case requires the packaged SWF
+to go inactive, on both providers. The isolated host now fails every
+packaged-bridge case if a holding document introduces an observation sequence,
+which is the condition the desktop reader reports as `invalid_export`.
 
-Local results on 2026-12-07: bridge state 79 checks and export 328 checks pass,
-`test_package.py` and the release-script contract tests pass, the Flash bridge
-build reports no diagnostics, the reader test file passes 42 tests, and the
-complete Ruffle suite passes 116/116 in 13.7 minutes. Hosted CI and native
-acceptance are not claimed here.
+Local results on 2026-12-07 for the final source: bridge state 94 checks and
+export 302 checks pass, `test_package.py` passes, the Flash bridge build reports
+no diagnostics, and the complete Ruffle suite passes 118/118 in 15.3 minutes.
+The unread-menu case fails, as it must, when the menu rule is removed from the
+packaged SWF. Hosted CI and native acceptance are not claimed here.
 
 Ruffle cannot prove the assumption the continuation depends on: that a change of
 world always shows a loading screen or main menu to a bridge that is sampling every

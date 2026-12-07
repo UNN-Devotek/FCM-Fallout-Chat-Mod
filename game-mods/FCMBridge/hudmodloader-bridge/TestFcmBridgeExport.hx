@@ -230,21 +230,31 @@ class TestFcmBridgeExport {
             exporter.update(now, state, "Self", provider, save);
             observation.at = 3000; observation.revision++;
             state.observe(observation);
+            var inWorldMenu = FcmHudRosterReader.menu({dataReady:true,isTest:false,data:{menuStackA:[]}});
             for (step in 0...241) {
                 now = 3000 + step * 500;
-                if (step % 4 == 0) { state.settle(now); exporter.update(now, state, "Self", provider, save); }
+                if (step % 4 == 0) {
+                    // One sample: the menu and the unchanged list are read, then settled.
+                    state.menu(inWorldMenu); state.observe(observation);
+                    state.settle(now); exporter.update(now, state, "Self", provider, save);
+                }
                 else exporter.heartbeat(now, provider, save);
             }
             var last = documents[documents.length - 1];
             check(times[times.length - 1] >= 118000 && last.state == "active" && last.names[0] == "Peer"
                 && last.worldGeneration == "world-quiet", "a quiet world keeps exporting its published roster as active");
+            var observations = 0;
             for (index in 2...documents.length) {
-                check(documents[index].state == "active" && documents[index].observationAgeMs < 6000
-                    && documents[index].observationSequence > documents[index - 1].observationSequence,
-                    "every quiet-world export carries newer evidence with a small true age");
-                check(times[index] - times[index - 1] >= (provider == "xscal" ? 5000 : 4000),
-                    "continuation does not raise the export write rate");
+                check(documents[index].state == "active" && documents[index].observationAgeMs < 18000
+                    && documents[index].observationSequence >= documents[index - 1].observationSequence,
+                    "every quiet-world export stays active with a true age well inside the window");
+                if (documents[index].observationSequence > documents[index - 1].observationSequence) observations++;
+                if (provider == "xscal") check(times[index] - times[index - 1] >= 5000,
+                    "continuation does not raise the xScal write rate");
             }
+            // Each new observation costs the backend a full room assignment.
+            check(observations >= 8 && observations <= 10, "a quiet world publishes a new observation about every 12 seconds");
+            check(documents.length <= (provider == "xscal" ? 26 : 36), "continuation adds at most one write per observation");
             state.menu(FcmHudRosterReader.menu({dataReady:true,isTest:false,data:{menuStackA:[{menuName:"LoadingMenu"}]}}));
             var count = documents.length;
             for (step in 1...81) {
