@@ -138,7 +138,10 @@ export async function discordCallback(req: Request, res: Response) {
     const name = escapeHtml(metadata.client_name || pending.clientId);
     const scopeFields = pending.scopes.map(scope => `<li>${escapeHtml(scope)}</li>`).join('');
     recordMcpMetric('oauth', { outcome: 'success' });
-    res.set('Content-Security-Policy', csp(`'self' ${callbackFormSource(pending.redirectUri)}`));
+    // Only this page posts a form back to FCM. Under `no-referrer` a browser sends `Origin: null` on that POST,
+    // and the cookie-origin guard (requireCookieRequestOrigin) then rejects the Authorize click with 403.
+    // `same-origin` still sends nothing to other origins but lets the consent POST carry the real origin.
+    res.set({ 'Content-Security-Policy': csp(`'self' ${callbackFormSource(pending.redirectUri)}`), 'Referrer-Policy': 'same-origin' });
     res.type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>Authorize FCM MCP</title></head><body><main><h1>Authorize ${name}</h1><p>Signed in as an authorized ${role.role}.</p><ul>${scopeFields}</ul><form method="post" action="/oauth/authorize/consent"><input type="hidden" name="consent_token" value="${consent}"><input type="hidden" name="decision" value="approve"><input type="submit" value="Authorize"></form><form method="post" action="/oauth/authorize/consent"><input type="hidden" name="consent_token" value="${consent}"><input type="hidden" name="decision" value="deny"><input type="submit" value="Deny"></form></main></body></html>`);
   } catch (error) {
     const message = 'Authorization is temporarily unavailable'; logger.error({ ...logContext(req, error), route: 'oauth/discord/callback' }, 'Discord OAuth callback failed');
