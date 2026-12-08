@@ -443,7 +443,9 @@ choose `overlay`, `hud`, or `both`; the PowerShell release script prompts when t
 omitted. The target controls the Updates embed title and pings only the associated opt-in role:
 `OVERLAY_UPDATE_NOTIFICATION_ROLE_ID`, `HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID`, or both. The
 release flow never pings `@everyone` or `@here`, and it fails before recording if a selected role
-is not configured. Add `"announce": false` to skip the Discord post for that publish
+is not configured: the publish is refused up front with `409` and code
+`release_announcement_not_configured`, naming the missing setting, before any download is probed
+or anything is posted. Add `"announce": false` to skip the Discord post for that publish
 (e.g. a code-signing-only release where pinging everyone is noise). Everything else still
 happens — `verifyDownload` gates, the site download updates, the `latestVersion` cache + in-app
 `app:update-available` fire, and the GitHub Release is created — only the Discord post is

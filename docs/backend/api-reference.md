@@ -418,7 +418,10 @@ Mounted at both paths. Auth is handled inside `releasesController` using `ADMIN_
 download links, and opt-in notification role(s). `announce` defaults to `true`; `suppressNotifications`
 defaults to `false`. Release announcements never use `@everyone` or `@here`. Set `announce` to `false`
 to skip Discord entirely, or `suppressNotifications` to `true` to retain the visible role mention
-without sending push notifications. The site download, `latestVersion` cache / in-app `app:update-available`,
+without sending push notifications. An announced publish whose target role setting
+(`OVERLAY_UPDATE_NOTIFICATION_ROLE_ID` / `HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID`) is unset or not a
+Discord role ID is refused with `409` and `code: "release_announcement_not_configured"` before any
+download probe, Discord post or database write. The site download, `latestVersion` cache / in-app `app:update-available`,
 and GitHub Release still update in either quiet mode. See
 [releasing-the-overlay.md](../deployment/releasing-the-overlay.md) → Step 6.
 

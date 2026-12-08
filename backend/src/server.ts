@@ -128,6 +128,7 @@ import { attachChatUpgradeRouter, closeRelayWss } from './websocket/upgradeRoute
 import { initLatestVersion } from './services/latestReleaseVersion';
 import { initActiveQaVersion } from './services/activeQaVersion';
 import { parseBoundOAuthState, serializeBoundOAuthState } from './utils/oauthState';
+import { isSpaFallbackPath } from './utils/spaFallback';
 import { setQaActiveVersion, getQaActiveVersion } from './controllers/qaVersionController';
 import { qaStart, makeQaCallbackHandler, defaultQaCallbackDeps } from './controllers/qaOAuthController';
 import { makeQaStatusHandler, defaultQaStatusDeps } from './controllers/qaStatusController';
@@ -2477,7 +2478,7 @@ app.use(accountFileRead(express.static(dashboardDist), runtime));
 // Express 5 (path-to-regexp v8) rejects the bare '*' string path; a RegExp
 // catch-all preserves the SPA-fallback behaviour (matches every path incl. '/').
 app.get(/.*/, (req: Request, res: Response, next: NextFunction) => {
-  if (req.path.startsWith('/api/') || req.path.startsWith('/auth/') || req.path === '/ws' || req.path.startsWith('/ws/') || req.path === '/relay') {
+  if (!isSpaFallbackPath(req.path)) {
     return next();
   }
   return sendFileRead(res, path.join(dashboardDist, 'index.html'), runtime)

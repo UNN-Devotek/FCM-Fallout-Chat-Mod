@@ -13,6 +13,7 @@ import {
   downloadPageUrl,
   releaseDownloadFieldValue,
   nexusEndorseFieldValue,
+  missingReleaseNotificationRoles,
   releaseAnnouncementMessage,
   releaseAnnouncementTitle,
 } from '../releaseAnnouncement';
@@ -28,6 +29,16 @@ describe('releaseAnnouncement', () => {
       if (orig[k] === undefined) delete process.env[k];
       else process.env[k] = orig[k];
     }
+  });
+
+  test('missing notification roles are named per target, by setting', () => {
+    const roles = { overlayRoleId: '1548813456684355614', hudRoleId: '1549274868120424479' };
+    assert.deepEqual(missingReleaseNotificationRoles('both', roles), []);
+    assert.deepEqual(missingReleaseNotificationRoles('overlay', { hudRoleId: roles.hudRoleId }), ['OVERLAY_UPDATE_NOTIFICATION_ROLE_ID']);
+    assert.deepEqual(missingReleaseNotificationRoles('hud', { overlayRoleId: roles.overlayRoleId }), ['HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID']);
+    assert.deepEqual(missingReleaseNotificationRoles('overlay', { overlayRoleId: roles.overlayRoleId }), []);
+    assert.deepEqual(missingReleaseNotificationRoles('both', { overlayRoleId: 'replace-with-role-id', hudRoleId: '' }),
+      ['OVERLAY_UPDATE_NOTIFICATION_ROLE_ID', 'HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID']);
   });
 
   test('overlay release pings only the overlay notification role', () => {

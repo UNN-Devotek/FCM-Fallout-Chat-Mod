@@ -8,6 +8,9 @@ import { constantTimeEquals } from '../utils/constantTimeEquals';
 import { postReleaseAnnouncement } from '../services/discordService';
 import { setLatestVersion } from '../services/latestReleaseVersion';
 import { createGitHubRelease } from '../services/githubReleaseService';
+import { runtime } from '../runtime';
+import env from '../config/environment';
+import { missingReleaseNotificationRoles } from '../utils/releaseAnnouncement';
 import {
   linuxZipUrl,
   rawWindowsInstallerUrl,
@@ -33,7 +36,11 @@ async function verifyDownload(url: string, label: string, minimumBytes = 1_000_0
   let res: Awaited<ReturnType<typeof fetch>>;
   try {
     // redirect: 'error' blocks redirect-based pivots to internal IPs.
-    res = await fetch(url, { method: 'HEAD', redirect: 'error' });
+    // A HEAD response has no body to consume, and Node 22's fetch keeps one internal promise pending after
+    // it settles. Started inside the publish bundle, each probe left that promise accounted to
+    // `domain:bundle`, so the next deploy could not drain and the backend booted into maintenance. Only the
+    // initiation is isolated; the response is still awaited and checked here.
+    res = await runtime.initializeSdkLifetime(() => fetch(url, { method: 'HEAD', redirect: 'error' }));
   } catch (e: any) {
     // Do not echo the raw URL — keeps this from acting as a reachability oracle.
     throw new Error(`${label} download is unreachable (${e?.message || e})`);
@@ -178,6 +185,24 @@ async function publishRelease(req: Request, res: Response, next: NextFunction): 
 
     const { version, downloadUrl, portableDownloadUrl, releaseNotes, releaseTarget, announce, suppressNotifications, hudModUrl, hudModVersion } = parsed.data;
     const publishedAt = new Date();
+
+    // An announced publish pings the opt-in role(s) for its target. A missing role ID is a deployment
+    // setting, not a Discord outage: refuse before any network work and name the setting. A 4xx keeps the
+    // detail readable (5xx details are masked in production and replaced by the CDN error page).
+    if (announce) {
+      const missing = missingReleaseNotificationRoles(releaseTarget, {
+        overlayRoleId: env.OVERLAY_UPDATE_NOTIFICATION_ROLE_ID,
+        hudRoleId: env.HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID,
+      });
+      if (missing.length) {
+        return next(createError(
+          409,
+          `Release announcement is not configured: ${missing.join(' and ')} must be a Discord role ID for a ` +
+          `'${releaseTarget}' release. Set it, or publish with announce=false — no release was recorded.`,
+          { code: 'release_announcement_not_configured' },
+        ));
+      }
+    }
 
     // Pipeline gate: verify all five overlay artifacts and, when supplied, the
     // HUD ZIP exist and are full-size on the

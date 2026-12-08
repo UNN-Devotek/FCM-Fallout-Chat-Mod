@@ -12,7 +12,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "decf992560ea6cede14e85dd49d85f87bf4b3df4596a3cedc0c7be506c2434d9",
-      "ownerFingerprint": "49e6e56ee8b5cbb0507356c7794f1dacac9fd9264843dc7bf7873f0c99ffd119",
+      "ownerFingerprint": "785c6e3f5d04dc07085c3a94a7417b53122cc4e1f962235f237026d181b3f30e",
       "boundaries": [],
       "originalLine": 4,
       "sdkReference": "@filesystem:existsSync",
@@ -3135,7 +3135,7 @@
       "operationFingerprint": "8e5d1b3bfa807c9c2b52c4f502d08f08b118cee438931dd29848617e06eb8eb4",
       "ownerFingerprint": "533afdcf5d30287605b0f578a5a7dbf7b371c5443adaa05a29f73a33e185583d",
       "boundaries": [],
-      "originalLine": 142,
+      "originalLine": 149,
       "disposition": "optional",
       "reason": "Download-count telemetry only; served bytes, release state and publication do not depend on this counter.",
       "caller": "server /downloads metric callback",
@@ -3162,11 +3162,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "3f27d8c90651e910d206e6dda85dcde8a1a71c9a3067f01e020d39569dacd179",
-      "ownerFingerprint": "2769c76e44db18000db1a78c1a57734b64b80ea6c94b2c088480f86476a1fcce",
+      "ownerFingerprint": "c9bfb3c0ef37affb964df337dcc39a125bee9f4c1d1dbf0e17edfb0f873d70a6",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 242,
+      "originalLine": 267,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "publishRelease",
@@ -3197,7 +3197,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 310,
+      "originalLine": 335,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "deleteRelease",
@@ -5074,7 +5074,7 @@
       "operationFingerprint": "0e28747777b89b1e4b455c88ea5c7c8d6acbb8cb0234bfb151fc0467b4e7063a",
       "ownerFingerprint": "dfd10c28524e5f8e2d3d03cd5f7b6845726497eed4feaf1a87cbeecba17ba575",
       "boundaries": [],
-      "originalLine": 153,
+      "originalLine": 156,
       "disposition": "optional",
       "reason": "Shared request-rate counter; admission result keeps existing unavailable/refusal behavior.",
       "caller": "checkSharedRateLimit",
@@ -7502,7 +7502,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7562,7 +7562,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7622,7 +7622,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7682,7 +7682,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7742,7 +7742,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7802,7 +7802,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -8083,7 +8083,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989"
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf"
           },
           {
             "identity": {
@@ -8091,7 +8091,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "d8119cf81b17319cc15d4cba2b8769b55b01f742293ab9bada3eadd9c024794f"
+            "fingerprint": "523edf5a1e8d4ef47b64f7fc442bd88d678d73611e02e73d589b754403cc5110"
           },
           {
             "identity": {
@@ -8205,7 +8205,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989"
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf"
           },
           {
             "identity": {
@@ -8213,7 +8213,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "d8119cf81b17319cc15d4cba2b8769b55b01f742293ab9bada3eadd9c024794f"
+            "fingerprint": "523edf5a1e8d4ef47b64f7fc442bd88d678d73611e02e73d589b754403cc5110"
           },
           {
             "identity": {
@@ -8606,7 +8606,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 286,
+      "originalLine": 285,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -8626,7 +8626,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 299,
+      "originalLine": 298,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -8646,7 +8646,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 314,
+      "originalLine": 313,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -8666,7 +8666,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 343,
+      "originalLine": 342,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/profile",
@@ -8697,7 +8697,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 348,
+      "originalLine": 347,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -8717,7 +8717,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 366,
+      "originalLine": 365,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord",
@@ -8748,7 +8748,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 383,
+      "originalLine": 382,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -8768,7 +8768,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 412,
+      "originalLine": 411,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/callback",
@@ -8797,7 +8797,7 @@
       "operationFingerprint": "2e84cd2242377fdfeac5f84ad1ff251d7aafbd45823456772c6e855926c4a47d",
       "ownerFingerprint": "871c6c73af14efca3b5d2821c251ccfdfb5adecc254ec15628d01ca34244ee1f",
       "boundaries": [],
-      "originalLine": 434,
+      "originalLine": 433,
       "disposition": "optional",
       "reason": "Transient provider authorization-code/identity exchange. No durable FCM account/session grant is accepted until the separately guarded local DB/Redis/session writers succeed. Existing denied/unavailable flows are preserved.",
       "caller": "app.get:/auth/discord/callback",
@@ -8819,7 +8819,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 476,
+      "originalLine": 475,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/callback",
@@ -8852,7 +8852,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 483,
+      "originalLine": 482,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/callback",
@@ -8880,7 +8880,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 514,
+      "originalLine": 513,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/callback",
@@ -8911,7 +8911,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 526,
+      "originalLine": 525,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -8931,7 +8931,7 @@
       "boundaries": [
         "runRequiredEffect"
       ],
-      "originalLine": 545,
+      "originalLine": 544,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/callback",
@@ -8952,7 +8952,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 562,
+      "originalLine": 561,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/callback",
@@ -8983,7 +8983,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 598,
+      "originalLine": 597,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -9003,7 +9003,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 691,
+      "originalLine": 690,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link",
@@ -9034,7 +9034,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 735,
+      "originalLine": 734,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9063,7 +9063,7 @@
       "operationFingerprint": "8ff36e95bc5819618f4e9edd8006f6e4c305fa609f8814cc02f721b76d784f6b",
       "ownerFingerprint": "94bc81380d9af23e6ed95c54fe8829eeed75419371dfab8c7235fbf1ccae2ca0",
       "boundaries": [],
-      "originalLine": 753,
+      "originalLine": 752,
       "disposition": "optional",
       "reason": "Transient provider authorization-code/identity exchange. No durable FCM account/session grant is accepted until the separately guarded local DB/Redis/session writers succeed. Existing denied/unavailable flows are preserved.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9084,7 +9084,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 837,
+      "originalLine": 836,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "ownerProofs": [
@@ -9121,7 +9121,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": []
           }
         ]
@@ -9142,7 +9142,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 839,
+      "originalLine": 838,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9174,7 +9174,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 862,
+      "originalLine": 861,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9205,7 +9205,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 892,
+      "originalLine": 891,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9236,7 +9236,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 912,
+      "originalLine": 911,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9267,7 +9267,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 950,
+      "originalLine": 949,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/discord/link/callback",
@@ -9296,7 +9296,7 @@
       "operationFingerprint": "35676ba2f7062463ea431382fb93ffa5b7f7bc7debb97bdd8e369a3f48b8ef0e",
       "ownerFingerprint": "8c6c8af2b22b5fbf241014b010fabfe5dd214d26be86b7eb02e16ffc641f3296",
       "boundaries": [],
-      "originalLine": 1017,
+      "originalLine": 1016,
       "sdkReference": "@redis:getRedisClient().get",
       "disposition": "optional",
       "reason": "Concrete read-only Redis get at app.get:/api/auth/discord-status/:installToken; no SET/TTL/authority/history/publication command is exempted by this classification. The actual key/arguments, imports/aliases and owner are fingerprinted. Required cleanup discovery is classified separately.",
@@ -9316,7 +9316,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1133,
+      "originalLine": 1132,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam",
@@ -9347,7 +9347,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 1142,
+      "originalLine": 1141,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -9367,7 +9367,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1173,
+      "originalLine": 1172,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/link",
@@ -9398,7 +9398,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1210,
+      "originalLine": 1209,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9429,7 +9429,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1214,
+      "originalLine": 1213,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9460,7 +9460,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 1308,
+      "originalLine": 1307,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "ownerProofs": [
@@ -9497,7 +9497,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": []
           }
         ]
@@ -9518,7 +9518,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1309,
+      "originalLine": 1308,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9551,7 +9551,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1313,
+      "originalLine": 1312,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9579,7 +9579,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 1324,
+      "originalLine": 1323,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "ownerProofs": [
@@ -9616,7 +9616,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": []
           }
         ]
@@ -9637,7 +9637,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1325,
+      "originalLine": 1324,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9670,7 +9670,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1330,
+      "originalLine": 1329,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9703,7 +9703,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1332,
+      "originalLine": 1331,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9735,7 +9735,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1340,
+      "originalLine": 1339,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9766,7 +9766,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1349,
+      "originalLine": 1348,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9797,7 +9797,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 1415,
+      "originalLine": 1414,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "ownerProofs": [
@@ -9834,7 +9834,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": []
           }
         ]
@@ -9855,7 +9855,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1416,
+      "originalLine": 1415,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9888,7 +9888,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1417,
+      "originalLine": 1416,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -9916,7 +9916,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 1428,
+      "originalLine": 1427,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "ownerProofs": [
@@ -9953,7 +9953,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": []
           }
         ]
@@ -9974,7 +9974,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1429,
+      "originalLine": 1428,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -10007,7 +10007,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1431,
+      "originalLine": 1430,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -10040,7 +10040,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 1433,
+      "originalLine": 1432,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -10072,7 +10072,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1445,
+      "originalLine": 1444,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/steam/callback",
@@ -10103,7 +10103,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 1448,
+      "originalLine": 1447,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -10123,7 +10123,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1503,
+      "originalLine": 1502,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/nexus",
@@ -10154,7 +10154,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 1518,
+      "originalLine": 1517,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -10172,7 +10172,7 @@
       "operationFingerprint": "37e6d39a8a5ce47284d56e48e041331d69e1674c56e46843d2b42178a1c811f8",
       "ownerFingerprint": "f9d6a4417690acb5f235ce333144e1a9286a80ead29d461cd5eb26b62d64ce51",
       "boundaries": [],
-      "originalLine": 1573,
+      "originalLine": 1572,
       "sdkReference": "@redis:getRedisClient().get",
       "disposition": "optional",
       "reason": "Concrete read-only Redis get at app.get:/auth/nexus/callback; no SET/TTL/authority/history/publication command is exempted by this classification. The actual key/arguments, imports/aliases and owner are fingerprinted. Required cleanup discovery is classified separately.",
@@ -10192,7 +10192,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1574,
+      "originalLine": 1573,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/nexus/callback",
@@ -10221,7 +10221,7 @@
       "operationFingerprint": "09f7e92c51bda1628b754d519d94119f911756a3e5bae31e502179d748678623",
       "ownerFingerprint": "f9d6a4417690acb5f235ce333144e1a9286a80ead29d461cd5eb26b62d64ce51",
       "boundaries": [],
-      "originalLine": 1599,
+      "originalLine": 1598,
       "disposition": "optional",
       "reason": "Transient provider authorization-code/identity exchange. No durable FCM account/session grant is accepted until the separately guarded local DB/Redis/session writers succeed. Existing denied/unavailable flows are preserved.",
       "caller": "app.get:/auth/nexus/callback",
@@ -10242,7 +10242,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1680,
+      "originalLine": 1679,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/nexus/callback",
@@ -10273,7 +10273,7 @@
       "boundaries": [
         "runRequiredEffect"
       ],
-      "originalLine": 1705,
+      "originalLine": 1704,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/nexus/callback",
@@ -10294,7 +10294,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 1711,
+      "originalLine": 1710,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -10314,7 +10314,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 1742,
+      "originalLine": 1741,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -10334,7 +10334,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1782,
+      "originalLine": 1781,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "app.get:/auth/ws-ticket",
@@ -10555,7 +10555,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": []
           }
         ]
@@ -10608,7 +10608,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "1d569db0792922f478aaa29845f47fa566f2b84f0e9ca16964f53173c88c54cb",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [],
       "originalLine": 2338,
       "sdkReference": "@filesystem:default.existsSync",
@@ -10626,7 +10626,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "4d7e819b48c838e69f33392357e56b760057f61c16ad2e028f728f8b781511fb",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [],
       "originalLine": 2338,
       "sdkReference": "@filesystem:default.mkdirSync",
@@ -10638,7 +10638,7 @@
             "file": "backend/src/server.ts",
             "owner": "<module>"
           },
-          "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+          "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
           "contract": "fenced-application-startup-filesystem"
         }
       ],
@@ -10654,7 +10654,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "f14e0918814371e1a794feb4add2b431f9ebf590bbf5f3febb28abba2e38c7db",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [],
       "originalLine": 2387,
       "sdkReference": "@filesystem:default.existsSync",
@@ -10672,7 +10672,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "289d858af42fc29022b29b47b1536d4f85b8af9040947b8ab24ab7c02e8634ab",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [],
       "originalLine": 2388,
       "sdkReference": "@filesystem:default.copyFileSync",
@@ -10708,7 +10708,7 @@
       },
       "family": "filesystem-upload-configuration",
       "operationFingerprint": "2a7ab900bdf95988a84614db0459dbb71d8cf8b645feaa3f4f6e12e69dbd2706",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [],
       "originalLine": 2413,
       "sdkReference": "@filesystem-upload:createRuntimeDiskUpload",
@@ -10748,7 +10748,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -10768,7 +10768,7 @@
       },
       "family": "filesystem-upload-middleware",
       "operationFingerprint": "3a094493161d504dfebc810dacad224f2827d23de77b8c2a0053f0599b96cd81",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [],
       "originalLine": 2449,
       "sdkReference": "@filesystem-upload:createRuntimeDiskUpload().single",
@@ -10808,7 +10808,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -10848,7 +10848,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "5a769e520b87a24bf7a593f4a7a49c80f804543c3676dc4762bafd092b5e9f10",
-      "ownerFingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "boundaries": [
         "runtime.required"
       ],
@@ -19351,7 +19351,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 92,
+      "originalLine": 106,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "issueAuthorizationCode",
@@ -19378,7 +19378,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 95,
+      "originalLine": 109,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "issueAuthorizationCode",
@@ -19406,7 +19406,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 125,
+      "originalLine": 139,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "exchangeAuthorizationCode",
@@ -19434,11 +19434,11 @@
       },
       "family": "prisma-model-alias",
       "operationFingerprint": "34a8248eca5e6fcd908b68c138937e6247c5607faca575270d23067b5bf9d63e",
-      "ownerFingerprint": "fcb65e777882365660ea54e2fabe5da13edbf2852703650b63051a14de572f3a",
+      "ownerFingerprint": "8d0a015b0d939b787c68bf8b21bdea275dff7b861e06dde7f9f32ecd3f522e94",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 153,
+      "originalLine": 175,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "refreshInternal",
@@ -19460,12 +19460,12 @@
         "occurrence": 2
       },
       "family": "prisma-model-alias",
-      "operationFingerprint": "ddfcd09e8db0c0fe3622ffcfd8441de3b69de04eca2139bf8df1fdfe15d1e571",
-      "ownerFingerprint": "fcb65e777882365660ea54e2fabe5da13edbf2852703650b63051a14de572f3a",
+      "operationFingerprint": "df0c75a2af4d8127fda54be82cf48c2ae8201799062b4105944e6526c0694151",
+      "ownerFingerprint": "8d0a015b0d939b787c68bf8b21bdea275dff7b861e06dde7f9f32ecd3f522e94",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 190,
+      "originalLine": 215,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "refreshInternal",
@@ -19488,11 +19488,11 @@
       },
       "family": "prisma-model-alias",
       "operationFingerprint": "34a8248eca5e6fcd908b68c138937e6247c5607faca575270d23067b5bf9d63e",
-      "ownerFingerprint": "fcb65e777882365660ea54e2fabe5da13edbf2852703650b63051a14de572f3a",
+      "ownerFingerprint": "8d0a015b0d939b787c68bf8b21bdea275dff7b861e06dde7f9f32ecd3f522e94",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 196,
+      "originalLine": 228,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "refreshInternal",
@@ -19517,7 +19517,7 @@
       "operationFingerprint": "b2a8541b2b941ca88106bfa39f9637f0c43454ee82b94dce8dfef8bfe4a4980e",
       "ownerFingerprint": "252dbb6e4bd173f6c6b2baed47ddcdc5a21cb8950fc0009f49994e78e69061db",
       "boundaries": [],
-      "originalLine": 231,
+      "originalLine": 263,
       "disposition": "optional",
       "reason": "Only lastUsedAt telemetry. Family revocation and refresh/access issuance are required at their own writers.",
       "caller": "verifyAccessToken",
@@ -19538,7 +19538,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 249,
+      "originalLine": 281,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "createGrant",
@@ -19566,7 +19566,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 278,
+      "originalLine": 331,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "revokeFamily",
@@ -36157,7 +36157,7 @@
         "file": "backend/src/controllers/mcpOAuthController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "d8119cf81b17319cc15d4cba2b8769b55b01f742293ab9bada3eadd9c024794f",
+      "fingerprint": "523edf5a1e8d4ef47b64f7fc442bd88d678d73611e02e73d589b754403cc5110",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36229,7 +36229,7 @@
         "file": "backend/src/controllers/releasesController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "f66b4944ddc37270e5d72a90b344d33d092310cbbe6dc6bef6bc3074c1193dea",
+      "fingerprint": "d099c5dbb274203db7feb3a85f62d0a8ce8b7d5f806e882a0044491cda2f784b",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36309,7 +36309,7 @@
         "file": "backend/src/mcp/transport.ts",
         "owner": "<module>"
       },
-      "fingerprint": "2b8300c1d04bab4ec3fd57583f045c5e319f84972a8433d708cfbde298d88a09",
+      "fingerprint": "f31aec8b0d805c745083a141b8e172cf8e1efe2156210da64cf3f9511f581e86",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36493,7 +36493,7 @@
         "file": "backend/src/server.ts",
         "owner": "<module>"
       },
-      "fingerprint": "2b9ce899b6ad21de7250c2bfacb5a75d14d8b8195b73da44876c9766f4e1d989",
+      "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36733,7 +36733,7 @@
         "file": "backend/src/services/mcpAuditService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "5f7f5758a0568b718492b2f995ad1469fcbcfb205394a9ace7ba04a6eeeaedc0",
+      "fingerprint": "74d000d7138bd3f611fa15ef50dab16d6452ef3e7bc892eb30a9ba508f9c80b3",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36741,7 +36741,7 @@
         "file": "backend/src/services/mcpAuthorizationService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "9789ddca72622f6a7ce039aadd743a924001b34463df734ec823218741ccd0ea",
+      "fingerprint": "dc5ed8019ad19a9646e2c91157f4dd7a462a4217999d5dba86aaf39f7d109a71",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -37085,7 +37085,7 @@
         "file": "backend/src/config/environment.ts",
         "owner": "<module>"
       },
-      "fingerprint": "49e6e56ee8b5cbb0507356c7794f1dacac9fd9264843dc7bf7873f0c99ffd119",
+      "fingerprint": "785c6e3f5d04dc07085c3a94a7417b53122cc4e1f962235f237026d181b3f30e",
       "contract": "reviewed-shared-source",
       "reason": "Concrete filesystem/Multer/frozen-read/required callback and CI proof module; every source/owner semantic change forces review."
     },

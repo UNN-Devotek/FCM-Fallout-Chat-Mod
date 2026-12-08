@@ -15,7 +15,10 @@ hosted development stack.
 2. Configure explicit HTTPS `MCP_ISSUER_URL` and `MCP_RESOURCE_URL`, a non-empty
    exact `MCP_ALLOWED_ORIGINS` list, and a unique 32-byte-or-longer
    `MCP_OAUTH_STATE_SECRET`. Keep access tokens at 600 seconds and refresh/grant
-   lifetime at 259200 seconds (72 hours absolute).
+   lifetime at 2592000 seconds (30 days absolute, the default and the maximum). An
+   environment that still sets `MCP_REFRESH_TOKEN_TTL_SECONDS=259200` keeps the old
+   72-hour lifetime until that value is changed; existing connections keep the
+   expiry they were issued with.
 3. Verify structured MCP logs are retained and alerts from
    [MCP observability](mcp-observability.md) reach the on-call operator.
 4. Run backend tests, Prisma validation/schema push, standalone MCP contracts,

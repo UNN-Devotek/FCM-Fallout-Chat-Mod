@@ -34,6 +34,17 @@ function validRoleId(roleId: string | undefined): roleId is string {
 }
 
 /**
+ * Names of the notification-role settings a target needs that are unset or not a Discord ID.
+ * Lets the publisher refuse a misconfigured announcement up front instead of retrying it as a Discord failure.
+ */
+export function missingReleaseNotificationRoles(target: ReleaseTarget, roles: ReleaseNotificationRoles): string[] {
+  return [
+    ...((target === 'overlay' || target === 'both') && !validRoleId(roles.overlayRoleId) ? ['OVERLAY_UPDATE_NOTIFICATION_ROLE_ID'] : []),
+    ...((target === 'hud' || target === 'both') && !validRoleId(roles.hudRoleId) ? ['HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID'] : []),
+  ];
+}
+
+/**
  * Build an explicit role-only mention allow-list. This intentionally never
  * enables Discord's broad @everyone or @here parsing.
  */

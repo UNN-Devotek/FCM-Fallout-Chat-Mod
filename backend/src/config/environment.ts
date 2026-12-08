@@ -301,7 +301,8 @@ const env: Environment = {
   MCP_ALLOWED_ORIGINS: (process.env.MCP_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean),
   MCP_OAUTH_STATE_SECRET: process.env.MCP_OAUTH_STATE_SECRET || '',
   MCP_ACCESS_TOKEN_TTL_SECONDS: Math.min(900, Math.max(60, Number.parseInt(process.env.MCP_ACCESS_TOKEN_TTL_SECONDS || '600', 10) || 600)),
-  MCP_REFRESH_TOKEN_TTL_SECONDS: Math.min(259200, Math.max(86400, Number.parseInt(process.env.MCP_REFRESH_TOKEN_TTL_SECONDS || '259200', 10) || 259200)),
+  // A connection lasts at most 30 days before the user signs in again (minimum 24 hours).
+  MCP_REFRESH_TOKEN_TTL_SECONDS: Math.min(2592000, Math.max(86400, Number.parseInt(process.env.MCP_REFRESH_TOKEN_TTL_SECONDS || '2592000', 10) || 2592000)),
   SUPPORT_ROLE_ID: process.env.SUPPORT_ROLE_ID || '',
   // Nexus OAuth 2.0 + PKCE (feature-flagged: disabled when creds are absent)
   NEXUS_OAUTH_CLIENT_ID: process.env.NEXUS_OAUTH_CLIENT_ID || '',
