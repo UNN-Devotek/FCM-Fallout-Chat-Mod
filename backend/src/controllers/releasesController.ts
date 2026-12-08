@@ -16,7 +16,7 @@ import {
   rawWindowsInstallerUrl,
   rawLinuxAppImageUrl,
   rawLinuxDebUrl,
-  assertAllowedDownloadUrl,
+  downloadProbeUrl,
   isAllowedDownloadUrl,
 } from '../utils/releaseDownloadUrls';
 
@@ -31,8 +31,9 @@ import {
  * prod) so the dev/QA stack can publish + verify dev-hosted artifacts.
  */
 async function verifyDownload(url: string, label: string, minimumBytes = 1_000_000): Promise<void> {
-  // Allow-list the target before issuing any request (SSRF defense).
-  assertAllowedDownloadUrl(url);
+  // SSRF defence: the request goes to a URL rebuilt from the configured origin and the re-encoded path,
+  // never to the submitted string. This throws before any request if the URL is not allow-listed.
+  const probeUrl = downloadProbeUrl(url);
   let res: Awaited<ReturnType<typeof fetch>>;
   try {
     // redirect: 'error' blocks redirect-based pivots to internal IPs.
@@ -40,7 +41,7 @@ async function verifyDownload(url: string, label: string, minimumBytes = 1_000_0
     // it settles. Started inside the publish bundle, each probe left that promise accounted to
     // `domain:bundle`, so the next deploy could not drain and the backend booted into maintenance. Only the
     // initiation is isolated; the response is still awaited and checked here.
-    res = await runtime.initializeSdkLifetime(() => fetch(url, { method: 'HEAD', redirect: 'error' }));
+    res = await runtime.initializeSdkLifetime(() => fetch(probeUrl, { method: 'HEAD', redirect: 'error' }));
   } catch (e: any) {
     // Do not echo the raw URL — keeps this from acting as a reachability oracle.
     throw new Error(`${label} download is unreachable (${e?.message || e})`);

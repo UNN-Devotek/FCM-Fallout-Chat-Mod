@@ -3135,7 +3135,7 @@
       "operationFingerprint": "8e5d1b3bfa807c9c2b52c4f502d08f08b118cee438931dd29848617e06eb8eb4",
       "ownerFingerprint": "533afdcf5d30287605b0f578a5a7dbf7b371c5443adaa05a29f73a33e185583d",
       "boundaries": [],
-      "originalLine": 149,
+      "originalLine": 150,
       "disposition": "optional",
       "reason": "Download-count telemetry only; served bytes, release state and publication do not depend on this counter.",
       "caller": "server /downloads metric callback",
@@ -3166,7 +3166,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 267,
+      "originalLine": 268,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "publishRelease",
@@ -3197,7 +3197,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 335,
+      "originalLine": 336,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "deleteRelease",
@@ -36229,7 +36229,7 @@
         "file": "backend/src/controllers/releasesController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "d099c5dbb274203db7feb3a85f62d0a8ce8b7d5f806e882a0044491cda2f784b",
+      "fingerprint": "1b9ef10ba02577cad5076ddbb0f9894bc2e6de41ae68320c3bf7ba3df071747a",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

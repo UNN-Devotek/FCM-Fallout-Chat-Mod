@@ -247,6 +247,38 @@ describe('POST /admin/releases — publish gate', () => {
     expect(res.status).toBe(400);
   });
 
+  it.each([
+    ['a port', 'https://falloutchatmod.com:8443/downloads/electron/setup.zip'],
+    ['credentials', 'https://user:pw@falloutchatmod.com/downloads/electron/setup.zip'],
+    ['a query', 'https://falloutchatmod.com/downloads/electron/setup.zip?next=elsewhere'],
+  ])('returns 400 and probes nothing when downloadUrl carries %s', async (_label, downloadUrl) => {
+    const res = await request(app)
+      .post('/admin/releases')
+      .set('Authorization', `Bearer ${RELEASE_TOKEN}`)
+      .send({ version: VALID_VERSION, downloadUrl, releaseNotes: 'notes' });
+    expect(res.status).toBe(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(prismaMock.release.upsert).not.toHaveBeenCalled();
+  });
+
+  it('probes a URL rebuilt from the configured host, and records the URL as submitted', async () => {
+    const submitted = 'https://falloutchatmod.com/downloads/electron/Fallout%20Chat%20Mod%20Setup%201.3.99%20%28Windows%29.zip';
+    const res = await request(app)
+      .post('/admin/releases')
+      .set('Authorization', `Bearer ${RELEASE_TOKEN}`)
+      .send({ version: VALID_VERSION, downloadUrl: submitted, releaseNotes: 'notes', releaseTarget: 'overlay' });
+
+    expect(res.status).toBe(200);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://falloutchatmod.com/downloads/electron/Fallout%20Chat%20Mod%20Setup%201.3.99%20(Windows).zip',
+      { method: 'HEAD', redirect: 'error' },
+    );
+    expect(global.fetch).not.toHaveBeenCalledWith(submitted, expect.anything());
+    expect(prismaMock.release.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.objectContaining({ downloadUrl: submitted }),
+    }));
+  });
+
   it('returns 400 when only one HUD package field is provided', async () => {
     const res = await request(app)
       .post('/admin/releases')
