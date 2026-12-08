@@ -308,6 +308,30 @@ const mcpOAuthLimiter = rateLimit({
   },
 });
 
+function mcpTransportLimitCap(req: any): number {
+  return devCap(req, 600, 2000);
+}
+
+/**
+ * Per-address cap on `POST /mcp`, in front of the bearer-token check. Checking a
+ * token costs a hash and a database lookup, and the per-grant limit in the
+ * transport only applies once that check has passed, so without this an
+ * unauthenticated caller could drive those lookups without bound. The cap is five
+ * times the per-grant allowance (120/min) because hosted MCP clients share egress
+ * addresses; it is a flood guard, not the working limit. The 429 body is JSON-RPC
+ * shaped, like every other refusal on that endpoint.
+ */
+const mcpTransportLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: mcpTransportLimitCap,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: ipKey,
+  skip: devBypassSkip,
+  store: makeFailoverRedisStore('rl_mcp_transport:'),
+  message: { jsonrpc: '2.0', error: { code: -32003, message: 'Rate limit exceeded' }, id: null },
+});
+
 /**
  * Limiter for `/api/debug/overlay-report`: 10 req / min per IP. The endpoint is
  * authed via `X-App-Client-Key` but the key ships in every installed overlay,
@@ -602,5 +626,5 @@ const cosmeticsAppearanceLimiter = rateLimit({
 
 // ipKey is exported for unit testing: it encodes the security invariant that a
 // bucket key is ALWAYS the client IP and never the spoofable x-auth-token header.
-export { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, guildsListLimiter, guildCreateLimiter, guildJoinLimiter, guildInviteLimiter, guildEmblemUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };
-module.exports = { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, guildsListLimiter, guildCreateLimiter, guildJoinLimiter, guildInviteLimiter, guildEmblemUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };
+export { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, mcpTransportLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, mcpTransportLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, guildsListLimiter, guildCreateLimiter, guildJoinLimiter, guildInviteLimiter, guildEmblemUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };
+module.exports = { ipKey, apiLimitCap, cosmeticsAppearanceCap, mcpOAuthLimitCap, mcpTransportLimitCap, apiLimiter, authLimiter, mcpOAuthLimiter, mcpTransportLimiter, debugReportLimiter, registerLimiter, registerIpFloodLimiter, playerListLimiter, channelsLimiter, applicationsLimiter, guildsListLimiter, guildCreateLimiter, guildJoinLimiter, guildInviteLimiter, guildEmblemUploadLimiter, wikiSearchLimiter, campSearchLimiter, cosmeticsWriteLimiter, cosmeticsAppearanceLimiter };

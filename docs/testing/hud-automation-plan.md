@@ -856,7 +856,8 @@ HUDModLoader artifacts, tails only log bytes written after capture starts, sanit
 time, and records that it does not own the game process. It never launches, kills, or modifies the
 game and does not copy the DLL. Its PowerShell sanitizer and incremental log reader run in CI.
 
-Linux/Steam Proton uses the schema-compatible `native-capture/capture_hud_session.py`. It validates
+Linux/Steam Proton uses the schema-compatible `native-capture/capture_hud_session.py`. Its unit tests
+(`native-capture/test_capture_linux.py`, including log redaction) run in the CI game-mod job. It validates
 the selected `Fallout76.exe` against the supplied installation through `/proc`, fingerprints the
 same artifacts, records X11/Wayland session metadata, and tails the same fresh logs. It contains no
 window-control or virtual-input integration and sends no process signals; `inputAutomation=false`

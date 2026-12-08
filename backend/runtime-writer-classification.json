@@ -2613,11 +2613,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "738f711ce7c1b9ec26a05ad0586281c70a665326b1c3e5265f142d859b54d77a",
-      "ownerFingerprint": "6ac6c5ef6baffe9f2cdbe16823a0bc86a47f654412af2bec178f1a0287813da6",
+      "ownerFingerprint": "abef1dcc35924c7a5ad988a6e77e5dad9b931bc5c85e19460f11599762be4e7b",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 54,
+      "originalLine": 55,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "createBlacklistEntry",
@@ -2644,11 +2644,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "c43efa6273366c09917cbdf867c299548080a83f9056b8d513dd4f53dc6e1394",
-      "ownerFingerprint": "016a5493c8ea2b90c18c1bbf6374f13c1124a87434ea0588afae778e8e94e9b5",
+      "ownerFingerprint": "99272a3a257cda88180929f09bdfddbf126501d9dd92a8f752677bfb2303568d",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 89,
+      "originalLine": 90,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "updateBlacklistEntry",
@@ -2679,7 +2679,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 123,
+      "originalLine": 124,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "deleteBlacklistEntry",
@@ -5074,7 +5074,7 @@
       "operationFingerprint": "0e28747777b89b1e4b455c88ea5c7c8d6acbb8cb0234bfb151fc0467b4e7063a",
       "ownerFingerprint": "dfd10c28524e5f8e2d3d03cd5f7b6845726497eed4feaf1a87cbeecba17ba575",
       "boundaries": [],
-      "originalLine": 156,
+      "originalLine": 160,
       "disposition": "optional",
       "reason": "Shared request-rate counter; admission result keeps existing unavailable/refusal behavior.",
       "caller": "checkSharedRateLimit",
@@ -7502,7 +7502,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7562,7 +7562,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7622,7 +7622,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7682,7 +7682,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7742,7 +7742,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -7802,7 +7802,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -8083,7 +8083,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf"
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52"
           },
           {
             "identity": {
@@ -8205,7 +8205,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf"
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52"
           },
           {
             "identity": {
@@ -9121,7 +9121,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": []
           }
         ]
@@ -9497,7 +9497,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": []
           }
         ]
@@ -9616,7 +9616,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": []
           }
         ]
@@ -9834,7 +9834,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": []
           }
         ]
@@ -9953,7 +9953,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": []
           }
         ]
@@ -10555,7 +10555,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": []
           }
         ]
@@ -10608,7 +10608,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "1d569db0792922f478aaa29845f47fa566f2b84f0e9ca16964f53173c88c54cb",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [],
       "originalLine": 2338,
       "sdkReference": "@filesystem:default.existsSync",
@@ -10626,7 +10626,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "4d7e819b48c838e69f33392357e56b760057f61c16ad2e028f728f8b781511fb",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [],
       "originalLine": 2338,
       "sdkReference": "@filesystem:default.mkdirSync",
@@ -10638,7 +10638,7 @@
             "file": "backend/src/server.ts",
             "owner": "<module>"
           },
-          "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+          "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
           "contract": "fenced-application-startup-filesystem"
         }
       ],
@@ -10654,7 +10654,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "f14e0918814371e1a794feb4add2b431f9ebf590bbf5f3febb28abba2e38c7db",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [],
       "originalLine": 2387,
       "sdkReference": "@filesystem:default.existsSync",
@@ -10672,7 +10672,7 @@
       },
       "family": "filesystem-sdk-command-candidate",
       "operationFingerprint": "289d858af42fc29022b29b47b1536d4f85b8af9040947b8ab24ab7c02e8634ab",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [],
       "originalLine": 2388,
       "sdkReference": "@filesystem:default.copyFileSync",
@@ -10708,7 +10708,7 @@
       },
       "family": "filesystem-upload-configuration",
       "operationFingerprint": "2a7ab900bdf95988a84614db0459dbb71d8cf8b645feaa3f4f6e12e69dbd2706",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [],
       "originalLine": 2413,
       "sdkReference": "@filesystem-upload:createRuntimeDiskUpload",
@@ -10748,7 +10748,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -10768,7 +10768,7 @@
       },
       "family": "filesystem-upload-middleware",
       "operationFingerprint": "3a094493161d504dfebc810dacad224f2827d23de77b8c2a0053f0599b96cd81",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [],
       "originalLine": 2449,
       "sdkReference": "@filesystem-upload:createRuntimeDiskUpload().single",
@@ -10808,7 +10808,7 @@
               "file": "backend/src/server.ts",
               "owner": "<module>"
             },
-            "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+            "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
             "calls": [
               "createRuntimeDiskUpload",
               "releaseUpload.single"
@@ -10848,7 +10848,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "5a769e520b87a24bf7a593f4a7a49c80f804543c3676dc4762bafd092b5e9f10",
-      "ownerFingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "ownerFingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "boundaries": [
         "runtime.required"
       ],
@@ -21014,7 +21014,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 142,
+      "originalLine": 135,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "refreshBlacklist",
@@ -36197,7 +36197,7 @@
         "file": "backend/src/controllers/nameBlacklistController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "7d44577b51ecdec858d76e9827f4423a65acdf88b36de486824a2e2b83d4c04d",
+      "fingerprint": "f6a4ef5cce7a1059573b34bc9c938aad50599168cbafe10fe78a064093274ae8",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36309,7 +36309,7 @@
         "file": "backend/src/mcp/transport.ts",
         "owner": "<module>"
       },
-      "fingerprint": "f31aec8b0d805c745083a141b8e172cf8e1efe2156210da64cf3f9511f581e86",
+      "fingerprint": "b474c42b5dc514b4c1935a64253c43f1ffad9264dfccb9d6f65f00858b818e9f",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36325,7 +36325,7 @@
         "file": "backend/src/middleware/rateLimiter.ts",
         "owner": "<module>"
       },
-      "fingerprint": "a4707a2b4fcc612f9a9a3912841f5bff612ea1783f12986f4d75c6f5185a0fc4",
+      "fingerprint": "ebe88e73239d5f9b03ef048689605653034f22985328108063e21dad20227d59",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36493,7 +36493,7 @@
         "file": "backend/src/server.ts",
         "owner": "<module>"
       },
-      "fingerprint": "9e3c39367f41ec21b35d1f61fad6eab32b386f19eafecb961b59f4d11409eadf",
+      "fingerprint": "8c31d244dc2b3fe8306dc3f7506a0c9c0e43180eba25f45bc39c5723be017c52",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36797,7 +36797,7 @@
         "file": "backend/src/services/nameBlacklistService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "66c57e3b2a118afbe0f18b5b6b519be0ea9bb34d9a84bbfaf32c59da75ef766a",
+      "fingerprint": "3973978f48796d8f8a72c3bf67df67fb95d367fe23ee525d10250c37e09396ba",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

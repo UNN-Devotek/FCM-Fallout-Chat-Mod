@@ -1,4 +1,5 @@
 import logger from '../config/logger';
+import { canon } from './textCanon';
 
 /**
  * Compile an admin-supplied regex pattern with ReDoS guards.
@@ -48,6 +49,19 @@ export function compileUserRegex(pattern: string, label = 'user-regex', flags = 
     logger.warn({ label, err }, 'invalid regex pattern — skipped');
     return null;
   }
+}
+
+/**
+ * How the name blacklist compiles a `regex` entry: the canonical form of the
+ * pattern, with the same guards as every other admin-supplied regex. The admin
+ * write path and the cache load both call this, so an entry the cache would skip
+ * is refused when it is saved instead of being stored and silently never matched.
+ */
+export function compileNameBlacklistRegex(pattern: string): RegExp | null {
+  // 'iu' so Unicode boundaries / property escapes behave when matching the
+  // canon()ed candidate; compileUserRegex falls back to 'i' if the pattern is
+  // invalid only under 'u' (preserving previously-working admin entries).
+  return compileUserRegex(canon(pattern), 'nameBlacklist', 'iu');
 }
 
 /**

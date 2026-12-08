@@ -108,7 +108,7 @@ All matching is case-insensitive.
 |---|---|
 | `exact` | `trim().toLowerCase() === pattern.toLowerCase()` |
 | `contains` | `lower.includes(pattern.toLowerCase())` |
-| `regex` | Compiled with `i` flag via `compileUserRegex()` (ReDoS-protected) |
+| `regex` | Canonical form compiled via `compileNameBlacklistRegex()` (`compileUserRegex()` guards: 200-character cap, nested-quantifier rejection). The admin create/update endpoints call the same function and answer 400 for a pattern it rejects, so an entry is never stored and then silently skipped by the cache |
 
 ### Caching
 

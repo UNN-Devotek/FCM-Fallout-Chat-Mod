@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import tempfile
+import time
 import unittest
 
 from capture_hud_session import LogTail, fingerprint, find_process, sanitize
@@ -13,6 +14,15 @@ class LinuxCaptureTests(unittest.TestCase):
         clean = sanitize(raw)
         for secret in ("abc", "hello", "123456789012345678", "falloutchatmod.com"):
             self.assertNotIn(secret, clean)
+
+    def test_redacts_escaped_and_unterminated_string_fields_in_linear_time(self):
+        self.assertEqual(sanitize(r'{"body":"say \"hi\" \\","k":1}'), '{"body":"<redacted>","k":1}')
+        # A lone backslash right before the closing quote still ends the field.
+        self.assertEqual(sanitize('"username":"abc\\" tail'), '"username":"<redacted>" tail')
+        # Many escapes and no closing quote used to backtrack exponentially.
+        started = time.perf_counter()
+        sanitize('"body":"' + r"\!" * 5000 + "x")
+        self.assertLess(time.perf_counter() - started, 1.0)
 
     def test_tails_only_new_complete_lines(self):
         with tempfile.TemporaryDirectory() as folder:
