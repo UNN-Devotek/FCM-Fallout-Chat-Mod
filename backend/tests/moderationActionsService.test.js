@@ -13,7 +13,9 @@ const prismaMock = {
     updateMany: jest.fn(),
     findUnique: jest.fn(),
     findUniqueOrThrow: jest.fn(),
+    findMany: jest.fn(),
   },
+  device: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   user: {
     findFirst: jest.fn(),
     findUnique: jest.fn(),
@@ -65,8 +67,14 @@ jest.mock('../src/services/userRoleService', () => ({
   getEffectiveRole: jest.fn().mockResolvedValue('user'),
 }));
 
+jest.mock('../src/services/relay/tokenService', () => ({
+  revokeTokensForLinkedUser: jest.fn().mockResolvedValue(0),
+}));
+
 // ── Tests ──────────────────────────────────────────────────────────────────────
-const { reverseBan, deleteMessageById } = require('../src/services/moderationActionsService');
+const { reverseBan, deleteMessageById, editBan, governingBan, BanEditError } = require('../src/services/moderationActionsService');
+const { postModAlert } = require('../src/services/discordService');
+const { revokeTokensForLinkedUser } = require('../src/services/relay/tokenService');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -147,6 +155,134 @@ describe('reverseBan', () => {
     await reverseBan('ban-id', 'actor-id', 'reason');
 
     expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('governingBan', () => {
+  const soon = new Date('2030-01-10T00:00:00Z');
+  const later = new Date('2030-02-10T00:00:00Z');
+
+  test('a permanent ban outranks every dated one, and the latest end wins otherwise', () => {
+    expect(governingBan([])).toBeNull();
+    expect(governingBan([{ id: 'a', bannedUntil: soon }, { id: 'b', bannedUntil: later }]).id).toBe('b');
+    expect(governingBan([{ id: 'a', bannedUntil: later }, { id: 'b', bannedUntil: null }]).id).toBe('b');
+    expect(governingBan([{ id: 'a', bannedUntil: null }, { id: 'b', bannedUntil: later }]).id).toBe('a');
+  });
+
+  test('the newest ban wins a tie', () => {
+    expect(governingBan([{ id: 'newest', bannedUntil: later }, { id: 'older', bannedUntil: later }]).id).toBe('newest');
+  });
+});
+
+describe('editBan', () => {
+  const future = (days) => new Date(Date.now() + days * 86_400_000);
+  const stored = (over = {}) => ({
+    userId: 'user-uuid-1', reasonCategory: 'Spam', reasonText: 'flooding chat', bannedUntil: future(7), reversedAt: null, ...over,
+  });
+  const bannedUser = (over = {}) => ({ isBanned: true, bannedUntil: future(7), discordId: null, savedDiscordRoles: ['role-1'], ...over });
+
+  beforeEach(() => {
+    prismaMock.ban.findUnique.mockResolvedValue(stored());
+    prismaMock.user.findUnique.mockResolvedValue(bannedUser());
+    prismaMock.ban.findMany.mockResolvedValue([]);
+  });
+
+  test.each([
+    ['a missing ban', () => prismaMock.ban.findUnique.mockResolvedValue(null), 404, 'Ban not found'],
+    ['a reversed ban', () => prismaMock.ban.findUnique.mockResolvedValue(stored({ reversedAt: new Date() })), 409, 'Ban already reversed'],
+    ['an expired ban', () => prismaMock.ban.findUnique.mockResolvedValue(stored({ bannedUntil: future(-1) })), 409, 'Ban has already expired'],
+    ['a ban the user is no longer held by', () => prismaMock.user.findUnique.mockResolvedValue(bannedUser({ isBanned: false })), 409, 'Ban is no longer in effect'],
+  ])('refuses %s without writing', async (_label, arrange, status, message) => {
+    arrange();
+    const refusal = await editBan('ban-id', 'actor-id', { reasonText: 'new reason' }).catch((err) => err);
+    expect(refusal).toBeInstanceOf(BanEditError);
+    expect(refusal).toMatchObject({ status, message });
+    expect(prismaMock.ban.updateMany).not.toHaveBeenCalled();
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
+  test('refuses an end time that is not in the future, and an edit that changes nothing', async () => {
+    await expect(editBan('ban-id', 'actor-id', { bannedUntil: future(-1) })).rejects.toMatchObject({ status: 422 });
+    await expect(editBan('ban-id', 'actor-id', { category: 'Spam', reasonText: 'flooding chat' }))
+      .rejects.toMatchObject({ status: 422, message: 'Nothing to change' });
+    expect(prismaMock.ban.updateMany).not.toHaveBeenCalled();
+  });
+
+  test('refuses when the ban was reversed between the read and the write', async () => {
+    prismaMock.ban.updateMany.mockResolvedValue({ count: 0 });
+    await expect(editBan('ban-id', 'actor-id', { reasonText: 'new reason' })).rejects.toMatchObject({ status: 409 });
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
+  test('changes the length and reason on the ban and on the user, then audits and alerts', async () => {
+    const until = future(30);
+    prismaMock.ban.findMany.mockResolvedValue([{ id: 'ban-id', reasonCategory: 'Harassment', reasonText: 'targeted abuse', bannedUntil: until }]);
+
+    const result = await editBan('ban-id', 'actor-id', { category: 'Harassment', reasonText: 'targeted abuse', bannedUntil: until });
+
+    expect(prismaMock.ban.updateMany).toHaveBeenCalledWith({
+      where: { id: 'ban-id', reversedAt: null },
+      data: { reasonCategory: 'Harassment', reasonText: 'targeted abuse', bannedUntil: until },
+    });
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: 'user-uuid-1' },
+      data: { bannedUntil: until, banReason: 'targeted abuse', banCategory: 'Harassment', savedDiscordRoles: ['role-1'] },
+    });
+    expect(result).toMatchObject({ banId: 'ban-id', userId: 'user-uuid-1', bannedUntil: until, effectiveUntil: until, warnings: [] });
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      action: 'ban_edit', actorId: 'actor-id', targetId: 'user-uuid-1',
+      metadata: expect.objectContaining({ banId: 'ban-id', after: expect.objectContaining({ until: until.toISOString() }) }),
+    }) });
+    expect(postModAlert).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ban Edited' }));
+    // A dated ban does not revoke devices or relay tokens.
+    expect(prismaMock.device.updateMany).not.toHaveBeenCalled();
+    expect(revokeTokensForLinkedUser).not.toHaveBeenCalled();
+  });
+
+  test('shortening one ban leaves the user held by another active ban', async () => {
+    const shorter = future(1);
+    const other = future(7);
+    prismaMock.ban.findMany.mockResolvedValue([
+      { id: 'other-ban', reasonCategory: 'HateSpeech', reasonText: 'slurs', bannedUntil: other },
+      { id: 'ban-id', reasonCategory: 'Spam', reasonText: 'flooding chat', bannedUntil: shorter },
+    ]);
+
+    const result = await editBan('ban-id', 'actor-id', { bannedUntil: shorter });
+
+    expect(prismaMock.user.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ bannedUntil: other, banReason: 'slurs', banCategory: 'HateSpeech' }),
+    }));
+    expect(result.effectiveUntil).toEqual(other);
+    expect(result.warnings).toEqual([`Another active ban keeps this user banned until ${other.toISOString()}`]);
+  });
+
+  test('making a ban permanent revokes the devices and relay tokens a permanent ban revokes', async () => {
+    prismaMock.ban.findMany.mockResolvedValue([{ id: 'ban-id', reasonCategory: 'Spam', reasonText: 'flooding chat', bannedUntil: null }]);
+    prismaMock.user.findUnique
+      .mockResolvedValueOnce(bannedUser())
+      .mockResolvedValueOnce({ installToken: 'install-1' });
+
+    const result = await editBan('ban-id', 'actor-id', { bannedUntil: null });
+
+    expect(prismaMock.user.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ bannedUntil: null }),
+    }));
+    expect(prismaMock.device.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { installToken: 'install-1', revokedAt: null },
+    }));
+    expect(revokeTokensForLinkedUser).toHaveBeenCalledWith('user-uuid-1');
+    expect(result.effectiveUntil).toBeNull();
+  });
+
+  test('an already permanent ban is not re-revoked when only its reason changes', async () => {
+    prismaMock.ban.findUnique.mockResolvedValue(stored({ bannedUntil: null }));
+    prismaMock.user.findUnique.mockResolvedValue(bannedUser({ bannedUntil: null }));
+    prismaMock.ban.findMany.mockResolvedValue([{ id: 'ban-id', reasonCategory: 'Spam', reasonText: 'new reason', bannedUntil: null }]);
+
+    await editBan('ban-id', 'actor-id', { reasonText: 'new reason' });
+
+    expect(prismaMock.device.updateMany).not.toHaveBeenCalled();
+    expect(revokeTokensForLinkedUser).not.toHaveBeenCalled();
   });
 });
 

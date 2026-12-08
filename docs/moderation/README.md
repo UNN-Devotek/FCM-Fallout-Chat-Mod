@@ -103,6 +103,8 @@ chat message to access the per-player action or, for admins and owners, the serv
 
 **Ban** — Requires at least one piece of evidence. Applies Discord lockdown: strips all manageable roles (below bot's highest), disconnects from voice, and for permanent bans applies a guild-level Discord ban. Strips roles are saved in `users.saved_discord_roles` for restoration on unban. Permanent bans also revoke the user's device keypair(s) in the `devices` table.
 
+**Edit Ban** — `editBan()` changes an active ban's category, reason and/or length; a reversed or expired ban, or one the user is no longer held by, is refused (409). A new end time must be in the future (ending a ban now is a reversal). The user row holds one effective ban state, so it is recomputed from all of that user's active bans: a permanent ban wins, otherwise the one that ends last, and the response carries a warning when another active ban still keeps the user out. A ban that becomes permanent gets the permanent treatment (Discord guild ban, device and relay-token revocation). One that stops being permanent keeps its guild ban and revoked devices until it ends, because shortening a ban never restores access early. Each edit writes a `ban_edit` audit row with the before and after values and posts a "Ban Edited" mod-log embed. Edits are staff-only: `ban_edit` is not one of the public moderation log's actions. The dashboard edits from the ban list and the ban detail page; Discord uses `/moderate edit-ban`.
+
 **Reverse Ban** — Clears `users.is_banned` flags, restores saved Discord roles, and lifts the guild ban if one was applied.
 
 **Sweep** — `sweepExpired()` runs via node-cron every 5 minutes. It clears expired temp bans and mutes, restores Discord roles/timeouts, and clears `kicked_until` entries.
@@ -169,6 +171,7 @@ Key moderation REST routes (all require `requireDiscordRole` middleware):
 | GET/PUT | `/api/moderation/users/:userId/hud-auto-event-mute` | Read or change an account's automatic HUD event mute |
 | GET/PUT | `/api/moderation/hud-auto-event-mute` | Read or change the server-wide automatic HUD event mute |
 | POST | `/api/moderation/bans` | Create a ban with evidence |
+| PATCH | `/api/moderation/bans/:id` | Edit an active ban: `category`, `reasonText`, `bannedUntil` (ISO 8601 time, `null` = permanent, omitted = unchanged) |
 | POST | `/api/moderation/bans/:id/reverse` | Reverse a ban |
 | GET/PUT | `/api/moderation/voice-settings` | Temp VC config |
 | GET/POST/PUT/DELETE | `/api/moderation/discord-embeds` | Embed templates |

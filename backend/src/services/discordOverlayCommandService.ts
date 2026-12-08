@@ -35,14 +35,17 @@ import { getUserByDiscordId, getUserById } from './userLookup';
 import { resolveUserDisplayName } from '../utils/userDisplayName';
 import { getEffectiveRole, isPrivilegedRole } from './userRoleService';
 import {
+  BanEditError,
   REASON_CATEGORIES,
   createBan,
   deleteMessageById,
+  editBan,
   kickUser,
   muteUser,
   reverseBan,
   unmuteUser,
 } from './moderationActionsService';
+import { banEditFromOptions, banEditReply } from './discordBanEditCommand';
 
 const COMMAND_NAME = 'fcm';
 const MODERATION_COMMAND = 'moderate';
@@ -516,6 +519,28 @@ async function handleModeration(interaction: ChatInputCommandInteraction): Promi
       await respond('Ban reversed.');
       return;
     }
+    if (subcommand === 'edit-ban') {
+      const banId = interaction.options.getString('ban-id', true).trim();
+      const edit = banEditFromOptions({
+        reason: interaction.options.getString('reason'),
+        category: interaction.options.getString('category'),
+        minutes: interaction.options.getInteger('minutes'),
+        permanent: interaction.options.getBoolean('permanent'),
+      });
+      if (typeof edit === 'string' || !UUID_RE.test(banId)) {
+        await respond(typeof edit === 'string' ? edit : 'Ban ID must be the UUID shown in the ban list.');
+        return;
+      }
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try {
+        await respond(banEditReply(await editBan(banId, actor.id, edit)));
+      } catch (err) {
+        // A refusal the moderator can act on (reversed, expired, nothing to change).
+        if (!(err instanceof BanEditError)) throw err;
+        await respond(`Ban not edited: ${err.message}.`);
+      }
+      return;
+    }
     if (subcommand === 'delete-message') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       await deleteMessageById(interaction.options.getString('message-id', true), actor.id, interaction.options.getString('reason') ?? 'Removed from Discord moderation command');
@@ -616,6 +641,7 @@ function buildModerationCommand() {
     .addSubcommand((sub) => sub.setName('mute').setDescription('Mute an FCM user').addStringOption((opt) => opt.setName('user').setDescription('Search FCM, Discord, Steam name, or ID').setAutocomplete(true).setRequired(true)).addIntegerOption((opt) => opt.setName('minutes').setDescription('1–40320 minutes').setMinValue(1).setMaxValue(40_320).setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason').setRequired(true)).addStringOption((opt) => opt.setName('category').setDescription('Category').addChoices(...moderationCategoryChoices())))
     .addSubcommand((sub) => sub.setName('unmute').setDescription('Unmute an FCM user').addStringOption((opt) => opt.setName('user').setDescription('Search FCM, Discord, Steam name, or ID').setAutocomplete(true).setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason')))
     .addSubcommand((sub) => sub.setName('ban').setDescription('Ban an FCM user').addStringOption((opt) => opt.setName('user').setDescription('Search FCM, Discord, Steam name, or ID').setAutocomplete(true).setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason').setRequired(true)).addStringOption((opt) => opt.setName('evidence').setDescription('Evidence summary for the audit record').setRequired(true)).addIntegerOption((opt) => opt.setName('minutes').setDescription('Leave blank for permanent').setMinValue(1).setMaxValue(43_200)).addStringOption((opt) => opt.setName('category').setDescription('Category').addChoices(...moderationCategoryChoices())))
+    .addSubcommand((sub) => sub.setName('edit-ban').setDescription('Change the reason, category or length of an active ban').addStringOption((opt) => opt.setName('ban-id').setDescription('Ban UUID').setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('New reason')).addStringOption((opt) => opt.setName('category').setDescription('New category').addChoices(...moderationCategoryChoices())).addIntegerOption((opt) => opt.setName('minutes').setDescription('New length in minutes, counted from now').setMinValue(1).setMaxValue(5_256_000)).addBooleanOption((opt) => opt.setName('permanent').setDescription('Make the ban permanent')))
     .addSubcommand((sub) => sub.setName('unban').setDescription('Reverse a ban by FCM ban ID').addStringOption((opt) => opt.setName('ban-id').setDescription('Ban UUID').setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason')))
     .addSubcommand((sub) => sub.setName('delete-message').setDescription('Delete an FCM chat message by ID').addStringOption((opt) => opt.setName('message-id').setDescription('Message UUID').setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason')))
     .toJSON();
