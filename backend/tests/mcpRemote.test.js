@@ -81,8 +81,24 @@ describe('remote Streamable HTTP MCP', () => {
     expect((await request(makeApp({ enabled: () => false })).post('/mcp').set(headers).send(rpc('tools/list', {}))).status).toBe(404);
     expect((await request(makeApp()).post('/mcp').set({ ...headers, Origin: 'https://evil.example' }).send(rpc('tools/list', {}))).status).toBe(403);
     expect((await request(makeApp()).post('/mcp').set(headers).type('text').send('{}')).status).toBe(415);
-    expect((await request(makeApp()).post('/mcp').set(headers).set('MCP-Protocol-Version', '1900-01-01').send(rpc('tools/list', {}))).status).toBe(400);
+    const unsupported = await request(makeApp()).post('/mcp').set(headers).set('MCP-Protocol-Version', '1900-01-01').send(rpc('tools/list', {}));
+    expect(unsupported.status).toBe(400);
+    expect(unsupported.body).toMatchObject({ jsonrpc: '2.0', error: { code: -32600, message: 'Unsupported MCP-Protocol-Version' } });
     expect((await request(makeApp()).post('/mcp').set(headers).send(rpc('tools/call', { name: 'fcm_context_get', arguments: { padding: 'x'.repeat(14 * 1024 * 1024) } }))).status).toBe(413);
+  });
+
+  test('challenges an unauthenticated client before judging its protocol version', async () => {
+    const { Authorization: _omitted, ...anonymous } = headers;
+    const missing = await request(makeApp()).post('/mcp').set(anonymous).set('MCP-Protocol-Version', '2999-01-01').send(rpc('initialize', {}));
+    expect(missing.status).toBe(401);
+    expect(missing.headers['www-authenticate']).toContain('Bearer resource_metadata="https://falloutchatmod.com/.well-known/oauth-protected-resource/mcp"');
+    expect(auth.verifyAccessToken).not.toHaveBeenCalled();
+
+    const { McpOAuthError } = require('../src/services/mcpAuthorizationService');
+    auth.verifyAccessToken.mockRejectedValueOnce(new McpOAuthError('invalid_token', 'Access token is invalid'));
+    const invalid = await request(makeApp()).post('/mcp').set(headers).set('MCP-Protocol-Version', '2999-01-01').send(rpc('initialize', {}));
+    expect(invalid.status).toBe(401);
+    expect(invalid.headers['www-authenticate']).toContain('error="invalid_token"');
   });
 
   test('returns JSON 405 responses for unsupported stateless GET and DELETE', async () => {

@@ -64,8 +64,6 @@ export function createMcpTransportRouter(options: RouterOptions = {}): Router {
     const origin = req.get('origin');
     if (origin && !origins().includes(origin)) return deny(403, -32002, 'Origin is not allowed', 'origin');
     if (!req.is('application/json')) return deny(415, -32600, 'Content-Type must be application/json', 'content_type');
-    const version = req.get('mcp-protocol-version');
-    if (version && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) return deny(400, -32600, 'Unsupported MCP-Protocol-Version', 'protocol_version');
     next();
   }, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     const correlationId = req.mcpCorrelationId!;
@@ -75,6 +73,11 @@ export function createMcpTransportRouter(options: RouterOptions = {}): Router {
     try {
       const actor = await authorization.verifyAccessToken(match[1], resourceUrl());
       if (!await rateLimit(actor.grantId, options.rateMax ?? RATE_MAX)) { auditMcpDenial({ correlationId, reason: 'rate_limit', actorDiscordId: actor.discordId, clientId: actor.clientId, grantId: actor.grantId }); return jsonRpcHttpError(res, 429, -32003, 'Rate limit exceeded'); }
+      // Checked only once the caller is authenticated: a client that has not signed in yet must get the
+      // 401 challenge above (it is how sign-in is discovered), even if it also sent a version this server
+      // does not speak.
+      const version = req.get('mcp-protocol-version');
+      if (version && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) { auditMcpDenial({ correlationId, reason: 'protocol_version', actorDiscordId: actor.discordId, clientId: actor.clientId, grantId: actor.grantId }); return jsonRpcHttpError(res, 400, -32600, 'Unsupported MCP-Protocol-Version'); }
       req.auth = {
         token: match[1], clientId: actor.clientId, scopes: [...actor.scopes], resource: new URL(resourceUrl()),
         extra: { actor: { ...actor, scopes: [...actor.scopes], correlationId } satisfies McpActor },

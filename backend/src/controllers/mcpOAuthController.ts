@@ -190,7 +190,7 @@ export async function consent(req: Request, res: Response) {
 export async function token(req: Request, res: Response) {
   headers(res);
   try {
-    const grantType = scalar(req.body.grant_type), clientId = scalar(req.body.client_id), resource = scalar(req.body.resource);
+    const grantType = scalar(req.body.grant_type), clientId = scalar(req.body.client_id), resource = resourceIndicator(req.body.resource);
     if (!clientId || !resource) throw new McpOAuthError('invalid_client', 'client_id and resource are required');
     const result = grantType === 'authorization_code'
       ? await mcpAuthorizationService.exchangeAuthorizationCode({ code: scalar(req.body.code) || '', clientId, redirectUri: scalar(req.body.redirect_uri) || '', resource, codeVerifier: scalar(req.body.code_verifier) || '' })

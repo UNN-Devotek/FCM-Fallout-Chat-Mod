@@ -139,6 +139,14 @@ session keys. Read failures, pre-write serialization refusal and disabled TTL to
 normal middleware behavior. A new write after freeze receives its ordinary maintenance
 callback error before any SDK command. Repeated callbacks cannot release work twice.
 
+Release publication probes each artifact with a bodiless `HEAD` request. On Node 22 such a fetch
+keeps one internal promise pending after the response has settled, and there is no body to consume
+or cancel. Started inside the publish handler, every probe therefore left one promise accounted to
+`domain:bundle` for the life of the process, so the next deploy could not drain and the backend
+booted into maintenance. `verifyDownload` now isolates only the initiation of that request
+(`runtime.initializeSdkLifetime`); the response is still awaited and checked inside the handler.
+`releasesController.test.js` runs real `HEAD` probes and asserts that no work stays active.
+
 Remote embed-image DNS deadlines use one settled result rather than leaving a canceled
 `Promise.race` timeout unresolved. A timed-out underlying lookup and an in-flight request or
 response callback remain accepted until their actual work settles. HTTPS, public-address DNS

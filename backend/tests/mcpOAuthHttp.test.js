@@ -286,6 +286,23 @@ describe('MCP OAuth HTTP routes', () => {
     expect((await request(app()).post('/oauth/revoke').type('form').send({ token: 'at' })).status).toBe(200); expect(authz.revokeToken).toHaveBeenCalledWith('at');
   });
 
+  test('the token endpoint accepts a repeated identical resource and rejects conflicting ones', async () => {
+    const form = { grant_type: 'refresh_token', client_id: 'registered', refresh_token: 'rt' };
+    const send = resource => request(app()).post('/oauth/token').type('form').send(new URLSearchParams([
+      ...Object.entries(form), ...resource.map(value => ['resource', value])]).toString());
+    authz.refresh.mockClear();
+    authz.refresh.mockResolvedValueOnce({ accessToken: 'at2', refreshToken: 'rt2', tokenType: 'Bearer', expiresIn: 600, scopes: ['fcm:read'] });
+    const repeated = await send([env.MCP_RESOURCE_URL, env.MCP_RESOURCE_URL]);
+    expect(repeated.status).toBe(200); expect(repeated.body).toMatchObject({ access_token: 'at2', refresh_token: 'rt2' });
+    expect(authz.refresh).toHaveBeenCalledWith(expect.objectContaining({ clientId: 'registered', resource: env.MCP_RESOURCE_URL, refreshToken: 'rt' }));
+    authz.refresh.mockClear();
+    const conflicting = await send([env.MCP_RESOURCE_URL, 'https://evil.example/mcp']);
+    expect(conflicting.status).toBe(401); expect(conflicting.body.error).toBe('invalid_client');
+    const missing = await send([]);
+    expect(missing.status).toBe(401); expect(missing.body.error).toBe('invalid_client');
+    expect(authz.refresh).not.toHaveBeenCalled();
+  });
+
   test('unknown infrastructure errors never reflect secret-like messages', async () => {
     mockRegister.mockRejectedValueOnce(new Error('DB_PASSWORD=super-secret'));
     const dcr = await request(app()).post('/oauth/register').send({ redirect_uris: ['https://claude.ai/cb'] }); expect(dcr.status).toBe(500); expect(dcr.text).not.toContain('super-secret');
