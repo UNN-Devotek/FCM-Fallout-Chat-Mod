@@ -20,7 +20,7 @@ import prisma from '../config/prisma';
 import logger from '../config/logger';
 import { paramStr } from '../utils/reqParams';
 import { summarizeGuilds } from '../services/guilds/guildService';
-import { UNUSABLE_BLACKLIST_REGEX, isBlacklistMatchType, isUnusableBlacklistEntry } from '../services/nameBlacklistGuard';
+import { UNUSABLE_BLACKLIST_REGEX, isBlacklistMatchType, isUnusableBlacklistEntry } from '../utils/safeRegex';
 
 const router = express.Router();
 

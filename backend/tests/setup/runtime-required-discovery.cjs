@@ -122,7 +122,8 @@ async function execute(root, spec) {
     });
   } else if (spec.group === 'blacklist') {
     const refreshBlacklist = fn('services/nameBlacklistService', 'refreshBlacklist', { loadBlacklist: async () => {}, PUBSUB_CHANNEL: 'fixture:blacklist' });
-    handler = fn('controllers/nameBlacklistController', 'createBlacklistEntry', { refreshBlacklist, nameBlacklistService_1: { refreshBlacklist }, createSchema: { safeParse: () => ({ success: true, data: { pattern: 'synthetic', matchType: 'exact', enabled: true } }) } });
+    const safeRegex = modules.load('utils/safeRegex');
+    handler = fn('controllers/nameBlacklistController', 'createBlacklistEntry', { refreshBlacklist, nameBlacklistService_1: { refreshBlacklist }, isUnusableBlacklistEntry: safeRegex.isUnusableBlacklistEntry, UNUSABLE_BLACKLIST_REGEX: safeRegex.UNUSABLE_BLACKLIST_REGEX, safeRegex_1: safeRegex, createSchema: { safeParse: () => ({ success: true, data: { pattern: 'synthetic', matchType: 'exact', enabled: true } }) } });
   } else if (spec.group === 'relay-notice') {
     prisma.hudPairingToken.findFirst = async () => ({ linkedUserId: userId });
     const local = fn('services/relay/relayHandler', 'pushLinkCompleteLocal', { subscribers: new Set(), flushLocalPresenceToRedis: () => {}, onlinePresenceService_1: { flushLocalPresenceToRedis: () => {} }, sendRaw: () => true });

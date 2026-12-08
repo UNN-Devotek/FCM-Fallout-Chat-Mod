@@ -6,7 +6,8 @@ import { getCommunityStats, type StatsRange } from '../services/communityStatsSe
 import { searchEntries } from '../services/wikiCatalogService';
 import { searchCampItems } from '../services/campService';
 import { refreshBlacklist } from '../services/nameBlacklistService';
-import { UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry, judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry } from '../utils/safeRegex';
 import { resetCache, invalidateSettingsCache } from '../services/autoModService';
 import { invalidateAiModerationCache } from '../services/aiModerationService';
 import { invalidateVoiceCache } from '../services/voiceService';

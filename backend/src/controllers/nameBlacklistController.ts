@@ -13,7 +13,8 @@ import prisma from '../config/prisma';
 import { createError } from '../middleware/errorHandler';
 import logger from '../config/logger';
 import { refreshBlacklist } from '../services/nameBlacklistService';
-import { BLACKLIST_MATCH_TYPES, UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry, judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { BLACKLIST_MATCH_TYPES, UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry } from '../utils/safeRegex';
 
 const matchTypeEnum = z.enum(BLACKLIST_MATCH_TYPES);
 

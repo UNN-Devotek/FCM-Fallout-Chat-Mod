@@ -74,3 +74,16 @@ export const MAX_REGEX_INPUT = 2000;
 export function clampRegexInput(input: string): string {
   return input.length > MAX_REGEX_INPUT ? input.slice(0, MAX_REGEX_INPUT) : input;
 }
+
+export const UNUSABLE_BLACKLIST_REGEX = 'Invalid or unsafe regex pattern (too long, does not compile, or nests quantifiers)';
+
+export const BLACKLIST_MATCH_TYPES = ['exact', 'contains', 'regex'] as const;
+
+export function isBlacklistMatchType(value: unknown): value is (typeof BLACKLIST_MATCH_TYPES)[number] {
+  return (BLACKLIST_MATCH_TYPES as readonly unknown[]).includes(value);
+}
+
+/** The one rule every blacklist write path applies: a regex entry the cache load would skip. */
+export function isUnusableBlacklistEntry(pattern: string, matchType: string): boolean {
+  return matchType === 'regex' && !compileNameBlacklistRegex(pattern);
+}

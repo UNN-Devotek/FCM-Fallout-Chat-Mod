@@ -1,22 +1,11 @@
 /**
- * One judgement for every path that writes a name blacklist entry: the admin API, the MCP
- * action adapters and the mcp-admin route. A regex the cache load would skip is refused before
- * it is stored, so an entry never sits in the list matching nothing.
+ * Every path that writes a name blacklist entry (the admin API, the MCP action adapters and the
+ * mcp-admin route) refuses a regex the cache load would skip, so an entry never sits in the list
+ * matching nothing. The rule itself is `isUnusableBlacklistEntry` in utils/safeRegex; this adds
+ * the stored-row lookup a partial update needs.
  */
 import prisma from '../config/prisma';
-import { compileNameBlacklistRegex } from '../utils/safeRegex';
-
-export const UNUSABLE_BLACKLIST_REGEX = 'Invalid or unsafe regex pattern (too long, does not compile, or nests quantifiers)';
-
-export const BLACKLIST_MATCH_TYPES = ['exact', 'contains', 'regex'] as const;
-
-export function isBlacklistMatchType(value: unknown): value is (typeof BLACKLIST_MATCH_TYPES)[number] {
-  return (BLACKLIST_MATCH_TYPES as readonly unknown[]).includes(value);
-}
-
-export function isUnusableBlacklistEntry(pattern: string, matchType: string): boolean {
-  return matchType === 'regex' && !compileNameBlacklistRegex(pattern);
-}
+import { isUnusableBlacklistEntry } from '../utils/safeRegex';
 
 export type BlacklistUpdateVerdict = 'ok' | 'missing' | 'unusable';
 

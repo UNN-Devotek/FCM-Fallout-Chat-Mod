@@ -2613,11 +2613,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "738f711ce7c1b9ec26a05ad0586281c70a665326b1c3e5265f142d859b54d77a",
-      "ownerFingerprint": "27dc95e4d4198b9b0a31e90c3e60512321b16c32be9881fce092e988df193529",
+      "ownerFingerprint": "a75cb966f21c39e19a5fca360f0adb4da2dcc6326eda9ab25d594e628d51267b",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 52,
+      "originalLine": 53,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "createBlacklistEntry",
@@ -2644,11 +2644,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "c43efa6273366c09917cbdf867c299548080a83f9056b8d513dd4f53dc6e1394",
-      "ownerFingerprint": "ff81705aa0ef346131f32c4502beba245939136967a2c001193520f3588b9f9d",
+      "ownerFingerprint": "cf00c60728b71f0d8c5ee0df203b487395ce5220d3929b0cf6f11c4bac8113d6",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 87,
+      "originalLine": 88,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "updateBlacklistEntry",
@@ -2679,7 +2679,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 121,
+      "originalLine": 122,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "deleteBlacklistEntry",
@@ -4291,11 +4291,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "b8ac5c362d1d066f03b2428c346dcabe0ae204844135aec3774dd26532c06f7c",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 113,
+      "originalLine": 114,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4322,11 +4322,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "d788d7c89f293fb16d480d76fc26da28e3ff8005de5dc3af8ff84efc083d7d06",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 115,
+      "originalLine": 116,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4353,11 +4353,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "18ecd397be5c05bcf56b86edce73f72d9cbb9116e848077caca82773db499b80",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 116,
+      "originalLine": 117,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4384,11 +4384,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "bd16b8d230c78c9d9a83864188b3b4aebf97f226c90cbf85ff44110fd4a16d0e",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 117,
+      "originalLine": 118,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4415,11 +4415,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "bc458eb041c1a63769dbf1037312ad07197192212994a5c7edfb0ae69a24b35f",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 121,
+      "originalLine": 122,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4446,11 +4446,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "5ada9f217f5f98bcec4aa0a071bd3b024071a59de8c35aacb3a34e2a100c1c75",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 123,
+      "originalLine": 124,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4477,11 +4477,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "2705138333f6503f0a7152a01fe765a05b1c9c5ab8b96d9344648bf484ec54ab",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 124,
+      "originalLine": 125,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4508,11 +4508,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "5965f2affec7d2552bd99653a21f499cf62ec14e16215e723a3f85dc6cb20ddb",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 127,
+      "originalLine": 128,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4539,11 +4539,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "4e503a7be859bca5b119e7f07580b6dc97168a2d1cd4630cb74a747f5f7f8862",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 129,
+      "originalLine": 130,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4570,11 +4570,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "ed22b045aa6f0e00ee629825922a208fa8a3c257f768a4d61567b853ae84efc1",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 137,
+      "originalLine": 138,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4601,11 +4601,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "ecb4a9edd3e5ba5a21dd34afbd19eebf68a0d07c05dcce85db0b54235a86d9fa",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 144,
+      "originalLine": 145,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "caller": "<module>",
@@ -4625,7 +4625,7 @@
             "file": "backend/src/mcp/legacyActionAdapters.ts",
             "owner": "<module>"
           },
-          "fingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+          "fingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
           "contract": "retained-required-disposition",
           "requiredCalls": [
             "runRequiredTransaction"
@@ -4643,7 +4643,7 @@
               "file": "backend/src/mcp/legacyActionAdapters.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+            "fingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
             "calls": [
               "runRequiredTransaction"
             ]
@@ -4653,7 +4653,7 @@
               "file": "backend/src/mcp/legacyActionAdapters.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+            "fingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
             "calls": []
           }
         ]
@@ -4669,11 +4669,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "42fe04a5a89016b2d81513fcdb13b04cbc7a5a1457f710394122560c369d2231",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 152,
+      "originalLine": 153,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4700,11 +4700,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "910f7083e85b479c68eaf6d51f71dd172e607725c592bfc94c3b9269b1743a92",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 155,
+      "originalLine": 156,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4731,11 +4731,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "f48f53d851916e75e0d5724cbb16a31a8cc9181c8d86b94fcae0409ed8976993",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 156,
+      "originalLine": 157,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4762,11 +4762,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "b7f3341085db71a29ce9e0bf7970066fc2879da3f62bdf5e813ac6b020e33f42",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 157,
+      "originalLine": 158,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4793,11 +4793,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "cbea0fe7a82744b5f270e8a78021d707c703b4569f52aa5f664cf8007f48712d",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 160,
+      "originalLine": 161,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4824,11 +4824,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "3fbba7defb36960f7652eee4a1682e6c6e9dcd1d524b17d57aef9307698580c8",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 165,
+      "originalLine": 166,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4855,11 +4855,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "f689bc1acc6311bd589cec1b92c649cacc38aaae493cc99072642ce3c42a7c46",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 172,
+      "originalLine": 173,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4886,11 +4886,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "999ee33af56266ca5c2ec32177fa8434798e092800146212591b9530c41d930b",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 175,
+      "originalLine": 176,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4917,11 +4917,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "53d42a1776b9aa027f6c457050cf2be8d226ac7ad264d5daa5ba7d429f2540b8",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 176,
+      "originalLine": 177,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4948,11 +4948,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "836a63ee8943514fd02846f40e5055feffe27e73cbb48a0c2597d17764059ddf",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 177,
+      "originalLine": 178,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -4979,11 +4979,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "8e1444b71b06c06568a4586ae9af3428ff0d6a66fa0e495c04deae7b31d60f96",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 178,
+      "originalLine": 179,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -5010,11 +5010,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "b58cd52836e2ee0d0c594341a119603262cf447606e5b17f1d0d9d0983a235d1",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 179,
+      "originalLine": 180,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -5041,11 +5041,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "97d66f6cc6d5d9266e79773402793d8d6137cb315d719cfa67fec19f5025ea25",
-      "ownerFingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "ownerFingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 180,
+      "originalLine": 181,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "<module>",
@@ -6224,7 +6224,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "587f22dd98121917ae914065637d82933e072928d48fb283c36aad0471951229",
-      "ownerFingerprint": "74fbb55728bda681295ccaf7b7d5579de85687a5d20be35d8a5f0f6356067892",
+      "ownerFingerprint": "35e6e7b5a6080b7b116342d388381f4ecb9e8c156531d3ecc5415cb64ec4b30a",
       "boundaries": [
         "runRequiredMutation"
       ],
@@ -36197,7 +36197,7 @@
         "file": "backend/src/controllers/nameBlacklistController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "0c8ce633b8e85795b380eeaea1c7a3369e0cea973177f80408a090e833d4707c",
+      "fingerprint": "6b9d95cbf8c4127ed3f5a9a3786c94a131e0372cfa17da687f1358c9107da4dc",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36301,7 +36301,7 @@
         "file": "backend/src/mcp/legacyActionAdapters.ts",
         "owner": "<module>"
       },
-      "fingerprint": "f4859b0456401bd32f38a9f4bfee4635297611926b8bf0f464657871859d9516",
+      "fingerprint": "873b6f3253739ce5a168c589c8085f44494e8d48ef2cd10c4e942f6949b5dca7",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36381,7 +36381,7 @@
         "file": "backend/src/routes/mcpAdmin.ts",
         "owner": "<module>"
       },
-      "fingerprint": "87e53c50c16341fef8ec6f6e812119fa4d6c4597382012451274b56ae2300c39",
+      "fingerprint": "9801779fa4a51752039f8d237fc2630a52141e3d216cc3f0af94bbb925610723",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

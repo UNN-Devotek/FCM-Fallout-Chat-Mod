@@ -70,7 +70,8 @@ async function execute(root,group,mode){
   prisma.user={findUnique:async()=>({id:uid})};prisma.auditLog={create:async()=>{state.audits++;return{id:uid,createdAt:new Date()}},update:async()=>{state.audits++;return{}}};
   prisma.nameBlacklistEntry={create:async()=>{if(mode==='no-primary')throw Object.assign(fault(),{code:'P2002'});state.writes++;return{id:pid}}};
   const refreshBlacklist=fn('services/nameBlacklistService','refreshBlacklist',{loadBlacklist:async()=>{},getRedisClient,PUBSUB_CHANNEL:'fixture'});
-  const adapter=fn('mcp/legacyActionAdapters','adapter:name-blacklist.add',{text:(o,k)=>o[k],optionalText:(o,k)=>o[k],refreshBlacklist});
+  const{isUnusableBlacklistEntry,UNUSABLE_BLACKLIST_REGEX}=m.load('utils/safeRegex');
+  const adapter=fn('mcp/legacyActionAdapters','adapter:name-blacklist.add',{text:(o,k)=>o[k],optionalText:(o,k)=>o[k],refreshBlacklist,isUnusableBlacklistEntry,UNUSABLE_BLACKLIST_REGEX});
   const auditExtra={randomUUID:()=>uid,redactMcpData:x=>x,pseudonymizeMcpId:()=> 'fixture',recordMcpMetric:()=>{},noteMcpSecurityEvent:()=>{}};
   const beginMcpMutationAudit=fn('services/mcpAuditService','beginMcpMutationAudit',auditExtra),finalizeMcpMutationAudit=fn('services/mcpAuditService','finalizeMcpMutationAudit',auditExtra);
   const runMutation=fn('mcp/tools/shared','runMutation',{beginMcpMutationAudit,finalizeMcpMutationAudit,jsonResult:x=>({result:x}),toolError:()=>({error:true}),isPartialMutationError:()=>false});
