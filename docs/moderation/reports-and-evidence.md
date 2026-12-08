@@ -108,7 +108,7 @@ All matching is case-insensitive.
 |---|---|
 | `exact` | `trim().toLowerCase() === pattern.toLowerCase()` |
 | `contains` | `lower.includes(pattern.toLowerCase())` |
-| `regex` | Canonical form compiled via `compileNameBlacklistRegex()` (`compileUserRegex()` guards: 200-character cap, nested-quantifier rejection). The admin create/update endpoints call the same function and answer 400 for a pattern it rejects, so an entry is never stored and then silently skipped by the cache |
+| `regex` | Canonical form compiled via `compileNameBlacklistRegex()` (`compileUserRegex()` guards: 200-character cap, nested-quantifier rejection). Every write path applies the same rule (`isUnusableBlacklistEntry()` in `utils/safeRegex.ts`; `services/nameBlacklistGuard.ts` adds the stored-row lookup for updates) before storing: the admin API (create and `PATCH`), the MCP `name-blacklist.add` / `name-blacklist.update` actions and `POST /api/mcp-admin/name-blacklist`. A pattern it rejects is refused (HTTP 400, or a tool error over MCP), so an entry is never stored and then silently skipped by the cache. An update that changes only the pattern, or only the match type, is judged against the stored half of the entry |
 
 ### Caching
 

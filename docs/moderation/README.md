@@ -175,5 +175,5 @@ Key moderation REST routes (all require `requireDiscordRole` middleware):
 | GET | `/api/moderation/discord-roles` | Available Discord roles |
 | GET/DELETE | `/api/moderation/reaction-role-panels` | Reaction role panels |
 | GET | `/api/moderation/audit-logs` | Audit log viewer |
-| GET/POST/PUT/DELETE | `/api/admin/name-blacklist` | Name blacklist management |
+| GET/POST/PATCH/DELETE | `/api/admin/name-blacklist` | Name blacklist management |
 | GET/POST/PUT/DELETE | `/api/admin/automod-rules` | AutoMod rule management |

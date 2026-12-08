@@ -6,6 +6,8 @@ import { getCommunityStats, type StatsRange } from '../services/communityStatsSe
 import { searchEntries } from '../services/wikiCatalogService';
 import { searchCampItems } from '../services/campService';
 import { refreshBlacklist } from '../services/nameBlacklistService';
+import { judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry } from '../utils/safeRegex';
 import { resetCache, invalidateSettingsCache } from '../services/autoModService';
 import { invalidateAiModerationCache } from '../services/aiModerationService';
 import { invalidateVoiceCache } from '../services/voiceService';
@@ -155,7 +157,7 @@ const writeAdapters: Record<string, (input: Input, actor: McpActor) => Promise<u
   'automod-rules.delete': async input => { await runRequiredMutation('moderation', '25b4cb14e103c7b06dfbbb5e', { stage: 'primary-write-unconfirmed' }, () => prisma.autoModRule.delete({ where: { id: text(input, 'ruleId') } }), isPrismaAtomicRefusal, undefined, undefined); invalidateRulesCache(); return { deleted: true }; },
   'automod-rules.toggle': async input => { const row = await runRequiredMutation('moderation', 'eea598f8907b00c8cfbb63fd', { stage: 'primary-write-unconfirmed' }, () => prisma.autoModRule.update({ where: { id: text(input, 'ruleId') }, data: { enabled: input.enabled as boolean }, select: { id: true, enabled: true } }), isPrismaAtomicRefusal, undefined, undefined); invalidateRulesCache(); return row; },
   'name-blacklist.add': async input => {
-    if (optionalText(input, 'matchType') === 'regex') new RegExp(text(input, 'pattern'), 'i');
+    if (isUnusableBlacklistEntry(text(input, 'pattern').trim(), optionalText(input, 'matchType') ?? 'exact')) throw new Error(UNUSABLE_BLACKLIST_REGEX);
     const result = await (<PreparedArgs extends Parameters<typeof prisma.nameBlacklistEntry.create>[0]>(preparedArgs: PreparedArgs) => runRequiredMutation('moderation', '12ff1b047a764d8094e4f994', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.create(preparedArgs), isPrismaAtomicRefusal, undefined, undefined))({ data: { pattern: text(input, 'pattern').trim(), matchType: optionalText(input, 'matchType') ?? 'exact' }, select: { id: true, pattern: true, matchType: true, createdAt: true } });
     await refreshBlacklist().catch(() => logger.warn({ action: 'mcp_blacklist_refresh', outcome: 'deferred' }, 'Blacklist cache refresh failed after committed add'));
     return result;
@@ -166,7 +168,8 @@ const writeAdapters: Record<string, (input: Input, actor: McpActor) => Promise<u
     return { deleted: true };
   },
   'name-blacklist.update': async input => {
-    if (optionalText(input, 'matchType') === 'regex' && optionalText(input, 'pattern')) new RegExp(optionalText(input, 'pattern')!, 'i');
+    // A missing entry is left to the update below, which reports it as before.
+    if (await judgeBlacklistUpdate(text(input, 'entryId'), { pattern: optionalText(input, 'pattern'), matchType: optionalText(input, 'matchType') }) === 'unusable') throw new Error(UNUSABLE_BLACKLIST_REGEX);
     const result = await runRequiredMutation('moderation', '7b19b19995e5356b1236aaf0', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.update({ where: { id: text(input, 'entryId') }, data: { ...(optionalText(input, 'pattern') !== undefined ? { pattern: optionalText(input, 'pattern') } : {}), ...(optionalText(input, 'matchType') !== undefined ? { matchType: optionalText(input, 'matchType') } : {}), ...(optionalBoolean(input, 'enabled') !== undefined ? { enabled: optionalBoolean(input, 'enabled') } : {}), ...('note' in input ? { note: input.note as string | null } : {}) } }), isPrismaAtomicRefusal, undefined, undefined);
     await refreshBlacklist().catch(() => logger.warn({ action: 'mcp_blacklist_refresh', outcome: 'deferred' }, 'Blacklist cache refresh failed after committed update')); return result;
   },
