@@ -473,7 +473,9 @@ four overlay artifact URLs plus the optional HUD ZIP against an **environment-aw
 prod is unchanged. A non-prod backend sets `RELEASE_DOWNLOAD_HOST=<that host>` (the dev
 stack defaults it to `dev.falloutchatmod.com` in `deploy/dev/docker-compose.yml`), which
 makes the SSRF allow-list, `verifyDownload`, and the linked artifact URLs all target that
-host's own `/downloads/` origin. To publish on dev: upload the four artifacts to the dev
+host's own `/downloads/` origin. The allow-list accepts only `https://<host>/downloads/…` with no
+port, credentials, query or fragment, and `verifyDownload` requests a URL rebuilt from the configured
+host and the re-encoded path (`downloadProbeUrl`), never the submitted string. To publish on dev: upload the four artifacts to the dev
 backend's downloads volume, then `POST https://dev.falloutchatmod.com/admin/releases` with
 a `downloadUrl`, `hudModUrl`, and `hudModVersion` on `dev.falloutchatmod.com/downloads/…`
 (auth with the dev `ADMIN_API_KEY` via `X-Admin-API-Key`). Build the package with

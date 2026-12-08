@@ -413,7 +413,11 @@ Mounted at both paths. Auth is handled inside `releasesController` using `ADMIN_
 | DELETE | `/admin/releases/:version` | Bearer `ADMIN_RELEASE_TOKEN` | Remove release entry |
 
 **POST body:** `{ version, downloadUrl, releaseNotes, releaseTarget, announce?, suppressNotifications? }` where
-`releaseTarget` is required and is one of `overlay`, `hud`, or `both`. `hud` and `both` require
+`releaseTarget` is required and is one of `overlay`, `hud`, or `both`. `downloadUrl`,
+`portableDownloadUrl` and `hudModUrl` must be `https` URLs on the configured downloads host
+(`RELEASE_DOWNLOAD_HOST`, default `falloutchatmod.com`) under `/downloads/`, with no port, credentials,
+query or fragment; anything else is a 400. The publish gate does not request the submitted string: it
+probes a URL rebuilt from the configured host and the re-encoded path, and records the URL as submitted. `hud` and `both` require
 `hudModVersion` plus `hudModUrl`; `overlay` must omit them. The target determines the embed title,
 download links, and opt-in notification role(s). `announce` defaults to `true`; `suppressNotifications`
 defaults to `false`. Release announcements never use `@everyone` or `@here`. Set `announce` to `false`
