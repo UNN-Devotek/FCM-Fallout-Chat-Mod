@@ -1815,7 +1815,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 87,
+      "originalLine": 97,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "authorize",
@@ -1846,7 +1846,7 @@
       "boundaries": [
         "runRequiredCallback"
       ],
-      "originalLine": 90,
+      "originalLine": 100,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
@@ -1862,11 +1862,11 @@
       },
       "family": "redis-sdk-command-candidate",
       "operationFingerprint": "8c5c91cf5af0ea9d4b02345dcb5320c3be2011ff9355b350266898258f850359",
-      "ownerFingerprint": "3d60ea18f00588779574b3a5cbceb008c57464446a61f31de8317aa08fa4eabe",
+      "ownerFingerprint": "2223e91e241f721cce1717884c5a723695bd7b24284cac406ab83d29340e8360",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 112,
+      "originalLine": 122,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "discordCallback",
@@ -1893,9 +1893,9 @@
       },
       "family": "http-effect-candidate",
       "operationFingerprint": "f754dc4b1b46687273a5fe237913b8ba615c74a8393c6ba285f18600276fc7b7",
-      "ownerFingerprint": "3d60ea18f00588779574b3a5cbceb008c57464446a61f31de8317aa08fa4eabe",
+      "ownerFingerprint": "2223e91e241f721cce1717884c5a723695bd7b24284cac406ab83d29340e8360",
       "boundaries": [],
-      "originalLine": 117,
+      "originalLine": 127,
       "disposition": "optional",
       "reason": "Transient provider authorization-code/identity exchange. No durable FCM account/session grant is accepted until the separately guarded local DB/Redis/session writers succeed. Existing denied/unavailable flows are preserved.",
       "caller": "discordCallback",
@@ -1912,11 +1912,11 @@
       },
       "family": "redis-sdk-command-candidate",
       "operationFingerprint": "6b3d5ce9cb21fa2cb921b032555455cee6b76fd2dd223233965e1703fd9b46c3",
-      "ownerFingerprint": "3d60ea18f00588779574b3a5cbceb008c57464446a61f31de8317aa08fa4eabe",
+      "ownerFingerprint": "2223e91e241f721cce1717884c5a723695bd7b24284cac406ab83d29340e8360",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 126,
+      "originalLine": 136,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "discordCallback",
@@ -1945,7 +1945,7 @@
       "operationFingerprint": "ac0768353531ce846daea3aa603dcc3644b1356e529e28f199455a4779eb6463",
       "ownerFingerprint": "e8e97d29f15e4fee44d6d067efe071736abdf1829ec5343286b162cf461e570e",
       "boundaries": [],
-      "originalLine": 148,
+      "originalLine": 162,
       "sdkReference": "@redis:getRedisClient().get",
       "disposition": "optional",
       "reason": "Concrete read-only Redis get at consent; no SET/TTL/authority/history/publication command is exempted by this classification. The actual key/arguments, imports/aliases and owner are fingerprinted. Required cleanup discovery is classified separately.",
@@ -1965,7 +1965,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 155,
+      "originalLine": 169,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "consent",
@@ -1994,7 +1994,7 @@
       "operationFingerprint": "624acaf9fd242e4728cfca100addefbc0279a3655c004a6d81518d488f05a94c",
       "ownerFingerprint": "e8e97d29f15e4fee44d6d067efe071736abdf1829ec5343286b162cf461e570e",
       "boundaries": [],
-      "originalLine": 156,
+      "originalLine": 170,
       "sdkReference": "@redis:getRedisClient().get",
       "disposition": "optional",
       "reason": "Concrete read-only Redis get at consent; no SET/TTL/authority/history/publication command is exempted by this classification. The actual key/arguments, imports/aliases and owner are fingerprinted. Required cleanup discovery is classified separately.",
@@ -9256,7 +9256,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "25cb14336c7481ea2cbe1aa61a6ae30f1b61f637adfd1cedfc757126d5a11a66"
+            "fingerprint": "d8119cf81b17319cc15d4cba2b8769b55b01f742293ab9bada3eadd9c024794f"
           },
           {
             "identity": {
@@ -9378,7 +9378,7 @@
               "owner": "<module>"
             },
             "calls": [],
-            "fingerprint": "25cb14336c7481ea2cbe1aa61a6ae30f1b61f637adfd1cedfc757126d5a11a66"
+            "fingerprint": "d8119cf81b17319cc15d4cba2b8769b55b01f742293ab9bada3eadd9c024794f"
           },
           {
             "identity": {
@@ -35820,7 +35820,7 @@
         "file": "backend/src/controllers/mcpOAuthController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "25cb14336c7481ea2cbe1aa61a6ae30f1b61f637adfd1cedfc757126d5a11a66",
+      "fingerprint": "d8119cf81b17319cc15d4cba2b8769b55b01f742293ab9bada3eadd9c024794f",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

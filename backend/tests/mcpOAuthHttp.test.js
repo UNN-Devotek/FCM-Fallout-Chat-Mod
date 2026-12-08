@@ -44,6 +44,14 @@ const router = require('../src/routes/mcpOAuth').default;
 function app() {
   const value = express(); value.use(express.json({ limit: '64kb', verify: (req, _res, body) => { req.rawBody = body; } })); value.use(express.urlencoded({ extended: false, verify: (req, _res, body) => { req.rawBody = body; } })); value.use(session({ secret: 'test-session-secret-long-enough', resave: false, saveUninitialized: false })); value.use(router); return value;
 }
+// The production stack mounts the cookie-origin guard ahead of every router (server.ts).
+function guardedApp() {
+  const { requireCookieRequestOrigin } = require('../src/middleware/cookieRequestOrigin');
+  const { errorHandler } = require('../src/middleware/errorHandler');
+  const value = express(); value.use(requireCookieRequestOrigin([env.MCP_ISSUER_URL])); value.use(app()); value.use(errorHandler); return value;
+}
+// Fetch "append a request Origin header" for a same-origin form POST: `no-referrer` serializes the origin as null.
+const browserFormOrigin = (referrerPolicy, pageOrigin) => referrerPolicy === 'no-referrer' ? 'null' : pageOrigin;
 async function chunkedPost(target, path, body) {
   const server = target.listen(0); await new Promise(resolve => server.once('listening', resolve));
   const port = server.address().port;
@@ -169,6 +177,24 @@ describe('MCP OAuth HTTP routes', () => {
     const response = await request(app()).get('/oauth/authorize').query({ client_id: 'registered', redirect_uri: 'http://127.0.0.1:40301/callback/CkPYkR2KjUtX', resource: env.MCP_RESOURCE_URL, response_type: 'code', code_challenge_method: 'S256', code_challenge: 'a'.repeat(43) });
     expect(response.status).toBe(302); expect(response.headers.location).toContain('discord.com/api/oauth2/authorize');
     clients.redirectUris = ['https://claude.ai/api/mcp/auth_callback'];
+  });
+
+  test('the Authorize click passes the cookie-origin guard with the Origin a browser sends from the consent page', async () => {
+    const agent = request.agent(guardedApp());
+    const response = await agent.get('/oauth/authorize').query({ client_id: 'registered', redirect_uri: clients.redirectUris[0], resource: env.MCP_RESOURCE_URL, response_type: 'code', code_challenge_method: 'S256', code_challenge: 'a'.repeat(43), scope: 'fcm:read', state: 'client-state' });
+    const oauthState = new URL(response.headers.location).searchParams.get('state');
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'discord-token' }) }).mockResolvedValueOnce({ ok: true, json: async () => ({ id: '123456789012345678' }) });
+    const callback = await agent.get('/oauth/discord/callback').query({ code: 'discord-code', state: oauthState });
+    expect(callback.status).toBe(200); expect(callback.headers['referrer-policy']).toBe('same-origin');
+    const consentToken = callback.text.match(/name="consent_token" value="([^"]+)"/)[1];
+    const form = { consent_token: consentToken, decision: 'approve' };
+    // An opaque origin is still refused, so the guard keeps covering the consent endpoint.
+    const opaque = await agent.post('/oauth/authorize/consent').set('Origin', 'null').type('form').send(form);
+    expect(opaque.status).toBe(403); expect(authz.issueAuthorizationCode).not.toHaveBeenCalled();
+    const consent = await agent.post('/oauth/authorize/consent').set('Origin', browserFormOrigin(callback.headers['referrer-policy'], env.MCP_ISSUER_URL)).type('form').send(form);
+    expect(consent.status).toBe(302); expect(new URL(consent.headers.location).searchParams.get('code')).toBe('issued-code');
+    // The redirect to the client callback keeps the strict policy.
+    expect(consent.headers['referrer-policy']).toBe('no-referrer');
   });
 
   test('consent page CSP permits the post-approval redirect to the exact loopback callback origin', async () => {
