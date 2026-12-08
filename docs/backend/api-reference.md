@@ -517,7 +517,8 @@ Debug mirror: `GET /admin/debug/community-stats` — `requireAdminKey`.
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | GET | `/api/admin/name-blacklist` | requireDiscordRole(owner/admin) | List blacklisted name patterns |
-| POST | `/api/admin/name-blacklist` | requireDiscordRole(owner/admin) | Add pattern |
+| POST | `/api/admin/name-blacklist` | requireDiscordRole(owner/admin) | Add pattern. 400 when `matchType` is `regex` and the pattern is too long, does not compile or nests quantifiers |
+| PATCH | `/api/admin/name-blacklist/:id` | requireDiscordRole(owner/admin) | Change `pattern`, `matchType`, `enabled` or `note`. The entry is judged as it will be stored, so changing only the pattern or only the match type is checked against the stored half; 400 for an unusable regex, 404 for a missing entry |
 | DELETE | `/api/admin/name-blacklist/:id` | requireDiscordRole(owner/admin) | Remove pattern |
 
 ---
