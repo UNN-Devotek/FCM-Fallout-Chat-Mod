@@ -271,7 +271,7 @@ app.use('/api/', apiLimiter);
 // development mode AND an explicit ENABLE_DEV_LOGIN opt-in, so these synthetic
 // sessions can never appear in a non-development deploy (even a misconfigured one).
 if (env.NODE_ENV === 'development' && env.ENABLE_DEV_LOGIN) {
-  app.get('/auth/dev-login/:persona', (req: Request, res: Response) => {
+  app.get('/auth/dev-login/:persona', apiLimiter, (req: Request, res: Response) => {
     if (!isBrowserDevPersonaLoginAuthorized(req)) {
       res.status(403).send('Dev persona login requires a local development request or an owner/admin session.');
       return;
@@ -286,7 +286,7 @@ if (env.NODE_ENV === 'development' && env.ENABLE_DEV_LOGIN) {
   });
 
   // Keep old /auth/dev-login as alias for admin persona
-  app.get('/auth/dev-login', (req: Request, res: Response) => {
+  app.get('/auth/dev-login', apiLimiter, (req: Request, res: Response) => {
     if (!isBrowserDevPersonaLoginAuthorized(req)) {
       res.status(403).send('Dev persona login requires a local development request or an owner/admin session.');
       return;
@@ -299,7 +299,7 @@ if (env.NODE_ENV === 'development' && env.ENABLE_DEV_LOGIN) {
   });
 
   // Dev shortcuts for public auth (apply / report) — sets publicUser session, no Discord needed
-  app.get('/auth/dev-public/:intent', (req: Request, res: Response) => {
+  app.get('/auth/dev-public/:intent', apiLimiter, (req: Request, res: Response) => {
     const intent = req.params.intent;
     if (intent !== 'apply' && intent !== 'report') { res.status(404).send('Unknown intent'); return; }
     (req.session as any).publicUser = {

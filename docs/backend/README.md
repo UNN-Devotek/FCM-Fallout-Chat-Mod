@@ -143,7 +143,7 @@ golden-build version lock; see [hosted-dev-environment.md](../deployment/hosted-
 | `POST` | `/api/dev/login-as` | loopback or `X-Dev-Persona-Key`, DEV-only | Issues an immediate synthetic persona session for an unpackaged local or hosted DEV overlay (`{ persona, installToken }`) |
 | `GET` | `/auth/discord/dev-login` | none (state CSRF + dual developer-role gate) | Legacy hosted DEV OAuth for a selected synthetic persona; not used by the overlay DevAccount buttons |
 | `GET` | `/auth/dev-login/:persona` | loopback, or an existing owner/admin session | Browser-only DEV persona alias; hosted DEV does not expose it on the public login page |
-| `GET` | `/auth/dev-login` | loopback, or an existing owner/admin session | Legacy browser alias for the admin persona; DEV-only |
+| `GET` | `/auth/dev-login` | loopback, or an existing owner/admin session | Legacy browser alias for the admin persona; DEV-only. Like `/auth/dev-login/:persona` and `/auth/dev-public/:intent`, it sits behind the general API rate limiter |
 | `GET` | `/api/auth/dev-login-status/:installToken` | none | Legacy polling endpoint for the hosted OAuth persona flow |
 | `POST` | `/api/admin/qa/active-version` | `x-admin-api-key` | Sets the active QA build version (`QA_ACTIVE_VERSION` in Redis) |
 | `GET` | `/api/admin/qa/active-version` | `x-admin-api-key` | Returns the currently-active QA build version |

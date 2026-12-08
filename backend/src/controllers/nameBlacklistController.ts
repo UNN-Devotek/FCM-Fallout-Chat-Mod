@@ -13,6 +13,10 @@ import prisma from '../config/prisma';
 import { createError } from '../middleware/errorHandler';
 import logger from '../config/logger';
 import { refreshBlacklist } from '../services/nameBlacklistService';
+import { compileNameBlacklistRegex } from '../utils/safeRegex';
+
+// Refused here, with the reason, rather than stored and then skipped by the cache load.
+const UNUSABLE_REGEX = 'Invalid or unsafe regex pattern (too long, does not compile, or nests quantifiers)';
 
 const matchTypeEnum = z.enum(['exact', 'contains', 'regex']);
 
@@ -47,10 +51,7 @@ export async function createBlacklistEntry(req: Request, res: Response, next: Ne
     const parsed = createSchema.safeParse(req.body);
     if (!parsed.success) return next(createError(400, parsed.error.issues[0]?.message ?? 'Invalid body'));
     const { pattern, matchType, enabled, note } = parsed.data;
-    // Validate regex compiles before persisting.
-    if (matchType === 'regex') {
-      try { new RegExp(pattern, 'i'); } catch { return next(createError(400, 'Invalid regex pattern')); }
-    }
+    if (matchType === 'regex' && !compileNameBlacklistRegex(pattern)) return next(createError(400, UNUSABLE_REGEX));
     const entry = await runRequiredMutation('moderation', '45fc5e132a8ac520c7e7878d', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.create({
       data: {
         pattern,
@@ -83,8 +84,8 @@ export async function updateBlacklistEntry(req: Request, res: Response, next: Ne
     const { id } = paramsOf(req);
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) return next(createError(400, parsed.error.issues[0]?.message ?? 'Invalid body'));
-    if (parsed.data.matchType === 'regex' && parsed.data.pattern) {
-      try { new RegExp(parsed.data.pattern, 'i'); } catch { return next(createError(400, 'Invalid regex pattern')); }
+    if (parsed.data.matchType === 'regex' && parsed.data.pattern && !compileNameBlacklistRegex(parsed.data.pattern)) {
+      return next(createError(400, UNUSABLE_REGEX));
     }
     const entry = await runRequiredMutation('moderation', '52df43365ef39765ebdd89e7', { stage: 'primary-write-unconfirmed', rowId: id }, () => prisma.nameBlacklistEntry.update({
       where: { id },
