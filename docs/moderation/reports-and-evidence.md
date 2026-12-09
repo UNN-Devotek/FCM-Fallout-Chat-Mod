@@ -90,6 +90,7 @@ Common `action` values:
 | `mute` | `moderationActionsService.muteUser()` |
 | `unmute` | `moderationActionsService.unmuteUser()` |
 | `ban` | `moderationActionsService.createBan()` |
+| `ban_edit` | `moderationActionsService.editBan()` |
 | `unban` | `moderationActionsService.reverseBan()` |
 | `automod_violation` | `autoModEngine.engineEvaluate()` |
 | `auto_shadow_mute` | `autoModService.shadowMute()` |

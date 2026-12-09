@@ -106,7 +106,7 @@ needs **Read Message History** and **Manage Messages** there. Leave the setting
 blank to disable the sticky help card.
 
 `/moderate` is a separate command group: `kick`, `mute`, `unmute`, `ban`,
-`unban`, and `delete-message`. Discord's Moderate Members permission is only an
+`edit-ban`, `unban`, and `delete-message`. Discord's Moderate Members permission is only an
 initial UI gate. Each invocation also requires a linked FCM account whose
 effective FCM role is `moderator`, `admin`, or `owner`; otherwise it is rejected
 ephemerally. Actions call the same `moderationActionsService` methods used by the
@@ -119,6 +119,14 @@ Discord timeout, and `ban` creates a guild ban even when the FCM ban has an
 expiry (the FCM unban/expiry flow removes that guild ban again). If Discord
 rejects an action because of bot permissions or role hierarchy, the response is
 explicitly marked as FCM-only rather than claiming success.
+
+`/moderate edit-ban` takes the FCM ban ID and at least one of `reason`,
+`category`, `minutes` (the new length, counted from now) or `permanent`;
+`minutes` and `permanent` together are refused. It calls
+`moderationActionsService.editBan()`, the same path as the dashboard's ban edit,
+and replies with the new end time plus any warning, for example that another
+active ban still keeps the user out. A refusal the moderator can act on
+(reversed, expired, nothing to change) is shown as such.
 
 The `user` box for `/moderate kick`, `/moderate mute`, `/moderate unmute`, and
 `/moderate ban` is an FCM-backed autocomplete. Moderators can search by FCM chat

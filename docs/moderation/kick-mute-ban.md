@@ -27,6 +27,7 @@ sockets, then re-checked on reconnect and in REST auth.
 | **Mute** | `POST /api/moderation/mutes` | `isMuted`, `muteExpiresAt`, `muteReason/Category`, `mutedById` | 60s … **30d** cap (`MAX_MUTE_MS`; Discord slash input is capped at 28d) | `markClientMuted(true)` → `user:muted` frame, send blocked at `ingestMessage.ts:159` (no disconnect) | moderator+ |
 | **Unmute** | `DELETE /api/moderation/mutes/:id` | clears mute fields | — | `markClientMuted(false)` → `user:unmuted` | moderator+ |
 | **Ban** | `POST /api/moderation/bans` (multipart) | `bans` row + `users.isBanned/bannedUntil/banReason/banCategory`, evidence | temp (`bannedUntil`) or **permanent** (`null`) | `notifyAndDisconnect` → `user:banned` + force-close; **permanent** also revokes `devices` + Discord guild-ban | moderator+ |
+| **Edit ban** | `PATCH /api/moderation/bans/:id` | `bans.reasonCategory/reasonText/bannedUntil`; `users.bannedUntil/banReason/banCategory` recomputed from the user's active bans | new end time (future) or **permanent** (`null`) | none for a dated ban (the user is already disconnected); becoming **permanent** adds the guild ban and revokes `devices` + relay tokens | moderator+ |
 | **Reverse ban** | `POST /api/moderation/bans/:id/reverse` | `bans.reversedAt/By/Reason`, clears user flags | — | restores Discord roles (`savedDiscordRoles`) + lifts guild ban | moderator+ |
 | **Delete message** | `DELETE /api/messages/:id` | `messages.is_deleted = true` | — | broadcasts `chat:delete` | moderator+ |
 

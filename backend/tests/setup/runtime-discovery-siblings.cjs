@@ -36,7 +36,9 @@ async function execute(root,group,mode){
   const getRedisClient=async()=>{fail('eviction-discovery');return{publish:async()=>{fail('eviction-publication');state.notices++;return 1}}};
   const evict=fn('services/relay/relayHandler','evictRelayUser',{evictLocalRelayUser:()=>0,getRedisClient,redis_1:{getRedisClient},RELAY_CONTROL_CHANNEL:'fixture'});
   const evictRelaySessions=fn('services/moderationActionsService','evictRelaySessions',{require:()=>({evictRelayUser:evict})});
-  const notifyAndDisconnect=()=>0,postModAlert=async()=>{},extra={WS_CLOSE_BANNED:4002,ensureNotProtected:async()=>{},applyDiscordBanLockdown:async()=>({stripped:[],warnings:[],guildBanApplied:false}),notifyAndDisconnect,handlers_1:{notifyAndDisconnect},revokeTokensForLinkedUser:revoke,tokenService_1:{revokeTokensForLinkedUser:revoke},postModAlert,discordService_1:{postModAlert},displayNameOf:async()=>'',evictRelaySessions,audit:fn('services/moderationActionsService','audit')};
+  const notifyAndDisconnect=()=>0,postModAlert=async()=>{},extra={WS_CLOSE_BANNED:4002,ensureNotProtected:async()=>{},applyDiscordBanLockdown:async()=>({stripped:[],warnings:[],guildBanApplied:false}),notifyAndDisconnect,handlers_1:{notifyAndDisconnect},revokeTokensForLinkedUser:revoke,tokenService_1:{revokeTokensForLinkedUser:revoke},postModAlert,discordService_1:{postModAlert},displayNameOf:async()=>'',evictRelaySessions,audit:fn('services/moderationActionsService','audit'),banPageLink:()=>({fields:[]})};
+  // The permanent-ban revocation is the unchanged application helper createBan calls.
+  extra.revokePermanentBanAccess=fn('services/moderationActionsService','revokePermanentBanAccess',extra);
   const entry=fn('services/moderationActionsService','createBan',extra);action=()=>entry(uid,uid,'fixture','fixture',null,[{type:'text',textContent:'fixture'}]);
  }else if(group==='event'){
   const mirror={id:uid,announcementChannelId:'fixture-channel',announcementMessageId:null,fcmMessageId:null,sourceFingerprint:'fixture',finalInterestedCount:2};

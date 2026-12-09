@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { userDisplayName, type DisplayNameFields } from '../../utils/userDisplayName';
+import BanEditForm, { isBanEditable } from './BanEditForm';
 
 interface Evidence { id: string; type: 'text' | 'image'; textContent: string | null; mime: string | null; sizeBytes: number | null; createdAt: string }
 interface BanDetail {
@@ -124,6 +125,16 @@ export default function BanDetail() {
         ))}
         {data.evidence.length === 0 && <div style={{ color: 'var(--text-muted)' }}>No evidence attached.</div>}
       </div>
+
+      {isBanEditable(data) && (
+        <section style={{ border: '1px solid var(--border-color)', padding: '14px', background: 'var(--bg-panel)', marginBottom: '14px' }}>
+          <h2 style={{ fontSize: '14px', marginTop: 0, color: 'var(--text-secondary)' }}>EDIT THIS BAN</h2>
+          <BanEditForm
+            ban={data}
+            onSaved={() => { qc.invalidateQueries({ queryKey: ['ban', id] }); qc.invalidateQueries({ queryKey: ['bans'] }); }}
+          />
+        </section>
+      )}
 
       {!data.reversedAt && (
         <section style={{ border: '1px solid var(--border-color)', padding: '14px', background: 'var(--bg-panel)' }}>
