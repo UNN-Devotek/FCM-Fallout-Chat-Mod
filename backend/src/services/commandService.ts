@@ -155,6 +155,9 @@ export function buildHelpResponse(commands: ChatCommand[], options: { discordUsa
 
   lines.push('', '— GUILD (private — only your guild sees this) —');
   lines.push('/c <message> — Send to your guild chat');
+  lines.push('/guild roster | settings | directory — Show your guild or the guild directory');
+  lines.push('/guild join | apply | leave <TAG> — Join, apply to or leave a guild');
+  lines.push('/guild help — Every guild command (invites, ranks, MOTD, settings)');
 
   lines.push('', '— MODERATION —');
   lines.push('/report bug <description> — Report a bug to the team');
@@ -635,6 +638,16 @@ export async function tryHandleCommand(
       botMessage: 'Server chat is currently disabled.',
       targetChannelId: channelId,
     };
+  }
+
+  // Built-in /guild — the guild system as text (directory, roster, settings and every
+  // guild action), shared with the HUD's `/guild` so all surfaces take the same commands.
+  // The answer is always private: guild rosters and settings never reach a public channel.
+  if (trigger === '/guild') {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { runGuildTextCommand } = require('./relay/hudGuildCommands') as typeof import('./relay/hudGuildCommands');
+    const text = await runGuildTextCommand(userId, content);
+    return { handled: true, actionType: 'private', botMessage: text ?? 'Guild commands: /guild help', targetChannelId: channelId };
   }
 
   // Built-in /c — guild ("clan") chat. Works from every surface that routes

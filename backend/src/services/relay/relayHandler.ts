@@ -72,6 +72,8 @@ import {
   HUD_GUILD_PM_BACKFILL_LIMIT,
   HUD_GUILD_PRIVATE_ROW_BUDGET,
   hudGuildMessageEvent,
+  hudGuildObserverEvent,
+  hudGuildObserverLabel,
   hudGuildStateEvent,
   hudGuildStatus,
   readHudGuildMessage,
@@ -91,6 +93,7 @@ import {
 } from './hudGuildCommands';
 import { ingestMessage } from '../ingestMessage';
 import { getBlockedIds } from '../blockService';
+import { getMutedGuildIds } from '../guilds/guildObserverMutes';
 import { getCommands, tryHandleCommand } from '../commandService';
 import { hudGiveawayCommand, hudGiveawayFeedback } from './hudGiveawayCommand';
 import { hudEventCommand } from './hudEventCommand';
@@ -635,6 +638,8 @@ interface SubscriberState {
   supportsHudPrivateMessages: boolean;
   /** Widget renders guild-chat events in its GUILD tab; older widgets receive none. */
   supportsHudGuildMessages: boolean;
+  /** Owner/admin/moderator at subscribe time: also receives other guilds' rows (`gm=obs`). */
+  guildObserver: boolean;
   // Keep live events out of the socket while the cursor-zero history snapshot is being built.
   // Without this barrier a live frame can arrive before older backfill rows, and the same event
   // is then replayed again by the initial-history loop (or displayed out of order by a native HUD).
@@ -692,16 +697,32 @@ async function pushHudGuildMessageLocal(message: HudGuildMessage, memberUserIds:
   const members = new Set(memberUserIds);
   const targets = [...subscribers].filter(sub => sub.supportsHudGuildMessages && sub.ws.readyState === 1
     && sub.linkedUserId !== null && members.has(sub.linkedUserId));
-  if (targets.length === 0) return;
+  // Staff see every guild's chat, as on the overlay: non-member moderators get an observed row.
+  const observers = [...subscribers].filter(sub => sub.guildObserver && sub.supportsHudGuildMessages
+    && sub.ws.readyState === 1 && sub.linkedUserId !== null && !members.has(sub.linkedUserId));
+  if (targets.length === 0 && observers.length === 0) return;
   return runRequiredPublicationPrerequisite('relay-guild-message:local-delivery', async () => {
     const blockedBy = new Map<string, boolean>();
-    for (const viewer of new Set(targets.map(sub => sub.linkedUserId!))) {
+    for (const viewer of new Set([...targets, ...observers].map(sub => sub.linkedUserId!))) {
       blockedBy.set(viewer, (await getBlockedIds(viewer)).has(message.senderId));
+    }
+    const label = observers.length > 0 ? await hudGuildObserverLabel(message.guildId) : null;
+    const mutedBy = new Map<string, boolean>();
+    if (label) {
+      for (const viewer of new Set(observers.map(sub => sub.linkedUserId!))) {
+        mutedBy.set(viewer, (await getMutedGuildIds(viewer)).has(message.guildId));
+      }
     }
     const cursor = await nextRelaySeq();
     for (const sub of targets) {
       if (blockedBy.get(sub.linkedUserId!)) continue;
       const event = hudGuildMessageEvent(message, sub.linkedUserId!, cursor);
+      if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
+    }
+    if (!label) return;
+    for (const sub of observers) {
+      if (blockedBy.get(sub.linkedUserId!) || mutedBy.get(sub.linkedUserId!)) continue;
+      const event = hudGuildObserverEvent(message, label, cursor);
       if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
     }
   });
@@ -2513,6 +2534,8 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
     && await tokenSupportsHudPrivateMessagesDurable(rawToken);
   const supportsHudGuildMessages = supportsHudPrivateMessages
     && await tokenSupportsHudGuildMessagesDurable(rawToken);
+  const guildObserver = supportsHudGuildMessages && Boolean(identity.linkedUserId)
+    && isPrivilegedRole(await getEffectiveRole(identity.linkedUserId!));
 
   const cursor = typeof frame.cursor === 'number' ? frame.cursor : 0;
   const worldId = await getWorldId(identity.userId);
@@ -2525,6 +2548,7 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
     supportsHudCosmeticsTransport,
     supportsHudPrivateMessages,
     supportsHudGuildMessages,
+    guildObserver,
     initializing: true,
     pendingLiveFrames: [],
     pendingLiveBytes: 0,

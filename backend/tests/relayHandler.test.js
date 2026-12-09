@@ -283,8 +283,16 @@ jest.mock('../src/services/relay/hudGuildMessages', () => {
     ...actual,
     hudGuildStatus: jest.fn().mockResolvedValue({ membership: null, pending: 0 }),
     recentGuildMessagesForHud: jest.fn().mockResolvedValue([]),
+    hudGuildObserverLabel: jest.fn().mockResolvedValue('VT'),
   };
 });
+
+jest.mock('../src/services/guilds/guildObserverMutes', () => ({
+  __esModule: true,
+  GUILD_OBSERVER_MUTE_LIMIT: 200,
+  getMutedGuildIds: jest.fn().mockResolvedValue(new Set()),
+  setGuildObserverMute: jest.fn().mockResolvedValue(true),
+}));
 
 // HUD guild system: keep the real parser and view encoder; stub the guildService-backed
 // command runner and view builder so the relay wiring is tested on its own.
@@ -2894,6 +2902,38 @@ describe('relay WebSocket ops', () => {
         expect(quiet.msgs.some((msg) => msg.event?.body === 'rally at the camp')).toBe(false);
       }
       Object.values(subs).forEach(({ ws }) => ws.close());
+    });
+
+    test('staff HUDs outside the guild get an observed row unless they muted that guild', async () => {
+      const roleService = require('../src/services/userRoleService');
+      const mutes = require('../src/services/guilds/guildObserverMutes');
+      const sender = await registerLinked('ObsSender', GUILD_VERSION);
+      const moderator = await registerLinked('ObsModerator', GUILD_VERSION);
+      const muter = await registerLinked('ObsMuter', GUILD_VERSION);
+      const player = await registerLinked('ObsPlayer', GUILD_VERSION);
+      const staff = new Set([moderator.accountId, muter.accountId]);
+      roleService.getEffectiveRole.mockImplementation(async (id) => (staff.has(id) ? 'moderator' : 'user'));
+      mutes.getMutedGuildIds.mockImplementation(async (viewer) => new Set(viewer === muter.accountId ? [GUILD.guildId] : []));
+      try {
+        const subs = { sender: await subscribe(sender.token), moderator: await subscribe(moderator.token),
+          muter: await subscribe(muter.token), player: await subscribe(player.token) };
+        guildModule().notifyHudGuildMessage(livePayload('gm-obs', sender.accountId, 'watch this'), [sender.accountId]);
+        const observed = (msgs) => msgs.filter((msg) => msg.op === 'event' && /;gm=obs;/.test(msg.event?.targetUserId ?? ''));
+        await waitFor(() => guildEvents(subs.sender.msgs).length && observed(subs.moderator.msgs).length);
+
+        expect(observed(subs.moderator.msgs)[0].event).toMatchObject({ messageId: 'gm-obs', body: 'watch this',
+          targetUserId: `FCMHUD/1;m=gm-obs;gm=obs;gn=Name-${sender.accountId};gt=VT` });
+        expect(guildEvents(subs.moderator.msgs)).toHaveLength(0);
+        // The member never gets an observed copy; the muter and a plain player get nothing.
+        expect(observed(subs.sender.msgs)).toHaveLength(0);
+        for (const quiet of [subs.muter, subs.player]) {
+          expect(quiet.msgs.some((msg) => msg.event?.body === 'watch this')).toBe(false);
+        }
+        Object.values(subs).forEach(({ ws }) => ws.close());
+      } finally {
+        roleService.getEffectiveRole.mockReset().mockResolvedValue('user');
+        mutes.getMutedGuildIds.mockReset().mockResolvedValue(new Set());
+      }
     });
 
     test('a guild row broadcast from another backend instance reaches the local member HUD', async () => {

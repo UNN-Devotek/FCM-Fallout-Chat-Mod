@@ -93,6 +93,8 @@ class GuildSystemScenario {
                     check("feedback shown above the view", shown(widget, "Dee joined the guild.")
                         && viewText(widget).indexOf("Dee joined the guild.") < viewText(widget).indexOf("MEMBERS"));
                     check("feedback is not a guild chat row", !hasNotice(widget, "Dee joined the guild."));
+                    check("an approved applicant leaves the roster", shown(widget, "Eli: let me in")
+                        && viewText(widget).indexOf("Dee: let me in") < 0);
 
                     // SETTINGS through next, then an MOTD change.
                     widget.cycleChannel();
@@ -146,6 +148,8 @@ class GuildSystemScenario {
                         widget.handleSubmittedText("/guild help");
                         check("help view opens", widget._guildView == FcmGuildChat.VIEW_HELP);
                         check("help is shown", shown(widget, "GUILD COMMANDS"));
+                        check("staff see the moderator commands", widget._canModerate && shown(widget, "MODERATORS")
+                            && viewText(widget).indexOf("/guild mute | unmute <TAG>") >= 0);
                         widget.handleSubmittedText("c");
                         check("c returns to guild chat", widget._guildView == FcmGuildChat.VIEW_CHAT);
 
@@ -160,11 +164,36 @@ class GuildSystemScenario {
                             check("malformed view ignored", widget._records[widget._records.length - 1].body == "still here");
                             check("help is local", MockXscal.guildSystemCommandCount == guildCommands
                                 && MockXscal.ordinarySendCount == sends);
-                            noPublicTraffic(widget, publicBefore);
-                            flash.Lib.trace("GUILD-SYSTEM PASS " + provider);
+                            observeAndMute(widget, provider, publicBefore);
                         });
                     });
                 });
+            });
+        });
+    }
+
+    /** Staff see another guild's chat in General only, and `/guild mute` goes to the relay privately. */
+    static function observeAndMute(widget:FCMChatWidget, provider:String, publicBefore:Int):Void {
+        var unread = widget._guildUnread;
+        var recordsBefore = widget._records.length;
+        MockXscal.enqueueObservedGuild("gm-obs-1", "Eve", "EN", "enclave meeting");
+        waitFor(provider, "observed row", function() return widget._records.length == recordsBefore + 1, function():Void {
+            var row = widget._records[widget._records.length - 1];
+            check("observed row stored for General", row.channel == FcmGuildChat.OBSERVED_SLUG
+                && row.guildTag == "EN" && row.user == "Eve" && row.body == "enclave meeting");
+            check("observed rows stay off the GUILD tab", FcmCommand.recordVisible("global", row.channel, false)
+                && !FcmCommand.recordVisible("guild", row.channel, false));
+            check("observed rows are never guild unread", widget._guildUnread == unread
+                && widget._guildState == FcmGuildChat.STATE_MEMBER && widget._guildTag == "BOS");
+            widget.handleSubmittedText("/guild mute EN");
+            waitFor(provider, "mute", function() return MockXscal.guildObserverMuted.indexOf("EN") >= 0
+                    && hasNotice(widget, "[EN] is muted in your General feed."), function():Void {
+                check("mute sent to the relay", MockXscal.lastGuildSystemBody == "/guild mute EN");
+                var delivered = MockXscal.observedGuildDelivered;
+                MockXscal.enqueueObservedGuild("gm-obs-2", "Eve", "EN", "muted now");
+                check("a muted guild is filtered by the relay", MockXscal.observedGuildDelivered == delivered);
+                noPublicTraffic(widget, publicBefore);
+                flash.Lib.trace("GUILD-SYSTEM PASS " + provider);
             });
         });
     }

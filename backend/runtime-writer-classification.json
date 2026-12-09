@@ -1223,7 +1223,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "b96fd00e7ce5dbe909651d30bc3c1df2a07e7cda64402acc54bda3d4eb649ba1",
-      "ownerFingerprint": "46bd9a7b298a572168967f27f226534b0a2aca0e19a657356ddc7ffc12f82eea",
+      "ownerFingerprint": "003be24c2faf57b02060b02bd16a4139bcb60752c17c360fd0597c6f19e6f553",
       "boundaries": [
         "runRequiredMutation"
       ],
@@ -1254,7 +1254,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "bf1e381872b742ec1bc4a156069c88a404972a8423efe0d17640daabe6476fa4",
-      "ownerFingerprint": "ff14aa88d6c64bb51500959e188143fd69c21144dd84c39729e51be2ca41a601",
+      "ownerFingerprint": "6db5b0e7f9d03f4c1fe1132aea3f6df80d3c5d095c78152214651691148d1729",
       "boundaries": [
         "runRequiredMutation"
       ],
@@ -7408,7 +7408,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12030,7 +12030,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12106,7 +12106,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12181,7 +12181,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12260,7 +12260,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12492,7 +12492,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12568,7 +12568,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12644,7 +12644,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12720,7 +12720,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12796,7 +12796,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12872,7 +12872,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -12947,7 +12947,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13024,7 +13024,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13100,7 +13100,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13178,7 +13178,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13265,7 +13265,7 @@
       "operationFingerprint": "adfdb58547ac937ab4d752993ba2d1d411a73e11aeb1d535cb5b3bc16b8a1f52",
       "ownerFingerprint": "caf4b0a17aefbac9b38bb59b4c6fa83ab568b4bbdac75ef1ba889b6ea6918dfc",
       "boundaries": [],
-      "originalLine": 40,
+      "originalLine": 46,
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
       "caller": "refreshStickyHelp",
@@ -13305,7 +13305,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13324,7 +13324,7 @@
               "file": "backend/src/services/discordCommandHelpService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d3e2a1e4e7c519c976f9ef1f0c3fca1c8549ebd30e53ae6a199113faf0fd4378",
+            "fingerprint": "15c4522305616fbe5b38022a1e72492b93d44f2a297215cd82934105b54f8dd1",
             "calls": []
           }
         ]
@@ -13342,7 +13342,7 @@
       "operationFingerprint": "1156ba56bbcb41bfbb241eb91791a82efcedaa178b501d54a3d01e2ff7f7c15e",
       "ownerFingerprint": "caf4b0a17aefbac9b38bb59b4c6fa83ab568b4bbdac75ef1ba889b6ea6918dfc",
       "boundaries": [],
-      "originalLine": 41,
+      "originalLine": 47,
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
       "caller": "refreshStickyHelp",
@@ -13382,7 +13382,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13401,7 +13401,7 @@
               "file": "backend/src/services/discordCommandHelpService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d3e2a1e4e7c519c976f9ef1f0c3fca1c8549ebd30e53ae6a199113faf0fd4378",
+            "fingerprint": "15c4522305616fbe5b38022a1e72492b93d44f2a297215cd82934105b54f8dd1",
             "calls": []
           }
         ]
@@ -13457,7 +13457,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13627,7 +13627,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13703,7 +13703,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13779,7 +13779,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -13982,7 +13982,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14089,7 +14089,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14405,7 +14405,7 @@
       "operationFingerprint": "0cd60dbe928db6d5f55a8a1129d34868c9d272cc00525266395ffd6ea700a7a4",
       "ownerFingerprint": "d524660580690a9b3ad8014573b818324f9e6721efc819337d619bfed1e5286d",
       "boundaries": [],
-      "originalLine": 112,
+      "originalLine": 114,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -14443,7 +14443,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14462,7 +14462,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -14481,7 +14481,7 @@
       "operationFingerprint": "6b5b51862569cac6263f20cab74749860e8b363af2bf703aa0d20128deadaa42",
       "ownerFingerprint": "d524660580690a9b3ad8014573b818324f9e6721efc819337d619bfed1e5286d",
       "boundaries": [],
-      "originalLine": 116,
+      "originalLine": 118,
       "sdkReference": "@discord:ChatInputCommandInteraction.followUp",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -14519,7 +14519,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14538,7 +14538,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -14557,7 +14557,7 @@
       "operationFingerprint": "12817540a7be7f5388f7e18fca0de765cace704d18dcdb1261b885bc357b23e9",
       "ownerFingerprint": "6f862dc5a1c7b83b46bb600b22861b20c892f65c7d2a441b5f623a7336b8bbf6",
       "boundaries": [],
-      "originalLine": 156,
+      "originalLine": 158,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -14595,7 +14595,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14614,7 +14614,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -14631,83 +14631,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "26dd62051d130afe0dc56be54c44a405bb2c9327899423b36f1ee1368d5be150",
-      "ownerFingerprint": "920e3ef9fa162da0c854d1d95b7d3567f1f25031ce2371e366c882fe2ae5e201",
-      "boundaries": [],
-      "originalLine": 182,
-      "sdkReference": "@discord:ChatInputCommandInteraction.reply",
-      "disposition": "delegated",
-      "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
-      "ownerProofs": [
-        {
-          "identity": {
-            "file": "backend/src/runtime/discordClient.ts",
-            "owner": "createRuntimeDiscordClient"
-          },
-          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
-          "contract": "retained-required-disposition",
-          "requiredCalls": [
-            "runtime.required"
-          ],
-          "transactionClientBound": false
-        }
-      ],
-      "funnelProvenance": {
-        "kind": "discord-client-rest",
-        "chain": [
-          {
-            "identity": {
-              "file": "backend/src/runtime/discordClient.ts",
-              "owner": "createRuntimeDiscordClient"
-            },
-            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
-            "calls": [
-              "runtime.required",
-              "accountDiscordEmitter",
-              "accountSdkCallbackEmitter"
-            ]
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordService.ts",
-              "owner": "start"
-            },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
-            "calls": [
-              "createRuntimeDiscordClient",
-              "loginRuntimeDiscordClient"
-            ]
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordService.ts",
-              "owner": "getDiscordClient"
-            },
-            "fingerprint": "9ab49dbe43b224f1e071ed2917b76c4a66b596f55f917a504f4ed0f376609018",
-            "calls": []
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordOverlayCommandService.ts",
-              "owner": "<module>"
-            },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
-            "calls": []
-          }
-        ]
-      },
-      "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
-    },
-    {
-      "writerId": "65d9e5d07a5e330c917fcb5a",
-      "identity": {
-        "file": "backend/src/services/discordOverlayCommandService.ts",
-        "owner": "replyForCommand",
-        "callee": "interaction.reply",
-        "occurrence": 2
-      },
-      "family": "discord-sdk-mutation",
-      "operationFingerprint": "d2b5560243ee3add3d6be4285dc530d9655cd587a0a21df8c50b2fe03609b0c9",
-      "ownerFingerprint": "920e3ef9fa162da0c854d1d95b7d3567f1f25031ce2371e366c882fe2ae5e201",
+      "ownerFingerprint": "74c582f23ac135935fbc0b42936569de001b3c1c366d344dc7af4380a11e3185",
       "boundaries": [],
       "originalLine": 186,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
@@ -14747,7 +14671,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14766,7 +14690,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -14774,16 +14698,16 @@
       "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
     },
     {
-      "writerId": "d7900f9239de4bc31b0b6a77",
+      "writerId": "65d9e5d07a5e330c917fcb5a",
       "identity": {
         "file": "backend/src/services/discordOverlayCommandService.ts",
         "owner": "replyForCommand",
         "callee": "interaction.reply",
-        "occurrence": 3
+        "occurrence": 2
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "ca174a6a95a552a3481d6230c023f3fe3945c32536910219024f3aad5e818d1b",
-      "ownerFingerprint": "920e3ef9fa162da0c854d1d95b7d3567f1f25031ce2371e366c882fe2ae5e201",
+      "operationFingerprint": "d2b5560243ee3add3d6be4285dc530d9655cd587a0a21df8c50b2fe03609b0c9",
+      "ownerFingerprint": "74c582f23ac135935fbc0b42936569de001b3c1c366d344dc7af4380a11e3185",
       "boundaries": [],
       "originalLine": 190,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
@@ -14823,7 +14747,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14842,7 +14766,83 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "calls": []
+          }
+        ]
+      },
+      "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
+    },
+    {
+      "writerId": "d7900f9239de4bc31b0b6a77",
+      "identity": {
+        "file": "backend/src/services/discordOverlayCommandService.ts",
+        "owner": "replyForCommand",
+        "callee": "interaction.reply",
+        "occurrence": 3
+      },
+      "family": "discord-sdk-mutation",
+      "operationFingerprint": "ca174a6a95a552a3481d6230c023f3fe3945c32536910219024f3aad5e818d1b",
+      "ownerFingerprint": "74c582f23ac135935fbc0b42936569de001b3c1c366d344dc7af4380a11e3185",
+      "boundaries": [],
+      "originalLine": 194,
+      "sdkReference": "@discord:ChatInputCommandInteraction.reply",
+      "disposition": "delegated",
+      "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
+      "ownerProofs": [
+        {
+          "identity": {
+            "file": "backend/src/runtime/discordClient.ts",
+            "owner": "createRuntimeDiscordClient"
+          },
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
+          "contract": "retained-required-disposition",
+          "requiredCalls": [
+            "runtime.required"
+          ],
+          "transactionClientBound": false
+        }
+      ],
+      "funnelProvenance": {
+        "kind": "discord-client-rest",
+        "chain": [
+          {
+            "identity": {
+              "file": "backend/src/runtime/discordClient.ts",
+              "owner": "createRuntimeDiscordClient"
+            },
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
+            "calls": [
+              "runtime.required",
+              "accountDiscordEmitter",
+              "accountSdkCallbackEmitter"
+            ]
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordService.ts",
+              "owner": "start"
+            },
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
+            "calls": [
+              "createRuntimeDiscordClient",
+              "loginRuntimeDiscordClient"
+            ]
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordService.ts",
+              "owner": "getDiscordClient"
+            },
+            "fingerprint": "9ab49dbe43b224f1e071ed2917b76c4a66b596f55f917a504f4ed0f376609018",
+            "calls": []
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordOverlayCommandService.ts",
+              "owner": "<module>"
+            },
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -14859,9 +14859,9 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "17c322f4a572201acfc7db1eb5dc5fbe81f0596e42842b42a41603ed3f72870c",
-      "ownerFingerprint": "920e3ef9fa162da0c854d1d95b7d3567f1f25031ce2371e366c882fe2ae5e201",
+      "ownerFingerprint": "74c582f23ac135935fbc0b42936569de001b3c1c366d344dc7af4380a11e3185",
       "boundaries": [],
-      "originalLine": 195,
+      "originalLine": 199,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -14899,7 +14899,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14918,7 +14918,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -14935,9 +14935,9 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "655d575b3259a45830bf2431cd3c14557d7cd6dbb1c1a5f870302a05fc60c5fa",
-      "ownerFingerprint": "920e3ef9fa162da0c854d1d95b7d3567f1f25031ce2371e366c882fe2ae5e201",
+      "ownerFingerprint": "74c582f23ac135935fbc0b42936569de001b3c1c366d344dc7af4380a11e3185",
       "boundaries": [],
-      "originalLine": 210,
+      "originalLine": 214,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -14975,7 +14975,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -14994,7 +14994,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15013,7 +15013,7 @@
       "operationFingerprint": "b7675bce69efe2df6440f2d1db26ab19a7bfda686b1f452e6e81c6c295a7cf7f",
       "ownerFingerprint": "0ea0cbc66c5937904bdbee7942c2e8f788a059349c55b7a936dbee258c4f9ca8",
       "boundaries": [],
-      "originalLine": 234,
+      "originalLine": 246,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15051,7 +15051,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15070,7 +15070,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15089,7 +15089,7 @@
       "operationFingerprint": "93b4219b967447cd7d1a0eab579e7fd643a9720eee9eb15d9f6b676bfef2c277",
       "ownerFingerprint": "0ea0cbc66c5937904bdbee7942c2e8f788a059349c55b7a936dbee258c4f9ca8",
       "boundaries": [],
-      "originalLine": 238,
+      "originalLine": 250,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15127,7 +15127,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15146,7 +15146,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15165,7 +15165,7 @@
       "operationFingerprint": "a302b456ef82daa748e355c0ca45a7bce11eccfc01d1d73e7d22c5ac62840633",
       "ownerFingerprint": "1c9918e07165dd92723c6f456672d89c196ac8949ab8abaa7c8608de201b5fc4",
       "boundaries": [],
-      "originalLine": 283,
+      "originalLine": 295,
       "sdkReference": "@discord:ButtonInteraction.deferReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15203,7 +15203,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15222,7 +15222,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15241,7 +15241,7 @@
       "operationFingerprint": "fa5e7be11039fd5a2db5ea7fb5b56ed584c0e5a7b02feca16caf202cb3af5d01",
       "ownerFingerprint": "1c9918e07165dd92723c6f456672d89c196ac8949ab8abaa7c8608de201b5fc4",
       "boundaries": [],
-      "originalLine": 286,
+      "originalLine": 298,
       "sdkReference": "@discord:ButtonInteraction.editReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15279,7 +15279,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15298,7 +15298,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15317,7 +15317,7 @@
       "operationFingerprint": "c31cc770d2b147ac6631db78eeec09d2e86dde47098b231e676920095e9758f5",
       "ownerFingerprint": "1c9918e07165dd92723c6f456672d89c196ac8949ab8abaa7c8608de201b5fc4",
       "boundaries": [],
-      "originalLine": 293,
+      "originalLine": 305,
       "sdkReference": "@discord:ButtonInteraction.editReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15355,7 +15355,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15374,7 +15374,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15393,7 +15393,7 @@
       "operationFingerprint": "8156213053b20a6aa680ee27e5dbdfce710df79de88cdf4160d76e5d5b2ffddb",
       "ownerFingerprint": "1c9918e07165dd92723c6f456672d89c196ac8949ab8abaa7c8608de201b5fc4",
       "boundaries": [],
-      "originalLine": 295,
+      "originalLine": 307,
       "sdkReference": "@discord:ButtonInteraction.editReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15431,7 +15431,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15450,7 +15450,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15469,7 +15469,7 @@
       "operationFingerprint": "373139613a995a7fe7f6a8e524b6781dabbee5e6cd830d7c77f10080198c3fc6",
       "ownerFingerprint": "b948e9b70996e522f4317e36327f40b32792ffc91265dfeb910c35d750ee7f95",
       "boundaries": [],
-      "originalLine": 306,
+      "originalLine": 318,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15507,7 +15507,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15526,7 +15526,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15545,7 +15545,7 @@
       "operationFingerprint": "04c45736c3509de175f9708237f9f8a993fc1dfb87dba18dfeaa809f1da4507b",
       "ownerFingerprint": "981798a4b77648cb93b98755aa155d5bb86a38f912136caa476bc952fc672aea",
       "boundaries": [],
-      "originalLine": 324,
+      "originalLine": 336,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15583,7 +15583,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15602,7 +15602,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15621,7 +15621,7 @@
       "operationFingerprint": "21305bafcc9cfb89b795c759f20394e061437f98125e9388543ca40478e1dd4a",
       "ownerFingerprint": "981798a4b77648cb93b98755aa155d5bb86a38f912136caa476bc952fc672aea",
       "boundaries": [],
-      "originalLine": 333,
+      "originalLine": 345,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15659,7 +15659,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15678,7 +15678,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15697,7 +15697,7 @@
       "operationFingerprint": "33671006a2a16a34536dc0358f0c943842d26cf739a7cf91b6cf8ecfddefdfc8",
       "ownerFingerprint": "981798a4b77648cb93b98755aa155d5bb86a38f912136caa476bc952fc672aea",
       "boundaries": [],
-      "originalLine": 347,
+      "originalLine": 359,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15735,7 +15735,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15754,7 +15754,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15773,7 +15773,7 @@
       "operationFingerprint": "c9bbb419bd51f3f6281d1f9edf193c21a05d24d73d823f49007c41031142073b",
       "ownerFingerprint": "faa9e565ff1e84dcd174cabaae9a8abe818a02bbd6adbfb4b2587b75f7137d5c",
       "boundaries": [],
-      "originalLine": 355,
+      "originalLine": 367,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15811,7 +15811,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15830,7 +15830,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15849,7 +15849,7 @@
       "operationFingerprint": "a0216782f60e506de38fbdb29ca7cddcc461604f2769956df7b2312f78fb6225",
       "ownerFingerprint": "09dd06fb224ce1ac4c0e9be4d04d7912d99fd71605bf7004bde56d5da3a3519b",
       "boundaries": [],
-      "originalLine": 386,
+      "originalLine": 398,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15887,7 +15887,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15906,7 +15906,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -15925,7 +15925,7 @@
       "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
       "ownerFingerprint": "aa73f904fa914a5c6a17f952eded684c616e9f5f8f33fbdd3365422925bf433e",
       "boundaries": [],
-      "originalLine": 422,
+      "originalLine": 434,
       "sdkReference": "@discord:AutocompleteInteraction.respond",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -15963,7 +15963,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -15982,7 +15982,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16001,7 +16001,7 @@
       "operationFingerprint": "e10be412bf5c5368a6f353805a0fb66f83461fd19b37c90000dd181afd7d9627",
       "ownerFingerprint": "aa73f904fa914a5c6a17f952eded684c616e9f5f8f33fbdd3365422925bf433e",
       "boundaries": [],
-      "originalLine": 432,
+      "originalLine": 444,
       "sdkReference": "@discord:AutocompleteInteraction.respond",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -16039,7 +16039,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16058,7 +16058,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16077,7 +16077,7 @@
       "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
       "ownerFingerprint": "aa73f904fa914a5c6a17f952eded684c616e9f5f8f33fbdd3365422925bf433e",
       "boundaries": [],
-      "originalLine": 435,
+      "originalLine": 447,
       "sdkReference": "@discord:AutocompleteInteraction.respond",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -16115,7 +16115,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16134,7 +16134,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16151,158 +16151,6 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
-      "ownerFingerprint": "c7c62ad6bcbedb4a6bdc1bc0ddb98d620ea57773309fe8d6e64d1a33da26d595",
-      "boundaries": [],
-      "originalLine": 441,
-      "sdkReference": "@discord:AutocompleteInteraction.respond",
-      "disposition": "delegated",
-      "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
-      "ownerProofs": [
-        {
-          "identity": {
-            "file": "backend/src/runtime/discordClient.ts",
-            "owner": "createRuntimeDiscordClient"
-          },
-          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
-          "contract": "retained-required-disposition",
-          "requiredCalls": [
-            "runtime.required"
-          ],
-          "transactionClientBound": false
-        }
-      ],
-      "funnelProvenance": {
-        "kind": "discord-client-rest",
-        "chain": [
-          {
-            "identity": {
-              "file": "backend/src/runtime/discordClient.ts",
-              "owner": "createRuntimeDiscordClient"
-            },
-            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
-            "calls": [
-              "runtime.required",
-              "accountDiscordEmitter",
-              "accountSdkCallbackEmitter"
-            ]
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordService.ts",
-              "owner": "start"
-            },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
-            "calls": [
-              "createRuntimeDiscordClient",
-              "loginRuntimeDiscordClient"
-            ]
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordService.ts",
-              "owner": "getDiscordClient"
-            },
-            "fingerprint": "9ab49dbe43b224f1e071ed2917b76c4a66b596f55f917a504f4ed0f376609018",
-            "calls": []
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordOverlayCommandService.ts",
-              "owner": "<module>"
-            },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
-            "calls": []
-          }
-        ]
-      },
-      "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
-    },
-    {
-      "writerId": "2feed4af2c44a77bd6e7d2e3",
-      "identity": {
-        "file": "backend/src/services/discordOverlayCommandService.ts",
-        "owner": "handleLookupAutocomplete",
-        "callee": "interaction.respond",
-        "occurrence": 2
-      },
-      "family": "discord-sdk-mutation",
-      "operationFingerprint": "a50c97447b06501951b4120b89d94df6b7a84ab5df53a36e8138547e54b62601",
-      "ownerFingerprint": "c7c62ad6bcbedb4a6bdc1bc0ddb98d620ea57773309fe8d6e64d1a33da26d595",
-      "boundaries": [],
-      "originalLine": 445,
-      "sdkReference": "@discord:AutocompleteInteraction.respond",
-      "disposition": "delegated",
-      "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
-      "ownerProofs": [
-        {
-          "identity": {
-            "file": "backend/src/runtime/discordClient.ts",
-            "owner": "createRuntimeDiscordClient"
-          },
-          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
-          "contract": "retained-required-disposition",
-          "requiredCalls": [
-            "runtime.required"
-          ],
-          "transactionClientBound": false
-        }
-      ],
-      "funnelProvenance": {
-        "kind": "discord-client-rest",
-        "chain": [
-          {
-            "identity": {
-              "file": "backend/src/runtime/discordClient.ts",
-              "owner": "createRuntimeDiscordClient"
-            },
-            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
-            "calls": [
-              "runtime.required",
-              "accountDiscordEmitter",
-              "accountSdkCallbackEmitter"
-            ]
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordService.ts",
-              "owner": "start"
-            },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
-            "calls": [
-              "createRuntimeDiscordClient",
-              "loginRuntimeDiscordClient"
-            ]
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordService.ts",
-              "owner": "getDiscordClient"
-            },
-            "fingerprint": "9ab49dbe43b224f1e071ed2917b76c4a66b596f55f917a504f4ed0f376609018",
-            "calls": []
-          },
-          {
-            "identity": {
-              "file": "backend/src/services/discordOverlayCommandService.ts",
-              "owner": "<module>"
-            },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
-            "calls": []
-          }
-        ]
-      },
-      "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
-    },
-    {
-      "writerId": "cc3fe7bf504b19fffab67764",
-      "identity": {
-        "file": "backend/src/services/discordOverlayCommandService.ts",
-        "owner": "handleLookupAutocomplete",
-        "callee": "interaction.respond",
-        "occurrence": 3
-      },
-      "family": "discord-sdk-mutation",
-      "operationFingerprint": "a4ac19d61260498ef5e6ad01035465d63f904519093497ae7cfc9c5e887470ba",
       "ownerFingerprint": "c7c62ad6bcbedb4a6bdc1bc0ddb98d620ea57773309fe8d6e64d1a33da26d595",
       "boundaries": [],
       "originalLine": 453,
@@ -16343,7 +16191,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16362,7 +16210,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16370,18 +16218,18 @@
       "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
     },
     {
-      "writerId": "703f7759075acdeb1bd7a501",
+      "writerId": "2feed4af2c44a77bd6e7d2e3",
       "identity": {
         "file": "backend/src/services/discordOverlayCommandService.ts",
         "owner": "handleLookupAutocomplete",
         "callee": "interaction.respond",
-        "occurrence": 4
+        "occurrence": 2
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
+      "operationFingerprint": "a50c97447b06501951b4120b89d94df6b7a84ab5df53a36e8138547e54b62601",
       "ownerFingerprint": "c7c62ad6bcbedb4a6bdc1bc0ddb98d620ea57773309fe8d6e64d1a33da26d595",
       "boundaries": [],
-      "originalLine": 462,
+      "originalLine": 457,
       "sdkReference": "@discord:AutocompleteInteraction.respond",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -16419,7 +16267,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16438,7 +16286,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16446,16 +16294,92 @@
       "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
     },
     {
-      "writerId": "ee25735b609921ed6dec43b5",
+      "writerId": "cc3fe7bf504b19fffab67764",
       "identity": {
         "file": "backend/src/services/discordOverlayCommandService.ts",
-        "owner": "handleReportAutocomplete",
+        "owner": "handleLookupAutocomplete",
         "callee": "interaction.respond",
-        "occurrence": 1
+        "occurrence": 3
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "e10be412bf5c5368a6f353805a0fb66f83461fd19b37c90000dd181afd7d9627",
-      "ownerFingerprint": "f13782b67c22f082ae092ab7c0fa279d51112d2a608f3b97a0d559e3754a211a",
+      "operationFingerprint": "a4ac19d61260498ef5e6ad01035465d63f904519093497ae7cfc9c5e887470ba",
+      "ownerFingerprint": "c7c62ad6bcbedb4a6bdc1bc0ddb98d620ea57773309fe8d6e64d1a33da26d595",
+      "boundaries": [],
+      "originalLine": 465,
+      "sdkReference": "@discord:AutocompleteInteraction.respond",
+      "disposition": "delegated",
+      "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
+      "ownerProofs": [
+        {
+          "identity": {
+            "file": "backend/src/runtime/discordClient.ts",
+            "owner": "createRuntimeDiscordClient"
+          },
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
+          "contract": "retained-required-disposition",
+          "requiredCalls": [
+            "runtime.required"
+          ],
+          "transactionClientBound": false
+        }
+      ],
+      "funnelProvenance": {
+        "kind": "discord-client-rest",
+        "chain": [
+          {
+            "identity": {
+              "file": "backend/src/runtime/discordClient.ts",
+              "owner": "createRuntimeDiscordClient"
+            },
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
+            "calls": [
+              "runtime.required",
+              "accountDiscordEmitter",
+              "accountSdkCallbackEmitter"
+            ]
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordService.ts",
+              "owner": "start"
+            },
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
+            "calls": [
+              "createRuntimeDiscordClient",
+              "loginRuntimeDiscordClient"
+            ]
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordService.ts",
+              "owner": "getDiscordClient"
+            },
+            "fingerprint": "9ab49dbe43b224f1e071ed2917b76c4a66b596f55f917a504f4ed0f376609018",
+            "calls": []
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordOverlayCommandService.ts",
+              "owner": "<module>"
+            },
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "calls": []
+          }
+        ]
+      },
+      "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
+    },
+    {
+      "writerId": "703f7759075acdeb1bd7a501",
+      "identity": {
+        "file": "backend/src/services/discordOverlayCommandService.ts",
+        "owner": "handleLookupAutocomplete",
+        "callee": "interaction.respond",
+        "occurrence": 4
+      },
+      "family": "discord-sdk-mutation",
+      "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
+      "ownerFingerprint": "c7c62ad6bcbedb4a6bdc1bc0ddb98d620ea57773309fe8d6e64d1a33da26d595",
       "boundaries": [],
       "originalLine": 474,
       "sdkReference": "@discord:AutocompleteInteraction.respond",
@@ -16495,7 +16419,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16514,7 +16438,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16522,18 +16446,18 @@
       "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
     },
     {
-      "writerId": "2cd15fe47f9ab1d647f9fa88",
+      "writerId": "ee25735b609921ed6dec43b5",
       "identity": {
         "file": "backend/src/services/discordOverlayCommandService.ts",
         "owner": "handleReportAutocomplete",
         "callee": "interaction.respond",
-        "occurrence": 2
+        "occurrence": 1
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
+      "operationFingerprint": "e10be412bf5c5368a6f353805a0fb66f83461fd19b37c90000dd181afd7d9627",
       "ownerFingerprint": "f13782b67c22f082ae092ab7c0fa279d51112d2a608f3b97a0d559e3754a211a",
       "boundaries": [],
-      "originalLine": 477,
+      "originalLine": 486,
       "sdkReference": "@discord:AutocompleteInteraction.respond",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -16571,7 +16495,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16590,7 +16514,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16598,19 +16522,19 @@
       "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
     },
     {
-      "writerId": "306ee48727909605c63d7c14",
+      "writerId": "2cd15fe47f9ab1d647f9fa88",
       "identity": {
         "file": "backend/src/services/discordOverlayCommandService.ts",
-        "owner": "handleReportCommand",
-        "callee": "interaction.reply",
-        "occurrence": 1
+        "owner": "handleReportAutocomplete",
+        "callee": "interaction.respond",
+        "occurrence": 2
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "10b5826d6d0de5f4c4cda0014debde0c31b4974caecbb4d4849b96ac56e930ca",
-      "ownerFingerprint": "5c07f46bae910db2b9d8cbbd93332a1bc8a14e2f20311f74bcd54d78b39778a8",
+      "operationFingerprint": "ac1cf1d79f39251c2822f14b03d54031e88b6ceaecae0f7cb21e2817250a3070",
+      "ownerFingerprint": "f13782b67c22f082ae092ab7c0fa279d51112d2a608f3b97a0d559e3754a211a",
       "boundaries": [],
       "originalLine": 489,
-      "sdkReference": "@discord:ChatInputCommandInteraction.reply",
+      "sdkReference": "@discord:AutocompleteInteraction.respond",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
       "ownerProofs": [
@@ -16647,7 +16571,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16666,7 +16590,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16674,46 +16598,15 @@
       "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
     },
     {
-      "writerId": "87b8a5ee8b1ffe62f2f2b09d",
-      "identity": {
-        "file": "backend/src/services/discordOverlayCommandService.ts",
-        "owner": "handleReportCommand",
-        "callee": "prisma.playerReport.create",
-        "occurrence": 1
-      },
-      "family": "prisma-sdk-mutation",
-      "operationFingerprint": "3c211c6170755403c9864cdd6f52b8f74343a2019307a835d659dadf4a6b24db",
-      "ownerFingerprint": "5c07f46bae910db2b9d8cbbd93332a1bc8a14e2f20311f74bcd54d78b39778a8",
-      "boundaries": [
-        "runRequiredMutation"
-      ],
-      "originalLine": 494,
-      "disposition": "required",
-      "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
-      "caller": "handleReportCommand",
-      "resultContract": "undefined",
-      "confirmedRefusal": "isPrismaAtomicRefusal",
-      "originalEvidence": {
-        "line": 465,
-        "sourceSha256": "8962e832e419e9775988d47005d08c807a579c1e42aa938b306debab518ca602",
-        "family": "prisma-model-mutation",
-        "requiredAncestors": [],
-        "writerId": "87b8a5ee8b1ffe62f2f2b09d",
-        "owner": "handleReportCommand"
-      },
-      "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
-      "sdkReference": "@prisma:default.playerReport.create"
-    },
-    {
-      "writerId": "234bdd5fb0a5f4f8cce6c09a",
+      "writerId": "306ee48727909605c63d7c14",
       "identity": {
         "file": "backend/src/services/discordOverlayCommandService.ts",
         "owner": "handleReportCommand",
         "callee": "interaction.reply",
-        "occurrence": 2
+        "occurrence": 1
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "4649a28c0f7c2937863514e353d07006b9782d6353a5afb4589dd4501889c4b0",
+      "operationFingerprint": "10b5826d6d0de5f4c4cda0014debde0c31b4974caecbb4d4849b96ac56e930ca",
       "ownerFingerprint": "5c07f46bae910db2b9d8cbbd93332a1bc8a14e2f20311f74bcd54d78b39778a8",
       "boundaries": [],
       "originalLine": 501,
@@ -16754,7 +16647,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16773,7 +16666,114 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "calls": []
+          }
+        ]
+      },
+      "verification": "Actual installed SDK callback/lifetime subprocess in tests/runtimeSdkCallbacks.test.js; held, confirmed, lost/retried response and no-hidden-callback cases. No exactly-once external-effect claim under SDK retries."
+    },
+    {
+      "writerId": "87b8a5ee8b1ffe62f2f2b09d",
+      "identity": {
+        "file": "backend/src/services/discordOverlayCommandService.ts",
+        "owner": "handleReportCommand",
+        "callee": "prisma.playerReport.create",
+        "occurrence": 1
+      },
+      "family": "prisma-sdk-mutation",
+      "operationFingerprint": "3c211c6170755403c9864cdd6f52b8f74343a2019307a835d659dadf4a6b24db",
+      "ownerFingerprint": "5c07f46bae910db2b9d8cbbd93332a1bc8a14e2f20311f74bcd54d78b39778a8",
+      "boundaries": [
+        "runRequiredMutation"
+      ],
+      "originalLine": 506,
+      "disposition": "required",
+      "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
+      "caller": "handleReportCommand",
+      "resultContract": "undefined",
+      "confirmedRefusal": "isPrismaAtomicRefusal",
+      "originalEvidence": {
+        "line": 465,
+        "sourceSha256": "8962e832e419e9775988d47005d08c807a579c1e42aa938b306debab518ca602",
+        "family": "prisma-model-mutation",
+        "requiredAncestors": [],
+        "writerId": "87b8a5ee8b1ffe62f2f2b09d",
+        "owner": "handleReportCommand"
+      },
+      "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
+      "sdkReference": "@prisma:default.playerReport.create"
+    },
+    {
+      "writerId": "234bdd5fb0a5f4f8cce6c09a",
+      "identity": {
+        "file": "backend/src/services/discordOverlayCommandService.ts",
+        "owner": "handleReportCommand",
+        "callee": "interaction.reply",
+        "occurrence": 2
+      },
+      "family": "discord-sdk-mutation",
+      "operationFingerprint": "4649a28c0f7c2937863514e353d07006b9782d6353a5afb4589dd4501889c4b0",
+      "ownerFingerprint": "5c07f46bae910db2b9d8cbbd93332a1bc8a14e2f20311f74bcd54d78b39778a8",
+      "boundaries": [],
+      "originalLine": 513,
+      "sdkReference": "@discord:ChatInputCommandInteraction.reply",
+      "disposition": "delegated",
+      "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
+      "ownerProofs": [
+        {
+          "identity": {
+            "file": "backend/src/runtime/discordClient.ts",
+            "owner": "createRuntimeDiscordClient"
+          },
+          "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
+          "contract": "retained-required-disposition",
+          "requiredCalls": [
+            "runtime.required"
+          ],
+          "transactionClientBound": false
+        }
+      ],
+      "funnelProvenance": {
+        "kind": "discord-client-rest",
+        "chain": [
+          {
+            "identity": {
+              "file": "backend/src/runtime/discordClient.ts",
+              "owner": "createRuntimeDiscordClient"
+            },
+            "fingerprint": "adea39e5fea69813723f3cd6e38bbe2a394c077db64a71405f4984b66d90b831",
+            "calls": [
+              "runtime.required",
+              "accountDiscordEmitter",
+              "accountSdkCallbackEmitter"
+            ]
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordService.ts",
+              "owner": "start"
+            },
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
+            "calls": [
+              "createRuntimeDiscordClient",
+              "loginRuntimeDiscordClient"
+            ]
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordService.ts",
+              "owner": "getDiscordClient"
+            },
+            "fingerprint": "9ab49dbe43b224f1e071ed2917b76c4a66b596f55f917a504f4ed0f376609018",
+            "calls": []
+          },
+          {
+            "identity": {
+              "file": "backend/src/services/discordOverlayCommandService.ts",
+              "owner": "<module>"
+            },
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16790,9 +16790,9 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "743d25f1886c88fdada29733c35e4e7c6d44285877f1931cbc9178bcd0dd4d59",
-      "ownerFingerprint": "2bdc3495e243735d757a571235fb85ee3b006c2af0af6007a31351eb3c2ce39a",
+      "ownerFingerprint": "bc8d64e125316d6f563ead85e4c5beeee1411fff8266434b337b63a03b96aa85",
       "boundaries": [],
-      "originalLine": 741,
+      "originalLine": 764,
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
       "ownerProofs": [
@@ -16831,7 +16831,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16850,7 +16850,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16866,9 +16866,9 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "842b38e91562c434c1b34c32ba2f1562a579b83e92bce081bb8a66e0cb6e82a6",
-      "ownerFingerprint": "2bdc3495e243735d757a571235fb85ee3b006c2af0af6007a31351eb3c2ce39a",
+      "ownerFingerprint": "bc8d64e125316d6f563ead85e4c5beeee1411fff8266434b337b63a03b96aa85",
       "boundaries": [],
-      "originalLine": 742,
+      "originalLine": 765,
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
       "ownerProofs": [
@@ -16907,7 +16907,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -16926,7 +16926,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -16942,9 +16942,9 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "8c698f6901172ebe82d33593a7773e06cc317ae621aa62d3422cf93f44cf684a",
-      "ownerFingerprint": "2bdc3495e243735d757a571235fb85ee3b006c2af0af6007a31351eb3c2ce39a",
+      "ownerFingerprint": "bc8d64e125316d6f563ead85e4c5beeee1411fff8266434b337b63a03b96aa85",
       "boundaries": [],
-      "originalLine": 749,
+      "originalLine": 772,
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
       "ownerProofs": [
@@ -16983,7 +16983,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17002,7 +17002,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -17018,9 +17018,9 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "a2ffba1b988f10f3d7a5d3dea1033caecb2f1db4fe8947013fe98c2ee47deef4",
-      "ownerFingerprint": "c327933fbbb4a5df6f4632322cbb38667363a9261581d39dc19b04bca04f4040",
+      "ownerFingerprint": "88285e0f2567b0f86b6917f5ef5b37c4feed8a8adf597e47738a710b01480e82",
       "boundaries": [],
-      "originalLine": 780,
+      "originalLine": 803,
       "sdkReference": "@discord:Interaction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -17058,7 +17058,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17077,7 +17077,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -17184,7 +17184,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17203,7 +17203,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17260,7 +17260,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17279,7 +17279,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17315,7 +17315,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "1d95fc30a05286ff26099087253266c664bc80b3ee87c7b3a819204768a9597f",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 869,
       "disposition": "delegated",
@@ -17356,7 +17356,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17375,7 +17375,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17391,7 +17391,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "97eb617eac14997ae1c7b1216b7fb38878229285d288b48c2da60a4f99baa480",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 871,
       "disposition": "delegated",
@@ -17432,7 +17432,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17451,7 +17451,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17467,7 +17467,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "1d95fc30a05286ff26099087253266c664bc80b3ee87c7b3a819204768a9597f",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 901,
       "disposition": "delegated",
@@ -17508,7 +17508,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17527,7 +17527,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17543,7 +17543,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "1a19405660e9cf7455d0b31bd7f9e3cb8f7c1d9e6b42a2a60a52b773532db963",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 906,
       "disposition": "delegated",
@@ -17584,7 +17584,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17603,7 +17603,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17619,7 +17619,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "1d95fc30a05286ff26099087253266c664bc80b3ee87c7b3a819204768a9597f",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 982,
       "disposition": "delegated",
@@ -17660,7 +17660,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17679,7 +17679,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17694,8 +17694,8 @@
         "occurrence": 3
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "32bc75cc4673c598e0e946163108a15c73b8fe947a9f11243d92b73182290c8f",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "operationFingerprint": "822f4cb4fe27345f715febe0887dfc02f70530589d47e901f2a2d5a0432c38c2",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 993,
       "disposition": "delegated",
@@ -17736,7 +17736,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17755,7 +17755,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17771,7 +17771,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "faed4ccfe87e742ef02a81ef575185e2ef36b2ef7c186c22d0a72db4e8888773",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [
         "runRequiredMutation"
       ],
@@ -17802,7 +17802,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "0bc92c406541a81fc659785d8c1937d428fb2787cd016993987fe92af5666871",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [
         "runRequiredMutation"
       ],
@@ -17833,7 +17833,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "5cfad124c8ca25df2e13c596a4b35c072c4a1f772399d9c2b1a710dbc4d2dd08",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 1177,
       "disposition": "delegated",
@@ -17874,7 +17874,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -17893,7 +17893,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17909,7 +17909,7 @@
       },
       "family": "canonical-queue-acceptance",
       "operationFingerprint": "4e724b91841457ecc26d1784ac6b7af46bfdfdddb8091426ef5c18b652af373e",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [],
       "originalLine": 1263,
       "disposition": "delegated",
@@ -17948,7 +17948,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -17964,7 +17964,7 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "d0dc26ca775a1819074fd043c2a4b56b073b39e103bd4043078ee6c407aadace",
-      "ownerFingerprint": "dcedf59c1a6aeec2095c60b53eebc66ccaa916c250a336e80a000ceca16f7347",
+      "ownerFingerprint": "bd756ab55422f7f60e6b2b2204187250778508d5185270d0ee379b0fadf51adf",
       "boundaries": [
         "runRequiredMutation"
       ],
@@ -18036,7 +18036,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -18055,7 +18055,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -18112,7 +18112,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -18131,7 +18131,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -18188,7 +18188,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -18207,7 +18207,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -18264,7 +18264,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -18283,7 +18283,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+            "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
             "calls": []
           }
         ]
@@ -19981,7 +19981,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20057,7 +20057,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20133,7 +20133,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20209,7 +20209,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20285,7 +20285,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20361,7 +20361,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20437,7 +20437,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20513,7 +20513,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -20589,7 +20589,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -21934,7 +21934,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -22032,7 +22032,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -22139,7 +22139,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -22216,7 +22216,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -22292,7 +22292,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -22992,7 +22992,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 287,
+      "originalLine": 290,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "pushLinkNotice",
@@ -23023,7 +23023,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 333,
+      "originalLine": 336,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "recoverLinkNotice",
@@ -23050,7 +23050,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 351,
+      "originalLine": 354,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "notifyLinkComplete",
@@ -23077,7 +23077,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 372,
+      "originalLine": 375,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "pushLinkCompleteLocal",
@@ -23106,7 +23106,7 @@
       "operationFingerprint": "60b8b9921007f3578df278d7539c8cebc1b6865963aff9d046185d0785cc7e4b",
       "ownerFingerprint": "e7c3c67d4d3568ef15b90ee8812b874ff21aecea49fd038b512cbe17fb9758fe",
       "boundaries": [],
-      "originalLine": 550,
+      "originalLine": 553,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkWorldControlRateLimit",
@@ -23125,7 +23125,7 @@
       "operationFingerprint": "6460300dfb637f0e020465af7d0ffaa5b4a11cf690839856225a6157b6b26e33",
       "ownerFingerprint": "e7c3c67d4d3568ef15b90ee8812b874ff21aecea49fd038b512cbe17fb9758fe",
       "boundaries": [],
-      "originalLine": 551,
+      "originalLine": 554,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkWorldControlRateLimit",
@@ -23144,7 +23144,7 @@
       "operationFingerprint": "73ebf36d8da77b35aec7b765d36fa49f894dd80384fdc8caad8233450a364287",
       "ownerFingerprint": "453a6dda62b05dc1a2a22c84d6c587c88b1b716bd9692278c4e8f37344b50bc4",
       "boundaries": [],
-      "originalLine": 565,
+      "originalLine": 568,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRoomDiagnosticRateLimit",
@@ -23163,7 +23163,7 @@
       "operationFingerprint": "9ed4a2df80d115d1a5015f9ea7b61df21243330fa0dc127ec7b2c94dca32bd72",
       "ownerFingerprint": "453a6dda62b05dc1a2a22c84d6c587c88b1b716bd9692278c4e8f37344b50bc4",
       "boundaries": [],
-      "originalLine": 566,
+      "originalLine": 569,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRoomDiagnosticRateLimit",
@@ -23182,7 +23182,7 @@
       "operationFingerprint": "e25911ed29678340b53fe454c04a99e38009194b8d9e5b3201e742eb807a009a",
       "ownerFingerprint": "9fee7305527ea1576e9131342c31c2f908ec0e93a94fc715db05705c7ce8b874",
       "boundaries": [],
-      "originalLine": 584,
+      "originalLine": 587,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRegisterRateLimit",
@@ -23201,7 +23201,7 @@
       "operationFingerprint": "5fa564f8de024e8ec9159c314a1bbe77cb4873000f830b929fb738c99ad45ac6",
       "ownerFingerprint": "9fee7305527ea1576e9131342c31c2f908ec0e93a94fc715db05705c7ce8b874",
       "boundaries": [],
-      "originalLine": 585,
+      "originalLine": 588,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRegisterRateLimit",
@@ -23220,7 +23220,7 @@
       "operationFingerprint": "7927c5dcb5ec45c33cd90911a3d62268bf23ffc50eb73a34c496def4ba05d830",
       "ownerFingerprint": "bb70c5877cc074d84f1356e549fc94671b98e3938825dd79cecd9a5074cce1b8",
       "boundaries": [],
-      "originalLine": 599,
+      "originalLine": 602,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkReportRateLimit",
@@ -23239,7 +23239,7 @@
       "operationFingerprint": "b2c7041481c73bef6e0372e3a7e778f506afea8719922aa50bc61c1a4c4f9a44",
       "ownerFingerprint": "bb70c5877cc074d84f1356e549fc94671b98e3938825dd79cecd9a5074cce1b8",
       "boundaries": [],
-      "originalLine": 600,
+      "originalLine": 603,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkReportRateLimit",
@@ -23260,7 +23260,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 867,
+      "originalLine": 888,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "evictRelayUser",
@@ -23287,7 +23287,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 910,
+      "originalLine": 931,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "pushHudLayoutLocal",
@@ -23316,7 +23316,7 @@
       "operationFingerprint": "46bf3d6a06863f02300de63797b2670d5bafd12a7698d4d4e99d1dd860970222",
       "ownerFingerprint": "ba0b367879354e1c2a8799f7878c67fbd04aa3395c988074f0a275ac052fbf84",
       "boundaries": [],
-      "originalLine": 936,
+      "originalLine": 957,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "allowNameplateRequest",
@@ -23335,7 +23335,7 @@
       "operationFingerprint": "6df821895009a16f5e6e67f03525b0b30f94ef8a10899d921ce6f41520d5e820",
       "ownerFingerprint": "ba0b367879354e1c2a8799f7878c67fbd04aa3395c988074f0a275ac052fbf84",
       "boundaries": [],
-      "originalLine": 937,
+      "originalLine": 958,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "allowNameplateRequest",
@@ -23356,7 +23356,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 962,
+      "originalLine": 983,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "publishHudSendReceipt",
@@ -23383,7 +23383,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1023,
+      "originalLine": 1044,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "replayHistoryToUser",
@@ -23414,7 +23414,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1509,
+      "originalLine": 1530,
       "sdkReference": "@redis:getRedisClient().publish",
       "disposition": "required",
       "reason": "Actual accepted command/audit or coupled session cleanup discovery has its own retained required disposition before its caller catch; completed read/no-row outcomes do not invent committed stages.",
@@ -23434,7 +23434,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1582,
+      "originalLine": 1603,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "handleSend",
@@ -23461,7 +23461,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1749,
+      "originalLine": 1770,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "reply",
@@ -23488,7 +23488,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1751,
+      "originalLine": 1772,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "reply",
@@ -23515,7 +23515,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 2093,
+      "originalLine": 2114,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "caller": "handleReport",
@@ -23552,7 +23552,7 @@
               "file": "backend/src/services/relay/relayHandler.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2086b6989bf0f262f99e46a234a92a6edaf0c6505a054f119bf8236508d02227",
+            "fingerprint": "2539cc62a73d6be762a4eee7a85095910373ba2be66d1492b85a2c92d7e5867a",
             "calls": []
           }
         ]
@@ -23573,7 +23573,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 2115,
+      "originalLine": 2136,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "handleReport",
@@ -25390,7 +25390,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25466,7 +25466,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25543,7 +25543,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25619,7 +25619,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25693,7 +25693,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25770,7 +25770,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25868,7 +25868,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -25944,7 +25944,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26020,7 +26020,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26126,7 +26126,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26223,7 +26223,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26300,7 +26300,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26376,7 +26376,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26452,7 +26452,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26548,7 +26548,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26710,7 +26710,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26784,7 +26784,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26861,7 +26861,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -26938,7 +26938,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27014,7 +27014,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27092,7 +27092,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27167,7 +27167,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27245,7 +27245,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27321,7 +27321,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27398,7 +27398,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27474,7 +27474,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27550,7 +27550,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27625,7 +27625,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27704,7 +27704,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27780,7 +27780,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27855,7 +27855,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -27931,7 +27931,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28008,7 +28008,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28146,7 +28146,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28222,7 +28222,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28298,7 +28298,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28374,7 +28374,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28449,7 +28449,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28525,7 +28525,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28602,7 +28602,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28678,7 +28678,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28754,7 +28754,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28830,7 +28830,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28906,7 +28906,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -28982,7 +28982,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29058,7 +29058,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29134,7 +29134,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29210,7 +29210,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29286,7 +29286,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29362,7 +29362,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29438,7 +29438,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29514,7 +29514,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29590,7 +29590,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29664,7 +29664,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29740,7 +29740,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29816,7 +29816,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29893,7 +29893,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -29969,7 +29969,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34201,7 +34201,7 @@
       "operationFingerprint": "13c96761f8d113a69e3b48ff547012c4f4aa30be6cad0aaf1aa3aef5480d3f1b",
       "ownerFingerprint": "09dd06fb224ce1ac4c0e9be4d04d7912d99fd71605bf7004bde56d5da3a3519b",
       "boundaries": [],
-      "originalLine": 396,
+      "originalLine": 408,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34239,7 +34239,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34258,7 +34258,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34277,7 +34277,7 @@
       "operationFingerprint": "2f4dbb3619c0e649d9f82f6676410081a240c46c321ecd7353296f06b380be80",
       "ownerFingerprint": "9b82ecd18598ee704bf2dd95a2ad5e9a256c90399f3167c4709f764d7b9062d6",
       "boundaries": [],
-      "originalLine": 513,
+      "originalLine": 525,
       "sdkReference": "@discord:ChatInputCommandInteraction.editReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34315,7 +34315,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34334,7 +34334,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34353,7 +34353,7 @@
       "operationFingerprint": "df3c91b7d54480218a4d154efed30e314f8a900b4fe5cde715803a815871b636",
       "ownerFingerprint": "9b82ecd18598ee704bf2dd95a2ad5e9a256c90399f3167c4709f764d7b9062d6",
       "boundaries": [],
-      "originalLine": 514,
+      "originalLine": 526,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34391,7 +34391,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34410,7 +34410,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34429,7 +34429,7 @@
       "operationFingerprint": "c6676c0b54b5ed6134e428e26660f6be778c0341cb48c7f045a964c808dbe352",
       "ownerFingerprint": "7651ee236c13581be008c9751adf4f11cc42b9b9f49c295fbf3bdecb31883745",
       "boundaries": [],
-      "originalLine": 517,
+      "originalLine": 529,
       "sdkReference": "@discord:ChatInputCommandInteraction.deferReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34467,7 +34467,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34486,7 +34486,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34505,7 +34505,7 @@
       "operationFingerprint": "c6676c0b54b5ed6134e428e26660f6be778c0341cb48c7f045a964c808dbe352",
       "ownerFingerprint": "7651ee236c13581be008c9751adf4f11cc42b9b9f49c295fbf3bdecb31883745",
       "boundaries": [],
-      "originalLine": 534,
+      "originalLine": 546,
       "sdkReference": "@discord:ChatInputCommandInteraction.deferReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34543,7 +34543,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34562,7 +34562,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34581,7 +34581,7 @@
       "operationFingerprint": "c6676c0b54b5ed6134e428e26660f6be778c0341cb48c7f045a964c808dbe352",
       "ownerFingerprint": "7651ee236c13581be008c9751adf4f11cc42b9b9f49c295fbf3bdecb31883745",
       "boundaries": [],
-      "originalLine": 545,
+      "originalLine": 557,
       "sdkReference": "@discord:ChatInputCommandInteraction.deferReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34619,7 +34619,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34638,7 +34638,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34657,7 +34657,7 @@
       "operationFingerprint": "c6676c0b54b5ed6134e428e26660f6be778c0341cb48c7f045a964c808dbe352",
       "ownerFingerprint": "7651ee236c13581be008c9751adf4f11cc42b9b9f49c295fbf3bdecb31883745",
       "boundaries": [],
-      "originalLine": 553,
+      "originalLine": 565,
       "sdkReference": "@discord:ChatInputCommandInteraction.deferReply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34695,7 +34695,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34714,7 +34714,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -34730,10 +34730,10 @@
         "occurrence": 6
       },
       "family": "discord-sdk-mutation",
-      "operationFingerprint": "84cd56d31ea6fe2f2b8b3aa4e5f745dab47efb11481246cf60505cf379dd53c9",
-      "ownerFingerprint": "920e3ef9fa162da0c854d1d95b7d3567f1f25031ce2371e366c882fe2ae5e201",
+      "operationFingerprint": "f0841c600a97e368417a8b98bb2cdca56aa5530553115f8429a066840b87608f",
+      "ownerFingerprint": "74c582f23ac135935fbc0b42936569de001b3c1c366d344dc7af4380a11e3185",
       "boundaries": [],
-      "originalLine": 218,
+      "originalLine": 222,
       "sdkReference": "@discord:ChatInputCommandInteraction.reply",
       "disposition": "delegated",
       "reason": "This actual SDK call uses the single injected/retrieved instrumented Discord client. Its concrete REST request is admitted, awaited and journaled before release, including errors swallowed by the feature caller. The caller and client initializer/funnel are fingerprinted independently.",
@@ -34771,7 +34771,7 @@
               "file": "backend/src/services/discordService.ts",
               "owner": "start"
             },
-            "fingerprint": "1d408dd5da20ccf1b39188e028cdee07c77ad6e47b5e62ab20c06db6734752d0",
+            "fingerprint": "c7ffea1b38297d541b52cc8e6549d8545fe3714921b046c45e988c24e8c6b759",
             "calls": [
               "createRuntimeDiscordClient",
               "loginRuntimeDiscordClient"
@@ -34790,7 +34790,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
             "calls": []
           }
         ]
@@ -36192,7 +36192,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 765,
+      "originalLine": 786,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "publishHudGuildView",
@@ -36204,6 +36204,84 @@
       },
       "verification": "Existing behavioral regression suites retained; current caller/required owner/provenance bound in the required CI policy. Fresh full spec and quality review remain separate gates.",
       "sdkReference": "@redis:getRedisClient().publish"
+    },
+    {
+      "writerId": "d04efcb70ed3fe8547615053",
+      "identity": {
+        "file": "backend/src/services/guilds/guildObserverMutes.ts",
+        "owner": "getMutedGuildIds",
+        "callee": "redis.sMembers",
+        "occurrence": 1
+      },
+      "family": "redis-sdk-command-candidate",
+      "operationFingerprint": "e2ad49c5da4f3e442a683e36f8af7c74a30dc2589bd442422e6c5df2f6b8107b",
+      "ownerFingerprint": "db0dd378d51552b7504e2136fd8315dcaa9f09669008268895fce6f85807051e",
+      "boundaries": [],
+      "originalLine": 26,
+      "sdkReference": "@redis:getRedisClient().sMembers",
+      "disposition": "optional",
+      "reason": "Concrete read-only Redis sMembers at getMutedGuildIds; a failed read returns an empty set so observed guild rows still deliver. No write, TTL, authority, history or publication command is exempted by this classification.",
+      "verification": "tests/guildObserverMutes.test.js and relay observer delivery tests"
+    },
+    {
+      "writerId": "bc134e58bdb5e68ff8ac1a6f",
+      "identity": {
+        "file": "backend/src/services/guilds/guildObserverMutes.ts",
+        "owner": "setGuildObserverMute",
+        "callee": "redis.sMembers",
+        "occurrence": 1
+      },
+      "family": "redis-sdk-command-candidate",
+      "operationFingerprint": "a14f53b4269085c67725188edb132ddbfa52ad6cdf1efab9caf6f9aa8a4edb84",
+      "ownerFingerprint": "4dc4cc08229f5cf356d96dcb69f38a0ef8446b252aa75d8126bbd281dafb17ad",
+      "boundaries": [],
+      "originalLine": 39,
+      "sdkReference": "@redis:getRedisClient().sMembers",
+      "disposition": "optional",
+      "reason": "Concrete read-only Redis sMembers inside setGuildObserverMute that only checks the per-moderator mute limit before the required sAdd; it is not itself a mutation.",
+      "verification": "tests/guildObserverMutes.test.js"
+    },
+    {
+      "writerId": "0e8f922ad48f9aa26530dce8",
+      "identity": {
+        "file": "backend/src/services/guilds/guildObserverMutes.ts",
+        "owner": "setGuildObserverMute",
+        "callee": "redis.sAdd",
+        "occurrence": 1
+      },
+      "family": "redis-sdk-command-candidate",
+      "operationFingerprint": "9564054e23838cef26ae415a68b1b609312c1c8ca8f368f65c00ce8dbccc4691",
+      "ownerFingerprint": "4dc4cc08229f5cf356d96dcb69f38a0ef8446b252aa75d8126bbd281dafb17ad",
+      "boundaries": [
+        "runRequiredMutation"
+      ],
+      "originalLine": 41,
+      "sdkReference": "@redis:getRedisClient().sAdd",
+      "disposition": "required",
+      "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
+      "verification": "tests/guildObserverMutes.test.js; current caller/required owner/provenance bound in the required CI policy.",
+      "caller": "setGuildObserverMute"
+    },
+    {
+      "writerId": "1f68d34a17e3bb8ea15ff268",
+      "identity": {
+        "file": "backend/src/services/guilds/guildObserverMutes.ts",
+        "owner": "setGuildObserverMute",
+        "callee": "redis.sRem",
+        "occurrence": 1
+      },
+      "family": "redis-sdk-command-candidate",
+      "operationFingerprint": "ddd0b9e6b412980c1c9def98a40126a46bf2bc05f3c27afd6d750411e4a889df",
+      "ownerFingerprint": "4dc4cc08229f5cf356d96dcb69f38a0ef8446b252aa75d8126bbd281dafb17ad",
+      "boundaries": [
+        "runRequiredMutation"
+      ],
+      "originalLine": 43,
+      "sdkReference": "@redis:getRedisClient().sRem",
+      "disposition": "required",
+      "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
+      "verification": "tests/guildObserverMutes.test.js; current caller/required owner/provenance bound in the required CI policy.",
+      "caller": "setGuildObserverMute"
     }
   ],
   "sourceBindings": [
@@ -36292,7 +36370,7 @@
         "file": "backend/src/controllers/commandsController.ts",
         "owner": "<module>"
       },
-      "fingerprint": "fb7416051728893bb70adda8888b223a2b139faf6b8f38b57a801d06d8a8120c",
+      "fingerprint": "bb4c70ac1a5de736494548c3a5e660f7481945f6c36c1000be462a673488fa3e",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36796,7 +36874,7 @@
         "file": "backend/src/services/discordCommandHelpService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "d3e2a1e4e7c519c976f9ef1f0c3fca1c8549ebd30e53ae6a199113faf0fd4378",
+      "fingerprint": "15c4522305616fbe5b38022a1e72492b93d44f2a297215cd82934105b54f8dd1",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36828,7 +36906,7 @@
         "file": "backend/src/services/discordOverlayCommandService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "f12d38052ccdeda15293f0d31aea194349caef48358f8bb757f54f7ad88a5fd7",
+      "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -36836,7 +36914,7 @@
         "file": "backend/src/services/discordService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "2787601efda9aa48a27afeaddefed78e3e66f437a29b28e7ae71d75106d2ebd7",
+      "fingerprint": "f7e9b1f81cc5fa20c7e73e40da7182d6eeaa496f47a73e5a638d58ac67a5976b",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
@@ -37060,7 +37138,7 @@
         "file": "backend/src/services/relay/relayHandler.ts",
         "owner": "<module>"
       },
-      "fingerprint": "2086b6989bf0f262f99e46a234a92a6edaf0c6505a054f119bf8236508d02227",
+      "fingerprint": "2539cc62a73d6be762a4eee7a85095910373ba2be66d1492b85a2c92d7e5867a",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

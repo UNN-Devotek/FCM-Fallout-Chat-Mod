@@ -129,6 +129,23 @@ server-side.
 - When a guild message is sent (`guild:send` or `/c`), members receive the normal `chat:message` frame. The handler then delivers the same frame to any connected privileged non-member with `_modObserver: true` inside `payload`. Edits, deletes and typing for guild chat follow the same rule; roster and settings frames do not.
 - On multi-instance deployments the Redis pub/sub `scope:'guild'` subscriber on each instance performs the same local privileged fan-out.
 - **Double-send prevention:** if a privileged user IS a member, the member path delivers the message (without `_modObserver`) and the observer path skips them.
+- **In-game HUD (widget 2.10.156+).** A staff subscriber (role checked at relay subscribe) that is
+  not a member receives each guild row as a private observed event (`gm=obs`, guild tag or name in
+  `gt`). The widget shows it in General only, never on the GUILD tab and never as unread. Rows from
+  senders the moderator blocked are skipped. History replay is not observed.
+
+### Muting guild chats
+
+Moderators can hide one guild's chat from their General feed:
+
+- **Overlay and website:** Settings -> GUILD FEED, or `/guild mute <TAG>` / `/guild unmute <TAG>`
+  in the chat input. The list is stored in the local overlay settings (`mutedGuildIds`). A muted
+  guild still shows on its own Guild tab.
+- **HUD, Discord and any text surface:** `/guild mute <TAG>`, `/guild unmute <TAG>` and
+  `/guild muted` (list). The relay stores this list per moderator in the Redis set
+  `guild:observer-mutes:<userId>` (at most 200 guilds; `guildObserverMutes.ts`) and filters
+  observed HUD rows with it. The overlay command also sends the verb so both lists match.
+  Non-staff get `Only moderators can mute guild chats.`
 
 ### Hard authorization boundaries
 

@@ -49,7 +49,9 @@ import { banEditFromOptions, banEditReply } from './discordBanEditCommand';
 
 const COMMAND_NAME = 'fcm';
 const MODERATION_COMMAND = 'moderate';
-const SPECIAL_COMMANDS = new Set(['wiki', 'camp', 'minerva', 'nukecodes', 'serverstatus', 'help', 'appearance', 'events', 'giveaway', 'apply', 'keybinds']);
+const SPECIAL_COMMANDS = new Set(['wiki', 'camp', 'minerva', 'nukecodes', 'serverstatus', 'help', 'appearance', 'events', 'giveaway', 'apply', 'keybinds', 'guild', 'c']);
+/** Guild data is members-only, so these answer privately wherever they run. */
+const PRIVATE_COMMAND_PREFIXES = ['/giveaway', '/guild', '/c '];
 const RESERVED_COMMAND_NAMES = new Set([COMMAND_NAME, MODERATION_COMMAND, 'report', ...SPECIAL_COMMANDS]);
 
 type CommandContext = { channelId: string; channelName: string; parentChannelId: string | null; isLinked: boolean };
@@ -173,6 +175,8 @@ function commandText(interaction: ChatInputCommandInteraction): string | null {
     case 'serverstatus': return '/serverstatus';
     case 'giveaway': return `/giveaway ${interaction.options.getString('command', true)}`;
     case 'apply': return '/apply';
+    case 'guild': return `/guild ${interaction.options.getString('command') ?? ''}`.trim();
+    case 'c': return `/c ${interaction.options.getString('message', true)}`;
     default: return null;
   }
 }
@@ -213,15 +217,23 @@ async function replyForCommand(interaction: ChatInputCommandInteraction, result:
     });
     return;
   }
-  const privateReply = ['apply', 'giveaway'].includes(interaction.commandName)
-    || (interaction.commandName === COMMAND_NAME && commandText(interaction)?.toLowerCase().startsWith('/giveaway'));
+  const privateReply = ['apply', 'giveaway', 'guild', 'c'].includes(interaction.commandName)
+    || (interaction.commandName === COMMAND_NAME && isPrivateCommandText(commandText(interaction)));
   await interaction.reply({ content: clip(result.botMessage), ...(privateReply ? { flags: MessageFlags.Ephemeral } : {}) });
 }
 
-function buildKeybindsEmbed(): EmbedBuilder {
+/** True for `/fcm command:` text whose answer must stay private (giveaways, guild commands). */
+export function isPrivateCommandText(text: string | null): boolean {
+  const value = `${text?.toLowerCase().trim() ?? ''} `;
+  return PRIVATE_COMMAND_PREFIXES.some((prefix) => value.startsWith(prefix.endsWith(' ') ? prefix : `${prefix} `));
+}
+
+export function buildKeybindsEmbed(): EmbedBuilder {
   return new EmbedBuilder().setTitle('Fallout Chat Mod Default Keybinds').setColor(0xf1c40f).addFields(
     { name: 'Overlay', value: '`Insert` Focus chat · `Delete` Show/hide · `End` Click-through\n`PageUp/PageDown` Previous/next channel · `Home` Settings\n`/` Fallout 76 / General tab', inline: false },
-    { name: 'HUD Mod (optional .ba2)', value: '`Insert` Open chat · `Enter` Send · `Escape` / `Tab` Cancel\n`PageUp/PageDown` Change FCM channel · `ArrowUp/ArrowDown` Scroll feed\n`F11` HUDModLoader menu', inline: false },
+    { name: 'HUD Mod (optional .ba2)', value: '`Insert` Open chat · `Enter` Send · `Escape` / `Tab` Cancel\n`PageUp/PageDown` Previous/next channel · `ArrowUp/ArrowDown` Scroll feed\n`F11` HUDModLoader menu', inline: false },
+    { name: 'Channel cycle (overlay and HUD)', value: 'Fallout 76 channels → Guild chat → Roster → Settings → Directory → Private messages, then back to the first channel. Without a guild the Guild stop is the Directory.', inline: false },
+    { name: 'Guild commands (every surface)', value: '`/c <message>` Guild chat · `/guild help` All guild commands\n`/guild roster` · `/guild directory` · `/guild join <TAG>`\nOn Discord: `/guild` and `/c` (answers are private).', inline: false },
   ).setFooter({ text: 'All overlay binds can be changed in Settings.' });
 }
 
@@ -605,6 +617,15 @@ function buildSpecialCommand(name: string, description: string, option?: { name:
   return command.toJSON();
 }
 
+function buildGuildCommand() {
+  return new SlashCommandBuilder()
+    .setName('guild')
+    .setDescription('Run a Fallout Chat Mod guild command (private answer)')
+    .setDMPermission(false)
+    .addStringOption((option) => option.setName('command').setDescription('For example: roster, directory, join VT. Leave empty for help').setRequired(false))
+    .toJSON();
+}
+
 function buildReportCommand() {
   return new SlashCommandBuilder().setName('report').setDescription('Submit a bug or player report').setDMPermission(false)
     .addSubcommand((sub) => sub.setName('bug').setDescription('Report a bug').addStringOption((option) => option.setName('description').setDescription('What happened, steps, and expected result').setRequired(true)))
@@ -723,6 +744,8 @@ async function registerCommands(client: Client): Promise<void> {
     buildSpecialCommand('appearance', 'Show chat-name and appearance commands'),
     buildSpecialCommand('apply', 'Open the Fallout Chat Mod staff application'),
     buildSpecialCommand('keybinds', 'Show default overlay and HUD-mod keybinds'),
+    buildGuildCommand(),
+    buildSpecialCommand('c', 'Send a message to your guild chat', { name: 'message', description: 'Your message' }),
     buildSpecialCommand('giveaway', 'Run a Fallout Chat Mod giveaway command', { name: 'command', description: 'For example: list, join <id>, or start <item>' }),
     buildReportCommand(),
     buildEventsCommand(),

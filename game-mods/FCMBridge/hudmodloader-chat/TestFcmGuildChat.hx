@@ -2,6 +2,7 @@
  * Unit tests for FcmGuildChat. Run: haxe test-guild-chat.hxml
  */
 import FcmGuildChat;
+import FcmGuildChat.GuildViewRow;
 
 class TestFcmGuildChat {
     static var failures:Int = 0;
@@ -143,6 +144,23 @@ class TestFcmGuildChat {
         check("duplicate part does not complete twice", assembler.accept(stale) == null && assembler.accept(stale) == null);
         check("help guide has every command group", FcmGuildChat.helpRows().length > 10
             && FcmGuildChat.helpRows()[0].text == "GUILD COMMANDS");
+        var widest = 0;
+        for (row in FcmGuildChat.helpRows(true)) if (row.text.length > widest) widest = row.text.length;
+        check("no help line is long enough to wrap", widest <= FcmGuildChat.HELP_LINE_MAX);
+        var helpText = function(rows:Array<GuildViewRow>) return [for (row in rows) row.text].join("\n");
+        check("moderator section only for staff", helpText(FcmGuildChat.helpRows(false)).indexOf("MODERATORS") < 0
+            && helpText(FcmGuildChat.helpRows(true)).indexOf("/guild mute | unmute <TAG>") >= 0);
+
+        var observed = "FCMHUD/1;m=gm-9;gm=obs;gn=Bob;gt=VT";
+        check("observed row recognised", FcmGuildChat.isObservedMessage(observed));
+        check("observed row is not the player's guild chat", !FcmGuildChat.isGuildMessage(observed));
+        check("observed label read", FcmGuildChat.observedLabel(observed) == "VT");
+        check("observed label falls back", FcmGuildChat.observedLabel("FCMHUD/1;m=gm-9;gm=obs;gn=Bob") == "GUILD");
+        check("observed row needs a message id", !FcmGuildChat.isObservedMessage("FCMHUD/1;gm=obs;gn=Bob;gt=VT"));
+        check("observed rows show in General only", FcmCommand.channelVisible("global", FcmGuildChat.OBSERVED_SLUG)
+            && !FcmCommand.channelVisible("guild", FcmGuildChat.OBSERVED_SLUG)
+            && !FcmCommand.channelVisible("trade", FcmGuildChat.OBSERVED_SLUG));
+        check("observed rows labelled Guild", FcmConfig.chanLabel(FcmGuildChat.OBSERVED_SLUG) == "Guild");
 
         if (failures > 0) {
             Sys.println(failures + " failure(s)");

@@ -1,8 +1,9 @@
-import { nextConversation, type NavigationSlot } from './channelNavigation';
+import { navigationSlots, nextConversation } from './channelNavigation';
 import { isOlderHistoryBatch } from './historyPagination';
 import { loadGuildMe, loadGuildDirectory, readPublicGuildDirectory, guildRecoveryInterval, guildDirectoryQuery } from './guilds/guildAvailability';
 import {
   GUILD_MAIN_ID, guildPermissions, guildSubTabs, resolveGuildView, guildErrorMessage, resolveGuildCommand,
+  resolveGuildTextCommand, findGuildByRef,
   guildSendFrame, guildHistoryFrame, guildIdentityFromPayload, historyRowChannelId, historyRowSource,
   isGuildMutedForModerator, shouldShowInMainFeed, migrateLegacyPartySettings, normalizeGuildInvite,
   type GuildTabView,
@@ -1417,7 +1418,8 @@ function SettingsModal({ settings, theme, onChange, onClose, selfAvatarUrl, self
             <>
               <div style={{ ...sectionStyle, marginTop: '20px' }}>GUILD FEED</div>
               <div style={{ fontSize: '11px', color: dimText, marginBottom: '10px', lineHeight: 1.45 }}>
-                Mute guild chats from the aggregate General feed. Your own guild chat is never muted.
+                Mute guild chats from the General feed. A muted guild still shows on its own Guild tab.
+                You can also type /guild mute TAG or /guild unmute TAG.
               </div>
               {guilds.length > 0 ? guilds.map(p => {
                 const muted = settings.mutedGuildIds.includes(p.id);
@@ -1905,6 +1907,12 @@ export const BUILTIN_FORMS: SlashCommand[] = [
   { trigger: '/camp',         description: 'Look up a CAMP item — category, sub-category, budget cost, and plan requirement',       requiresArgs: true,  actionType: 'message' },
   // Guild chat — routed client-side to guild:send (tinted with the guild color).
   { trigger: '/c',       description: 'Send to your guild',                                           requiresArgs: true,  actionType: 'message' },
+  // Guild system — same verbs as the HUD and Discord; view verbs open the Guild tab here.
+  { trigger: '/guild',          description: 'Guild commands (private reply): roster, find, join, invite, leave, help', requiresArgs: false, actionType: 'message' },
+  { trigger: '/guild roster',   description: 'Open your guild roster',                                requiresArgs: false, actionType: 'message' },
+  { trigger: '/guild find',     description: 'Search the guild directory',                            requiresArgs: true,  actionType: 'message' },
+  { trigger: '/guild join',     description: 'Join an open guild by tag',                             requiresArgs: true,  actionType: 'message' },
+  { trigger: '/guild mute',     description: 'Moderators: hide a guild chat from General',            requiresArgs: true,  actionType: 'message' },
   // Giveaways
   { trigger: '/giveaway start', description: 'Start a community item raffle (1–60 min, default 5)',   requiresArgs: true,  actionType: 'message' },
   { trigger: '/giveaway list',  description: 'Show all active giveaways',                             requiresArgs: false, actionType: 'message' },
@@ -4413,8 +4421,10 @@ export default function ChatOverlay() {
   const myGuildIdRef = useRef<string | null>(null);
   // Guild id whose history was requested this WS session (dedups guild:history).
   const requestedGuildHistoryRef = useRef<string | null>(null);
-  // Whether guild chat is the visible view (ref mirror for keybind cycling).
+  // Whether guild chat is the visible view, and which Guild view is showing
+  // (ref mirrors for keybind cycling).
   const guildChatOpenRef = useRef(false);
+  const guildViewRef = useRef<GuildTabView>('chat');
   const allChannelsRef = useRef<Channel[]>([]);
   const refetchChannelsRef = useRef<(() => void) | null>(null);
   const presenceRefetchRef = useRef<(() => void) | null>(null);
@@ -4524,8 +4534,9 @@ export default function ChatOverlay() {
 
   // ── Overlay command handler (Electron shell only) ────────────────────────────
   // Registered once on mount; reads fresh state via refs. Handles:
-  //   channel:next / channel:prev  — unified cycle: FO76 subs (General…Raids) then
-  //                                   the caller's guild chat, wrapping both ways.
+  //   channel:next / channel:prev  — unified cycle, same order as the HUD: FO76 subs
+  //                                   (General…Raids), each Guild view (chat, roster,
+  //                                   settings, directory), then PM, wrapping both ways.
   //   tab:fo76                     — switch to the FO76 main tab (General sub) + focus input.
   //   guild:open                   — "Guild chat" keybind: open guild chat (directory
   //                                   when the caller has no guild).
@@ -4556,31 +4567,36 @@ export default function ChatOverlay() {
         return;
       }
 
-      // channel:next / channel:prev — unified cycle across FO76 subs + guild chat.
+      // channel:next / channel:prev — unified cycle across FO76 subs, Guild views and PM.
       if (cmd === 'channel:next' || cmd === 'channel:prev') {
         const dir = cmd === 'channel:next' ? 1 : -1;
         const fo76Subs    = fo76SubsRef.current;
-        const guildId     = myGuildIdRef.current;
         const curMainId   = activeMainIdRef.current;
         const curSubId    = activeSubIdRef.current;
 
         const hidden = tabLayoutRef.current.ready
           ? new Set(fo76Subs.filter(sub => tabLayoutRef.current.prefs.hidden.includes(tabKey(sub.id))).map(sub => sub.id))
           : hiddenChannelIdSet(channelFiltersRef.current, fo76Subs);
-        const slots: NavigationSlot[] = [
-          ...fo76Subs.filter(sub => !hidden.has(sub.id)).map(sub => ({ kind: 'sub' as const, id: sub.id, parentId: sub.parentId ?? '' })),
-          ...(guildId ? [{ kind: 'guild' as const, id: guildId }] : []),
-        ];
-        const next = nextConversation(slots, { mainId: curMainId, subId: curSubId, guildChatOpen: guildChatOpenRef.current }, GUILD_MAIN_ID, dir);
+        const slots = navigationSlots(fo76Subs.filter(sub => !hidden.has(sub.id)),
+          { hasGuild: !!myGuildIdRef.current, isPublicMode });
+        const next = nextConversation(slots, { mainId: curMainId, subId: curSubId, guildView: guildViewRef.current },
+          { guildMainId: GUILD_MAIN_ID, pmMainId: PM_MAIN_ID }, dir);
         if (!next) return;
-        bridge.logDiag?.(`[navigation] source=${cmd} from=${curMainId === GUILD_MAIN_ID ? 'guild' : curSubId} to=${next.kind === 'guild' ? 'guild' : next.id}`);
+        const from = curMainId === GUILD_MAIN_ID ? `guild:${guildViewRef.current}` : curMainId === PM_MAIN_ID ? 'pm' : curSubId;
+        const to = next.kind === 'guild' ? `guild:${next.view}` : next.kind === 'pm' ? 'pm' : next.id;
+        bridge.logDiag?.(`[navigation] source=${cmd} from=${from} to=${to}`);
         // Update refs synchronously too: two commands in one render turn must
         // advance twice, not both read the previous committed selection.
         if (next.kind === 'guild') {
           activeMainIdRef.current = GUILD_MAIN_ID;
-          guildChatOpenRef.current = true;
+          guildViewRef.current = next.view;
+          guildChatOpenRef.current = next.view === 'chat';
           setActiveMainId(GUILD_MAIN_ID);
-          setGuildView('chat');
+          setGuildView(next.view);
+        } else if (next.kind === 'pm') {
+          activeMainIdRef.current = PM_MAIN_ID;
+          guildChatOpenRef.current = false;
+          setActiveMainId(PM_MAIN_ID);
         } else {
           guildChatOpenRef.current = false;
           activeMainIdRef.current = next.parentId;
@@ -4714,6 +4730,7 @@ export default function ChatOverlay() {
   const pendingGuildCount = isPublicMode ? 0 : (guildMe?.invites.length ?? 0);
   useEffect(() => { myGuildIdRef.current = myGuildId; }, [myGuildId]);
   useEffect(() => { guildChatOpenRef.current = inGuildChat; }, [inGuildChat]);
+  useEffect(() => { guildViewRef.current = effectiveGuildView; }, [effectiveGuildView]);
 
   // id -> {name, color} for channel tags and the moderator guild-mute list.
   const knownGuilds = useMemo(() => {
@@ -6946,6 +6963,39 @@ export default function ChatOverlay() {
       return;
     }
 
+    // /guild <verb> — the shared guild command set (same as the HUD and Discord).
+    // View verbs open that Guild view here; a moderator's mute verbs update this
+    // overlay's mute list and are also sent so the HUD list matches.
+    const guildText = isPublicMode ? null : resolveGuildTextCommand(text, { isMod });
+    if (guildText?.kind === 'view') {
+      setActiveMainId(GUILD_MAIN_ID);
+      setGuildView(guildText.view);
+      if (guildText.view === 'directory' && guildText.query) setGuildSearch(guildText.query);
+      setInputText('');
+      if (richInputRef.current) richInputRef.current.innerHTML = '';
+      return;
+    }
+    if (guildText?.kind === 'mute') {
+      const guild = findGuildByRef(knownGuilds.values(), guildText.ref);
+      if (guild) {
+        const others = settings.mutedGuildIds.filter(id => id !== guild.id);
+        patchSettings({ mutedGuildIds: guildText.muted ? [...others, guild.id] : others });
+      }
+    }
+    if (guildText && !inGuildChat) {
+      // Commands run server-side and answer privately; send them through General
+      // when the current tab is not a chat room (Guild views, the Fallout 76 feed).
+      const fo76 = fo76SubsRef.current;
+      const target = fo76.some(sub => sub.id === activeSubId) ? activeSubId
+        : (fo76.find(sub => sub.name?.toLowerCase() === 'general') ?? fo76[0])?.id;
+      if (!target) return;
+      pendingMentionsRef.current = [];
+      sendChatMessage(text, target, []);
+      setInputText('');
+      if (richInputRef.current) richInputRef.current.innerHTML = '';
+      return;
+    }
+
     if (overlayShell && trigger === '/s') {
       const state = bridgeStateRef.current;
       if (!args) return;
@@ -7004,7 +7054,7 @@ export default function ChatOverlay() {
     // Electron only: signal the shell to return focus to FO76 after send.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).relayBridge?.returnToGame?.();
-  }, [inputText, activeSubId, mainChannels, myGuild, inGuildChat, isPublicMode, sendChatMessage, sendGuildMessage, activeMainId, pmView, privateConversations, sendPrivateMessageFrame, editingMessage, editPending, sendEditMessage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inputText, activeSubId, mainChannels, myGuild, inGuildChat, isPublicMode, isMod, knownGuilds, settings.mutedGuildIds, sendChatMessage, sendGuildMessage, activeMainId, pmView, privateConversations, sendPrivateMessageFrame, editingMessage, editPending, sendEditMessage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Moderation actions
   async function executeModAction(body: any) {

@@ -15,6 +15,9 @@
  *
  *   FCMHUD/1;gs=1;gst=<tag>;gsn=<guild name>[;gp=<n>]     or     FCMHUD/1;gs=0[;gp=<n>]
  *
+ * Owners, admins and moderators also get other guilds' rows as `gm=obs;gn=<sender>;gt=<tag>`
+ * (General feed only), minus the guilds they muted with `/guild mute`.
+ *
  * `gp` is the overlay's badge count: pending applications for an Officer or Guild Master,
  * pending invites for a player in no guild. The guild system itself (directory, roster,
  * settings, actions) lives in hudGuildCommands.ts.
@@ -100,6 +103,35 @@ export function hudGuildMessageEvent(
     // Same marker as PM events: replay paths must not re-encode this carrier as cosmetics.
     [HUD_PM_EVENT]: true,
   };
+}
+
+/**
+ * Build the row a moderator's HUD receives for another guild's message (`gm=obs`). `gt` names
+ * the guild (its tag, else its name) so the widget can label the General-feed row; observed
+ * rows never enter the GUILD tab, unread counts or history.
+ */
+export function hudGuildObserverEvent(message: HudGuildMessage, guildLabel: string, cursor: number): Record<string, unknown> {
+  const carrier = `${HUD_COSMETICS_TRANSPORT_PREFIX}m=${encodeURIComponent(message.id)};gm=obs;`
+    + `gn=${encodeURIComponent(message.senderName.slice(0, 64))};gt=${encodeURIComponent(guildLabel.slice(0, 32))}`;
+  return {
+    id: cursor,
+    kind: 'chat.message',
+    channel: 'system',
+    messageId: message.id,
+    senderUserId: 'system',
+    senderDisplayName: 'FCM',
+    targetUserId: carrier,
+    body: message.content,
+    createdAt: message.createdAt,
+    [HUD_PM_EVENT]: true,
+  };
+}
+
+/** The label an observed row carries: the guild's tag, else its name; null once disbanded. */
+export async function hudGuildObserverLabel(guildId: string): Promise<string | null> {
+  const guild = await prisma.guild.findUnique({ where: { id: guildId }, select: { name: true, tag: true, disbandedAt: true } });
+  if (!guild || guild.disbandedAt) return null;
+  return guild.tag || guild.name;
 }
 
 /** Build the membership marker for one viewer; `gp` carries a non-zero pending count. */

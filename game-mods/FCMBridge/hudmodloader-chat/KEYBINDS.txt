@@ -63,6 +63,10 @@ cap <n>, color <colour>, leave, disband and claim. Leave, disband, claim, kick a
 transfer need a trailing confirm. Channel commands such as /giveaway need a FALLOUT 76
 channel; type g first.
 
+Moderators see other guilds' chat in General as [TAG] name. /guild mute <TAG> hides one
+guild there, /guild unmute <TAG> shows it again and /guild muted lists them. The same
+/guild commands work in the overlay, on the website and through Discord's /guild.
+
 PROVIDER KEYBIND CONTRACT
 -------------------------
 One FCMChatWidget.ba2 serves both providers, but the open-key source is different:

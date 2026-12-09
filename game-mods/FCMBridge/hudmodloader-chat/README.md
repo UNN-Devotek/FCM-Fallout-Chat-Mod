@@ -460,12 +460,19 @@ a line at a time. View events never become chat rows.
 `<name>`; `motd`, `desc`, `rename`, `tag`, `recruit`, `cap`, `color`; `leave`, `disband`, `claim`.
 Leaving, disbanding, claiming, kicking and transferring need a trailing `confirm`. The relay
 answers privately; with a view open the answer shows above it, otherwise as a `[Vault-Tec]` row.
-`/guild` or `/guild help` shows the command guide locally. The emblem stays an overlay/website
+`/guild` or `/guild help` shows the command guide locally, in lines of at most 40 characters;
+moderators also see a MODERATORS section. The emblem stays an overlay/website
 setting. The widget never sends `/guild` before the relay's marker has arrived, because an older
 relay would publish it as chat; it shows a notice instead. Pure logic lives in `FcmGuildChat.hx`
 and `FcmGuildViewAssembler.hx` (`test-guild-chat.hxml`); Ruffle covers it with the
 `guild-system` scenario. Wire contract:
 [protocol spec](../../../docs/overlay/zfe/native-chat-relay/protocol-spec.md#guild-system-widget-v210156).
+
+**Moderators.** A staff HUD outside a guild receives that guild's live messages as observed rows
+(`gm=obs`, label `gt`). They are stored on the `guildobs` slug and shown only in General as
+`[TAG] sender`; they never count as unread or change membership. `/guild mute <TAG>`,
+`/guild unmute <TAG>` and `/guild muted` manage the moderator's server-side mute list, which stops
+those rows. The `guild-system` scenario covers observed rows and mute.
 
 ## Rendering and customization
 

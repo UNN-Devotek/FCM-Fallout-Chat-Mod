@@ -27,11 +27,25 @@ jest.mock('../src/services/guilds/guildService', () => {
   return { __esModule: true, GuildError, ...Object.fromEntries(names.map((name) => [name, jest.fn()])) };
 });
 
-const prismaMock = { guild: { findFirst: jest.fn() } };
+jest.mock('../src/services/userRoleService', () => ({
+  __esModule: true,
+  getEffectiveRole: jest.fn(),
+  isPrivilegedRole: (role) => ['owner', 'admin', 'moderator'].includes(role),
+}));
+jest.mock('../src/services/guilds/guildObserverMutes', () => ({
+  __esModule: true,
+  GUILD_OBSERVER_MUTE_LIMIT: 200,
+  getMutedGuildIds: jest.fn(),
+  setGuildObserverMute: jest.fn(),
+}));
+
+const prismaMock = { guild: { findFirst: jest.fn(), findMany: jest.fn() } };
 
 const service = require('../src/services/guilds/guildService');
 const { resolvePrivateMessageRecipient } = require('../src/services/relay/hudPrivateMessages');
 const commands = require('../src/services/relay/hudGuildCommands');
+const { getEffectiveRole } = require('../src/services/userRoleService');
+const mutes = require('../src/services/guilds/guildObserverMutes');
 
 const GUILD = { id: 'g-1', name: 'Vault Tec', tag: 'VT', maxMembers: 50, memberCount: 3, recruitment: 'apply',
   motd: 'Raid at 8', description: 'We build camps', colorPresetId: 'sage' };
@@ -52,6 +66,9 @@ beforeEach(() => {
   service.getMyGuild.mockResolvedValue({ guild: null, invites: [], applications: [] });
   service.listDirectory.mockResolvedValue({ guilds: [] });
   prismaMock.guild.findFirst.mockResolvedValue({ id: 'g-1', name: 'Vault Tec', tag: 'VT' });
+  getEffectiveRole.mockResolvedValue('user');
+  mutes.getMutedGuildIds.mockResolvedValue(new Set());
+  mutes.setGuildObserverMute.mockResolvedValue(true);
 });
 
 describe('parsing and encoding', () => {
@@ -256,5 +273,50 @@ describe('commands', () => {
     expect((await run('/guild join VT')).feedback).toBe('That guild action failed. Try again.');
     service.getMembership.mockResolvedValue(null);
     expect((await run('/guild invite gus')).feedback).toBe('You are not in a guild.');
+  });
+});
+
+describe('moderator guild-chat mutes', () => {
+  test('only staff can mute, and the list is per moderator', async () => {
+    expect((await run('/guild mute VT')).feedback).toBe('Only moderators can mute guild chats.');
+    expect(mutes.setGuildObserverMute).not.toHaveBeenCalled();
+
+    getEffectiveRole.mockResolvedValue('moderator');
+    expect((await run('/guild mute VT')).feedback).toBe('[VT] Vault Tec is muted in your General feed.');
+    expect(mutes.setGuildObserverMute).toHaveBeenLastCalledWith('me', 'g-1', true);
+    expect((await run('/guild unmute VT')).feedback).toBe('[VT] Vault Tec shows in your General feed again.');
+    expect(mutes.setGuildObserverMute).toHaveBeenLastCalledWith('me', 'g-1', false);
+  });
+
+  test('usage, unknown guilds, a full list and the muted list', async () => {
+    getEffectiveRole.mockResolvedValue('admin');
+    expect((await run('/guild mute')).feedback).toBe('Usage: /guild mute <TAG>');
+    prismaMock.guild.findFirst.mockResolvedValueOnce(null);
+    expect((await run('/guild mute ZZ')).feedback).toBe('No guild has the tag or name ZZ.');
+    mutes.setGuildObserverMute.mockResolvedValueOnce(false);
+    expect((await run('/guild mute VT')).feedback).toMatch(/at most 200 guilds/);
+
+    expect((await run('/guild muted')).feedback).toBe('No guild chats are muted.');
+    mutes.getMutedGuildIds.mockResolvedValue(new Set(['g-1', 'g-gone']));
+    prismaMock.guild.findMany.mockResolvedValue([{ name: 'Vault Tec', tag: 'VT' }]);
+    expect((await run('/guild muted')).feedback).toBe('Muted: [VT] Vault Tec and 1 disbanded');
+  });
+});
+
+describe('text surfaces (overlay, website, Discord)', () => {
+  test('help lists the moderator section only for staff', async () => {
+    const plain = await commands.runGuildTextCommand('me', '/guild help');
+    expect(plain).toMatch(/^GUILD COMMANDS\n/);
+    expect(plain).not.toMatch(/MODERATORS/);
+    getEffectiveRole.mockResolvedValue('moderator');
+    expect(await commands.runGuildTextCommand('me', '/guild')).toMatch(/MODERATORS\n\/guild mute <TAG>/);
+  });
+
+  test('returns action feedback, a view as plain lines, and null for other text', async () => {
+    expect(await commands.runGuildTextCommand('me', 'hello')).toBeNull();
+    service.joinGuild.mockRejectedValueOnce(new service.GuildError(409, 'You are already in a guild.'));
+    expect(await commands.runGuildTextCommand('me', '/guild join VT')).toBe('You are already in a guild.');
+    const roster = await commands.runGuildTextCommand('me', '/guild roster');
+    expect(roster.split('\n')).toEqual(expect.arrayContaining([expect.stringContaining('Ada'), expect.stringContaining('Bob')]));
   });
 });

@@ -17,6 +17,14 @@
   `FcmGuildViewAssembler.hx`; `/guild <verb>` actions (join, apply, invite, accept, kick,
   promote, demote, transfer, approve, deny, MOTD and other settings, leave, disband, claim);
   local `/guild help`; Up/Down scroll an open view. `/guild` is never sent before a marker.
+- `/guild help` lines are at most 40 characters so none wraps mid-command; moderators get an
+  extra MODERATORS section (`/guild mute|unmute <TAG>`, `/guild muted`).
+- Staff HUDs outside a guild receive observed guild rows (`gm=obs`, label `gt`) for that
+  guild's live messages. They are stored on the `guildobs` slug, shown only in General as
+  `[TAG] sender`, never counted as unread and never change membership. `/guild mute <TAG>`
+  stops them for that moderator (server-side list `guild:observer-mutes:<userId>`).
+- Simulator mock: approving an applicant now removes them from the pending list, and the
+  `guild-system` scenario also covers the help width, moderator section, observed rows and mute.
 - Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
   `test-command.hxml`, `test-private-message.hxml` and `test-guild-chat.hxml`, the complete
   simulator suite (new `guild`, `guild-legacy` and `guild-system` scenarios on xScal and ZFE),

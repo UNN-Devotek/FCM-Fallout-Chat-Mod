@@ -1874,7 +1874,7 @@ class FCMChatWidget extends MovieClip {
         _guildView = view;
         _guildViewQuery = nextQuery;
         if (changed) { _guildViewFeedback = ""; _guildViewScrollV = 1; }
-        if (view == FcmGuildChat.VIEW_HELP) _guildViewRows[view] = FcmGuildChat.helpRows();
+        if (view == FcmGuildChat.VIEW_HELP) _guildViewRows[view] = FcmGuildChat.helpRows(_canModerate);
         else if (view != FcmGuildChat.VIEW_CHAT && !alreadyRequested) requestGuildView(view, _guildViewQuery, true);
         _bScrolling = false; _newWhileScrolled = 0; _selectedRowIndex = -1;
         setSelectedTab(_chanIdx);
@@ -5763,6 +5763,17 @@ class FCMChatWidget extends MovieClip {
                 } else duplicateRejectedCount++;
                 continue;
             }
+            if (rawChannel == "system" && senderUserId == "system"
+                    && FcmGuildChat.isObservedMessage(hudTransport)) {
+                updateCursorFromEvent(obj);
+                parsedCount++;
+                if (acceptObservedGuildMessage(extractJsonInt(obj, "id"), hudTransport, body,
+                        extractJsonString(obj, "createdAt"))) {
+                    appendedCount++;
+                    newRecords = true;
+                } else duplicateRejectedCount++;
+                continue;
+            }
             if (rawChannel == "system" && senderUserId == "system" && FcmGuildChat.isViewEvent(body)) {
                 updateCursorFromEvent(obj);
                 acceptGuildView(body);
@@ -6098,6 +6109,28 @@ class FCMChatWidget extends MovieClip {
             FcmGuildChat.isHistory(wire), active == FcmGuildChat.SLUG);
         if (unread != _guildUnread) { _guildUnread = unread; renderMainTabs(); }
         if (_bScrolling && FcmCommand.recordVisible(active, FcmGuildChat.SLUG, false)) _newWhileScrolled++;
+        return true;
+    }
+
+    /**
+     * Store another guild's row delivered to staff. It shows in General with the guild's
+     * tag, never on the GUILD tab, and never changes membership or the unread count.
+     */
+    function acceptObservedGuildMessage(evId:Int, wire:String, body:String, createdAt:String):Bool {
+        var messageId:String = FcmConfig.hudTransportMessageId(wire);
+        if (body.length == 0 || !markSeenEvent(FcmGuildChat.OBSERVED_SLUG, evId, messageId)) return false;
+        var label:String = FcmGuildChat.observedLabel(wire);
+        var tag:String = FcmConfig.validGuildTag(label);
+        var sender:String = FcmGuildChat.sender(wire);
+        _records.push({
+            color: "", channel: FcmGuildChat.OBSERVED_SLUG, user: tag.length > 0 ? sender : "[" + label + "] " + sender,
+            tag: "", supporterStar: false, starColor: "", body: body, messageId: messageId,
+            senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
+            createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
+            guildTag: tag,
+        });
+        while (_records.length > _cfg.maxMessages) _records.shift();
+        if (_bScrolling && FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], FcmGuildChat.OBSERVED_SLUG, false)) _newWhileScrolled++;
         return true;
     }
 
@@ -7512,7 +7545,7 @@ class FCMChatWidget extends MovieClip {
         var oldestStaticAt:String = "";
         for (rec in _records) {
             if (rec.channel == "server" || rec.channel == FcmPrivateMessage.SLUG || rec.channel == FcmGuildChat.SLUG
-                    || rec.createdAt == null || rec.createdAt.length == 0) continue;
+                    || rec.channel == FcmGuildChat.OBSERVED_SLUG || rec.createdAt == null || rec.createdAt.length == 0) continue;
             if (oldestStaticAt.length == 0 || rec.createdAt < oldestStaticAt) oldestStaticAt = rec.createdAt;
         }
         var visibleRecords:Array<ChatRecord> = [];

@@ -279,6 +279,51 @@ export function resolveGuildCommand(text: string, hasGuild: boolean): GuildComma
   return { kind: 'send', content };
 }
 
+// ── /guild command ───────────────────────────────────────────────────────────
+
+export type GuildTextCommand =
+  /** Open a Guild view (directory search text for `find`). */
+  | { kind: 'view'; view: GuildTabView; query: string }
+  /** Moderator: mute or unmute one guild's chat in the General feed. */
+  | { kind: 'mute'; muted: boolean; ref: string }
+  /** Everything else runs on the server (same command set as the HUD and Discord). */
+  | { kind: 'server' };
+
+const GUILD_VIEW_VERBS: Record<string, GuildTabView> = {
+  roster: 'roster', members: 'roster', settings: 'settings', info: 'settings',
+  directory: 'directory', list: 'directory', find: 'directory', search: 'directory',
+};
+
+/**
+ * `/guild <verb> ...` in the overlay. View verbs switch the Guild tab locally (the HUD
+ * gets the same views as text); moderator mute verbs also update the overlay's own
+ * mute list. Null when the text is not a `/guild` command.
+ */
+export function resolveGuildTextCommand(text: string, opts: { isMod: boolean }): GuildTextCommand | null {
+  const match = /^[/.]guild(?:\s+(\S+)(?:\s+([\s\S]*))?)?$/i.exec(text.trim());
+  if (!match) return null;
+  const verb = (match[1] ?? '').toLowerCase();
+  const rest = (match[2] ?? '').trim();
+  const view = GUILD_VIEW_VERBS[verb];
+  if (view) return { kind: 'view', view, query: view === 'directory' ? rest : '' };
+  if (opts.isMod && (verb === 'mute' || verb === 'unmute') && rest) {
+    return { kind: 'mute', muted: verb === 'mute', ref: rest.replace(/^["']|["']$/g, '') };
+  }
+  return { kind: 'server' };
+}
+
+/** Find a known guild by tag (case-insensitive) or exact name. */
+export function findGuildByRef<G extends { tag: string | null; name: string }>(guilds: Iterable<G>, ref: string): G | null {
+  const wanted = ref.trim().toLowerCase();
+  if (!wanted) return null;
+  let byName: G | null = null;
+  for (const guild of guilds) {
+    if (guild.tag && guild.tag.toLowerCase() === wanted) return guild;
+    if (!byName && guild.name.toLowerCase() === wanted) byName = guild;
+  }
+  return byName;
+}
+
 // ── Name row composition ─────────────────────────────────────────────────────
 
 export type NameRowPart =

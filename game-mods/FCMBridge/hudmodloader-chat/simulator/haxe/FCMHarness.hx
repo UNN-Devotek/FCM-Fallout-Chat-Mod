@@ -47,6 +47,8 @@ class FCMHarness extends Sprite {
         }
         // guild-legacy: a relay without guild delivery (no marker, no rows), as before 2.10.156.
         if (scenario == "guild-legacy") MockXscal.guildGateVersion = "99.0.0";
+        // guild-system runs as a moderator so observed guild rows and the mute verbs are covered.
+        if (scenario == "guild-system") MockXscal.authCanModerate = true;
         if (scenario == "xscal-session-input" || scenario == "xscal-period-native"
                 || scenario == "xscal-home-rebind"
                 || scenario == "xscal-shared-config")

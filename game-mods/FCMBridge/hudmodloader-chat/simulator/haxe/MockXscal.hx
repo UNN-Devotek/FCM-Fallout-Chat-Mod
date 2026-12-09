@@ -49,6 +49,13 @@ class MockXscal {
     public static var guildSystemName:String = "Vault Tec";
     public static var guildSystemPending:Int = 0;
     public static var guildSystemMotd:String = "Raid at 8";
+    /** Applicants in arrival order; the first `guildSystemPending` not yet approved are listed. */
+    static var GUILD_APPLICANT_POOL:Array<String> = ["Dee", "Eli", "Fay", "Gus", "Hal"];
+    public static var guildSystemApproved:Array<String> = [];
+    /** Staff identity (canMuteUser) and the guild tags this moderator muted on the relay. */
+    public static var authCanModerate:Bool = false;
+    public static var guildObserverMuted:Array<String> = [];
+    public static var observedGuildDelivered(default, null):Int = 0;
     public static var lastGuildSystemBody(default, null):String = "";
     public static var guildSystemCommandCount(default, null):Int = 0;
     public static var guildViewRequestCount(default, null):Int = 0;
@@ -94,6 +101,7 @@ class MockXscal {
         lastGuildBody = ""; lastGuildChannel = ""; guildCommandCount = 0; guildEventsDelivered = 0;
         guildSystemMember = true; guildSystemTag = "VT"; guildSystemName = "Vault Tec"; guildSystemPending = 0;
         guildSystemMotd = "Raid at 8"; lastGuildSystemBody = ""; guildSystemCommandCount = 0;
+        guildSystemApproved = []; authCanModerate = false; guildObserverMuted = []; observedGuildDelivered = 0;
         guildViewRequestCount = 0; guildViewsDelivered = 0;
         scenarioEvents = [];
         cursor = 0;
@@ -198,9 +206,10 @@ class MockXscal {
     static function enqueueGuildSystemView(view:String):Void {
         if (view == "roster") {
             var rows:Array<Array<String>> = [];
-            if (guildSystemPending > 0) {
-                rows.push(["h", "APPLICATIONS (" + guildSystemPending + ")"]);
-                rows.push(["a", "Dee: let me in"]);
+            var applicants = guildApplicants();
+            if (applicants.length > 0) {
+                rows.push(["h", "APPLICATIONS (" + applicants.length + ")"]);
+                for (name in applicants) rows.push(["a", name + ": let me in"]);
                 rows.push(["d", "/guild approve <name> | /guild deny <name>"]);
             }
             rows.push(["h", "MEMBERS 24/50 - 3 ONLINE"]);
@@ -222,6 +231,25 @@ class MockXscal {
             rows.push(["t", "[BOS] Brotherhood  4/50  2 active  Open" + (guildSystemMember ? "" : "  JOIN")]);
             enqueueGuildView("directory", rows);
         }
+    }
+
+    /** The applicants still waiting, named, so an approved player leaves the roster. */
+    static function guildApplicants():Array<String> {
+        var waiting = [for (name in GUILD_APPLICANT_POOL) if (guildSystemApproved.indexOf(name) < 0) name];
+        return waiting.slice(0, guildSystemPending);
+    }
+
+    /** Another guild's row as the relay sends it to staff; dropped when muted or for non-staff. */
+    public static function enqueueObservedGuild(messageId:String, from:String, tag:String, body:String):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild() || !authCanModerate || guildObserverMuted.indexOf(tag) >= 0) return;
+        observedGuildDelivered++;
+        var id = scenarioEvents.length + 1;
+        scenarioEvents.push({kind:"chat.message", id:id, messageId:messageId, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:body,
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";gm=obs;gn=" + StringTools.urlEncode(from)
+                + ";gt=" + StringTools.urlEncode(tag)});
     }
 
     /** Mirror the relay's `/guild` handler: run the command, push views and the marker, answer on g=. */
@@ -254,9 +282,24 @@ class MockXscal {
             return "Message of the day saved.";
         }
         if (verb == "approve" && guildSystemMember && guildSystemPending > 0) {
+            var applicants = guildApplicants();
+            var wanted = words.length > 1 ? words[1].toLowerCase() : "";
+            var name = applicants[0];
+            for (candidate in applicants) if (candidate.toLowerCase() == wanted) name = candidate;
+            guildSystemApproved.push(name);
             enqueueGuildState(true, guildSystemTag, guildSystemName, guildSystemPending - 1);
             enqueueGuildSystemView("roster");
-            return "Dee joined the guild.";
+            return name + " joined the guild.";
+        }
+        if (verb == "mute" || verb == "unmute" || verb == "muted") {
+            if (!authCanModerate) return "Only moderators can mute guild chats.";
+            if (verb == "muted") return guildObserverMuted.length == 0 ? "No guild chats are muted."
+                : "Muted: " + [for (tag in guildObserverMuted) "[" + tag + "]"].join(", ");
+            var tag = words.length > 1 ? words[1].toUpperCase() : "";
+            if (tag.length == 0) return "Usage: /guild " + verb + " <TAG>";
+            guildObserverMuted.remove(tag);
+            if (verb == "mute") guildObserverMuted.push(tag);
+            return "[" + tag + "] " + (verb == "mute" ? "is muted in your General feed." : "shows in your General feed again.");
         }
         return "Unknown guild command \"" + verb + "\". Guild commands: /guild help";
     }
@@ -361,6 +404,7 @@ class MockXscal {
                 userId:"sim-relay-user", linkedUserId:"sim-linked-user", canRetryHudSend:authCanRetry,
                 canSendRoomDiagnostics:true};
             if (authAdvertisesLayout) Reflect.setField(state, "canSaveHudLayout", true);
+            if (authCanModerate) Reflect.setField(state, "canMuteUser", true);
             return response(state);
         });
         Reflect.setField(chat, "getConnectionState", function():String {

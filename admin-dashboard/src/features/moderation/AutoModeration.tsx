@@ -347,7 +347,7 @@ function RuleModal({ rule, channels, discordRoles, onClose, onSaved }: RuleModal
 
         {form.triggerType === 'SPAM' && (
           <div style={{ marginBottom: '16px', padding: '12px', background: 'var(--bg-panel)', border: '1px solid var(--border-color)', fontSize: '12px', color: 'var(--text-muted)' }}>
-            Channel and Server chat use shared burst limits. Legacy thresholds for private/party messages and edits are configured in the <strong style={{ color: 'var(--text-secondary)' }}>SPAM</strong> tab.
+            Channel and Server chat use shared burst limits. Legacy thresholds for private and guild messages and edits are configured in the <strong style={{ color: 'var(--text-secondary)' }}>SPAM</strong> tab.
           </div>
         )}
 
@@ -783,7 +783,7 @@ function SpamTab() {
     <div style={{ padding: '12px', background: 'var(--bg-panel)', border: '1px solid var(--border-color)' }}>
       <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: 0, marginBottom: '12px' }}>
         Channel and Server chat use shared burst limits with escalating cooldowns.
-        The legacy settings below apply to private/party messages and message edits.
+        The legacy settings below apply to private and guild messages and message edits.
         Legacy spam violations can trigger a one-hour account mute.
       </p>
 

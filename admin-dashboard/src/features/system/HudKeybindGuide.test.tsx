@@ -31,6 +31,8 @@ describe('HUD keybind guide', () => {
     expect(guide).toHaveTextContent('/c <message> sends to your guild from any tab');
     expect(guide).toHaveTextContent('the second row is CHAT, ROSTER, SETTINGS and DIRECTORY');
     expect(guide).toHaveTextContent('/guild help for the full list');
+    expect(guide).toHaveTextContent('then GUILD CHAT, ROSTER, SETTINGS and DIRECTORY, then PM (same order as the overlay)');
+    expect(guide).toHaveTextContent('/guild mute <TAG> to hide one guild');
 
     expect(within(guide).getByText('ZFE OPEN-CHAT KEY')).toBeInTheDocument();
     expect(within(guide).getByText('xSCAL OPEN-CHAT KEY')).toBeInTheDocument();

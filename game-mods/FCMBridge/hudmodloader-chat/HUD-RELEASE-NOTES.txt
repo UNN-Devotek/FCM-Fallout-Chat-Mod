@@ -28,6 +28,11 @@ deny, motd, desc, rename, tag, recruit, cap, color, leave, disband and claim.
 Type /guild help for the list. The emblem is still set in the overlay or on
 the website.
 
+Moderators also see other guilds' chat in General as [TAG] name. Type
+/guild mute <TAG> to hide one guild's chat there, /guild unmute <TAG> to show
+it again and /guild muted to list the muted guilds. The /guild help list now
+fits the chat width.
+
 Requires the matching backend update. Older HUD versions do not receive guild
 messages. This is a test candidate; native game acceptance is pending.
 

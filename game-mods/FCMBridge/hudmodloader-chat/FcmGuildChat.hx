@@ -7,7 +7,13 @@
  *   FCMHUD/1;m=<guild message id>;gm=in|out;gn=<sender name>[;gh=1]
  *
  * `gm` is the direction from this player's side, `gn` the sender's chat name and
- * `gh=1` a backfilled history row. A membership marker says which guild (if any)
+ * `gh=1` a backfilled history row. Owners, admins and moderators also receive other
+ * guilds' chat, which shows in General only (never on the GUILD tab, never unread):
+ *
+ *   FCMHUD/1;m=<guild message id>;gm=obs;gn=<sender name>;gt=<guild tag or name>
+ *
+ * A moderator hides one guild with `/guild mute <TAG>` (`unmute`, `muted`); the relay
+ * keeps that list. A membership marker says which guild (if any)
  * the player belongs to:
  *
  *   FCMHUD/1;gs=1;gst=<tag>;gsn=<guild name>[;gp=<n>]     or     FCMHUD/1;gs=0[;gp=<n>]
@@ -28,6 +34,9 @@
  */
 class FcmGuildChat {
     public static inline var SLUG:String = "guild";
+    /** Record channel for another guild's chat seen by staff: General only. */
+    public static inline var OBSERVED_SLUG:String = "guildobs";
+    public static inline var MAX_LABEL_LENGTH:Int = 32;
     public static inline var TAB_NAME:String = "GUILD";
     public static inline var MAX_NAME_LENGTH:Int = 64;
     public static inline var MAX_TAG_LENGTH:Int = 8;
@@ -67,6 +76,16 @@ class FcmGuildChat {
     /** True for a guild-row carrier: a direction plus a stable message id. */
     public static function isGuildMessage(wire:String):Bool {
         return direction(wire).length > 0 && FcmConfig.hudTransportMessageId(wire).length > 0;
+    }
+
+    /** True for another guild's row delivered to staff (`gm=obs`). */
+    public static function isObservedMessage(wire:String):Bool {
+        return FcmConfig.hudTransportValue(wire, "gm") == "obs" && FcmConfig.hudTransportMessageId(wire).length > 0;
+    }
+
+    /** The observed guild's tag (or name when it has none), bounded and never empty. */
+    public static function observedLabel(wire:String):String {
+        return bounded(FcmConfig.hudTransportValue(wire, "gt"), MAX_LABEL_LENGTH, "GUILD");
     }
 
     /** The sender's display name, trimmed, bounded and never empty. */
@@ -280,25 +299,48 @@ class FcmGuildChat {
         return {view: view, snapshot: snap.substr(0, 32), index: i, count: n, rows: rows};
     }
 
-    /** The command guide shown by `/guild help`. */
-    public static function helpRows():Array<GuildViewRow> {
+    /** Longest help line; keeps every command on one line at the default HUD width. */
+    public static inline var HELP_LINE_MAX:Int = 40;
+
+    /**
+     * The command guide shown by `/guild help`. One short line per command group so no
+     * command wraps; the MODERATORS section is shown to staff only.
+     */
+    public static function helpRows(moderator:Bool = false):Array<GuildViewRow> {
         var rows:Array<GuildViewRow> = [];
         var add = function(kind:String, text:String) rows.push({kind: kind, text: text});
         add("h", "GUILD COMMANDS");
-        add("t", "c - guild chat (or the directory when you are in no guild)");
-        add("t", "/c <message> - send to your guild from any tab");
-        add("t", "/guild roster   /guild settings   /guild directory   /guild find <text>");
+        add("t", "c - open GUILD");
+        add("t", "/c <message> - guild chat");
+        add("t", "/guild roster | settings");
+        add("t", "/guild directory");
+        add("t", "/guild find <text>");
         add("h", "JOINING");
-        add("t", "/guild join <TAG>   /guild apply <TAG> [message]   /guild withdraw <TAG>");
-        add("t", "/guild accept <TAG>   /guild decline <TAG>   /guild create <TAG> <name>");
-        add("h", "MEMBERS");
-        add("t", "/guild invite <name>   /guild kick <name>   /guild approve <name>   /guild deny <name>");
-        add("t", "/guild promote <name>   /guild demote <name>   /guild transfer <name>");
+        add("t", "/guild join <TAG>");
+        add("t", "/guild apply <TAG> [message]");
+        add("t", "/guild withdraw <TAG>");
+        add("t", "/guild accept | decline <TAG>");
+        add("t", "/guild create <TAG> <name>");
+        add("h", "OFFICERS");
+        add("t", "/guild invite | kick <name>");
+        add("t", "/guild approve | deny <name>");
+        add("t", "/guild promote | demote <name>");
+        add("t", "/guild transfer <name>");
         add("h", "SETTINGS");
-        add("t", "/guild motd <text|clear>   /guild desc <text|clear>   /guild rename <name>   /guild tag <TAG>");
-        add("t", "/guild recruit open|apply|invite   /guild cap <n>   /guild color <colour>");
-        add("t", "/guild leave   /guild disband   /guild claim   (add confirm to finish)");
-        add("d", "Up/Down scroll a view. Page Up/Down cycle CHAT, ROSTER, SETTINGS and DIRECTORY.");
+        add("t", "/guild motd | desc <text|clear>");
+        add("t", "/guild rename <name>");
+        add("t", "/guild tag <TAG>");
+        add("t", "/guild recruit open|apply|invite");
+        add("t", "/guild cap <n> | color <colour>");
+        add("t", "/guild leave | disband | claim");
+        add("d", "Add confirm to leave, disband or claim.");
+        if (moderator) {
+            add("h", "MODERATORS");
+            add("t", "/guild mute | unmute <TAG>");
+            add("t", "/guild muted - list muted guilds");
+            add("d", "Muted guilds leave your General feed.");
+        }
+        add("d", "Up/Down scroll. Page Up/Down: next tab.");
         return rows;
     }
 

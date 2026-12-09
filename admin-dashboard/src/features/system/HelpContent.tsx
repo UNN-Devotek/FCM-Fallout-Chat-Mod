@@ -50,6 +50,8 @@ export const BUILTIN_COMMANDS: BuiltIn[] = [
   { trigger: '/s',             description: 'Send a message to your server channel',                               notes: 'Currently disabled'                 },
   // ── Guild command (PRIVATE — only your guild sees it) ──────────────────────────
   { trigger: '/c',             description: 'Send a message to your guild',                                        notes: 'Private — never relays to Discord'  },
+  { trigger: '/guild',         description: 'Guild commands: roster, directory, join, invite, leave (/guild help lists all)', notes: 'Private reply'          },
+  { trigger: '/guild mute',    description: 'Moderators: hide one guild chat from General (/guild unmute, /guild muted)',   notes: 'Staff only'             },
   // ── Utility commands ──────────────────────────────────────────────────────────
   { trigger: '/report bug',    description: 'Submit a bug report (title, description, steps, expected vs actual)'                                             },
   { trigger: '/report player', description: 'Submit a player report (player name, reason, description)'                                                       },
@@ -269,7 +271,7 @@ export default function HelpContent({ variant = 'dashboard' }: HelpContentProps)
                 { key: 'Ctrl+Shift+[',              action: 'Previous channel' },
                 { key: 'Ctrl+Shift+X',              action: 'Toggle click-through' },
                 // Navigation — channels & guild chat
-                { key: 'Page Up / Page Down',        action: 'Cycle through channels AND your guild chat' },
+                { key: 'Page Up / Page Down',        action: 'Cycle through Fallout 76 channels, the Guild views (chat, roster, settings, directory) and PM' },
                 { key: 'Guild chat keybind',         action: 'Open your guild chat (blank by default — set in Settings → Keybinds)' },
                 { key: 'Fallout 76 tab keybind',     action: 'Jump back to the Fallout 76 tab (default: /, configurable in Settings → Keybinds)' },
                 // In the chat input

@@ -353,6 +353,8 @@ class FcmCommand {
             case "pm": return active == "pm";
             // Guild rows live on the GUILD tab and are mirrored into General for members.
             case "guild": return active == "guild" || active == "global";
+            // Another guild's chat seen by staff: General only.
+            case "guildobs": return active == "global";
             default: return false;
         }
     }

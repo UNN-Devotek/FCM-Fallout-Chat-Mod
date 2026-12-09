@@ -66,7 +66,7 @@ A runtime Boolean in `ChatOverlay.tsx` that is truthy when the component is runn
 
 ## isPublicMode
 
-`true` when `!user && !getOverlayShell()` — i.e. the component is rendered on the public website without an authenticated session and not inside Electron. In this mode the overlay is **read-only**: the input is hidden, no WebSocket is opened, data comes from unauthenticated REST endpoints (`GET /api/messages/public`, `GET /api/parties/public`), and no moderation or account actions are available. Server enforcement is primary; the client checks are a backstop.
+`true` when `!user && !getOverlayShell()` — i.e. the component is rendered on the public website without an authenticated session and not inside Electron. In this mode the overlay is **read-only**: the input is hidden, no WebSocket is opened, data comes from unauthenticated REST endpoints (`GET /api/messages/public`, `GET /api/guilds/public`), and no moderation or account actions are available. Server enforcement is primary; the client checks are a backstop.
 
 ---
 

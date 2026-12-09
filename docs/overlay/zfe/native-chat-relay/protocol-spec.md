@@ -775,7 +775,22 @@ overlay and website, so every permission, validation, cap and cooldown is enforc
 | `kick <name>`, `transfer <name>` (both need `confirm`), `promote <name>`, `demote <name>` | Roster actions on a member found by roster name. |
 | `approve <name>`, `deny <name>` | Review a pending application by applicant name. |
 | `motd <text\|clear>`, `desc <text\|clear>`, `rename <name>`, `tag <TAG>`, `recruit open\|apply\|invite`, `cap <n>`, `color <colour>` | Settings through `updateGuild`. The emblem stays an overlay/website setting. |
-| `help` or nothing | Usage. The widget shows its own guide locally and never sends these. |
+| `mute <TAG>`, `unmute <TAG>`, `muted` | Staff only: hide or show one guild's observed rows in General, or list the muted guilds (Redis set `guild:observer-mutes:<userId>`, at most 200). Others get `Only moderators can mute guild chats.` |
+| `help` or nothing | Usage. The widget shows its own guide locally and never sends these; its guide adds a MODERATORS section when the auth state grants a moderation permission. |
+
+#### Observed guild rows (staff)
+
+A subscriber whose linked account is `owner`, `admin` or `moderator` at subscribe time (and is
+guild-capable) also receives the live rows of guilds it is not a member of:
+
+```
+FCMHUD/1;m=<message id>;gm=obs;gn=<sender name>;gt=<guild tag, or name when it has none>
+```
+
+The event shape is the same as a member row. The relay skips a moderator who blocked the sender
+or muted the guild, and drops the row once the guild is disbanded. Observed rows are live only
+(no history replay, no marker change). The widget stores them on the `guildobs` record channel,
+shown in General only with the guild tag, never on the GUILD tab and never counted as unread.
 
 After a successful action the relay pushes the affected views and a fresh marker. A view is
 one to five private `system` events with an empty `targetUserId` and the body

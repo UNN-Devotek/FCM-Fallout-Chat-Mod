@@ -324,6 +324,22 @@ directory; `guild:disbanded` clears that guild's cached data and chat.
 tints the input with the guild color. Without a guild the client shows "You are not in a guild."
 `/recent`, `/rp` and `/p1`-`/p3` were removed. `/g` stays General.
 
+**`/guild <verb>`** is the shared guild command set (the same verbs as the HUD and Discord;
+`resolveGuildTextCommand` in `guilds/guildHelpers.ts`). `roster`/`members`, `settings`/`info` and
+`directory`/`list`/`find <text>`/`search <text>` open that Guild view locally (search text fills
+the directory search). For a moderator, `mute <TAG>` and `unmute <TAG>` also update the local
+`mutedGuildIds` list (guild found by tag, then exact name, among the known guilds). Every other
+verb, and the mute verbs, go to the server, which answers privately: through `guild:send` while
+guild chat is open, otherwise as a `chat:send` on the current Fallout 76 channel (General when
+the current tab is not a chat room). The autocomplete lists `/guild`, `/guild roster`,
+`/guild find`, `/guild join` and `/guild mute`.
+
+**Channel cycle.** `channel:next` / `channel:prev` (Page Down / Page Up) walk one cycle built by
+`navigationSlots` (`channelNavigation.ts`): the visible Fallout 76 sub-channels, then each Guild
+view from `guildSubTabs` (chat, roster, settings, directory; the directory alone without a guild
+or in public mode), then PM (not in public mode), wrapping both ways. This is the same order as
+the HUD widget's Page Up/Down.
+
 ## Guild moderation visibility
 
 Privileged users (role `owner`, `admin`, or `moderator`) see every guild's messages **inline** in the main feed — the website **Feed** tab and the overlay **General** channel (both are `isMainFeedView`).
@@ -333,7 +349,7 @@ Privileged users (role `owner`, `admin`, or `moderator`) see every guild's messa
 - **Scope is General/Feed only:** observed guild messages never surface in sub-channel views or another guild's chat view.
 - **Rendering:** guild messages carry a `[GuildName]` channel tag in the guild color (`channelTag`).
 - **Server-enforced visibility:** the backend decides which `chat:message` frames reach the client. The client filter is defence-in-depth only.
-- **Per-moderator mute:** privileged viewers can choose **Mute in General** from a guild message's context menu, or use the settings modal's **GUILD FEED** section. Muted IDs live in `fcm_web_overlay_settings.mutedGuildIds` on that device only. Muting removes the guild from the aggregate feed and mention notifications but never blocks delivery.
+- **Per-moderator mute:** privileged viewers can choose **Mute in General** from a guild message's context menu, use the settings modal's **GUILD FEED** section, or type `/guild mute <TAG>` / `/guild unmute <TAG>`. Muted IDs live in `fcm_web_overlay_settings.mutedGuildIds` on that device only; the typed command is also sent so the server-side HUD list (`guild:observer-mutes:<userId>`) matches. Muting removes the guild from the aggregate feed and mention notifications but never blocks delivery, and a muted guild (including the moderator's own) still shows on its Guild tab.
 
 ### Key exported helpers
 

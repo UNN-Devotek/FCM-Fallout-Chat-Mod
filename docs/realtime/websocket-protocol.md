@@ -616,9 +616,11 @@ same instance; a guild `chat:broadcast` envelope from another instance is delive
 The relay sends a private `system` event to the guild-capable native subscribers (widget
 `clientVersion` 2.10.156 or later) of current members only, skipping members who blocked the
 sender; older widgets receive nothing. Each event carries the message id as `messageId`, a fresh
-`relaySeq` cursor and the FCMHUD/1 carrier keys `gm=in|out`, `gn=<sender name>` and `gh=1` for
+`relaySeq` cursor and the FCMHUD/1 carrier keys `gm=in|out` (or `gm=obs` with `gt=<guild tag>`
+for a staff subscriber outside the guild), `gn=<sender name>` and `gh=1` for
 backfilled rows. Subscribe and static resync first send a membership marker, then replay up to 12
-recent guild messages. Moderator observers are not HUD recipients. Wire details:
+recent guild messages. Staff who are not members receive live rows as observed events
+(`gm=obs`), filtered by their `/guild mute` list. Wire details:
 [native relay protocol](../overlay/zfe/native-chat-relay/protocol-spec.md#guild-chat-widget-v210156).
 
 The rest of the guild system reaches the HUD as `/guild <verb> ...` relay commands (directory,

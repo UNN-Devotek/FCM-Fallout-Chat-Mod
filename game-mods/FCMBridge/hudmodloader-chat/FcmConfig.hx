@@ -574,6 +574,7 @@ class FcmConfig {
             case "server":  return canModerate ? "Your server" : "Server";
             case "pm":      return "PM";
             case "guild":   return "Guild";
+            case "guildobs": return "Guild";
         }
         var lo:String = s.toLowerCase();
         return lo.charAt(0).toUpperCase() + lo.substr(1);

@@ -50,6 +50,8 @@ import {
   isGuildMaster,
   type GuildRank,
 } from '../guilds/guildPolicy';
+import { GUILD_OBSERVER_MUTE_LIMIT, getMutedGuildIds, setGuildObserverMute } from '../guilds/guildObserverMutes';
+import { getEffectiveRole, isPrivilegedRole } from '../userRoleService';
 import { resolvePrivateMessageRecipient } from './hudPrivateMessages';
 
 export const HUD_GUILD_VIEW_EVENT = 'FCMGUILDVIEW/1;';
@@ -438,10 +440,86 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
     case 'motd': case 'rename': case 'tag': case 'desc': case 'description': case 'recruit': case 'recruitment':
     case 'cap': case 'color': case 'colour':
       return settingsCommand(userId, verb, rest);
+    case 'mute': case 'unmute': case 'muted':
+      return observerMuteCommand(userId, verb, rest);
     case '': case 'help':
       return result(HUD_GUILD_USAGE);
     default:
       return result(`Unknown guild command "${verb}". ${HUD_GUILD_USAGE}`);
+  }
+}
+
+/**
+ * Moderators see every guild's chat in General; these verbs mute one guild from that feed
+ * on the HUD (the overlay keeps its own list in settings). Staff only.
+ */
+async function observerMuteCommand(userId: string, verb: string, rest: string): Promise<HudGuildCommandResult> {
+  if (!isPrivilegedRole(await getEffectiveRole(userId))) return result('Only moderators can mute guild chats.');
+  if (verb === 'muted') {
+    const ids = [...await getMutedGuildIds(userId)];
+    if (ids.length === 0) return result('No guild chats are muted.');
+    const guilds = await prisma.guild.findMany({ where: { id: { in: ids } }, select: { name: true, tag: true } });
+    const labels = guilds.map(guildLabel);
+    const hidden = ids.length - guilds.length;
+    return result(`Muted: ${labels.join(', ')}${hidden > 0 ? ` and ${hidden} disbanded` : ''}`.slice(0, 178));
+  }
+  const ref = unquote(rest);
+  if (!ref) return result(`Usage: /guild ${verb} <TAG>`);
+  const guild = await findGuild(ref);
+  if (!guild) return result(`No guild has the tag or name ${ref}.`);
+  const muted = verb === 'mute';
+  if (!await setGuildObserverMute(userId, guild.id, muted)) {
+    return result(`You can mute at most ${GUILD_OBSERVER_MUTE_LIMIT} guilds. Unmute one first.`);
+  }
+  return result(muted ? `${guildLabel(guild)} is muted in your General feed.`
+    : `${guildLabel(guild)} shows in your General feed again.`);
+}
+
+// ── Text surfaces (overlay, website, Discord) ────────────────────────────────
+
+/** The `/guild` reference for text surfaces; moderator lines only for staff. */
+export function guildHelpLines(moderator: boolean): string[] {
+  const lines = [
+    'GUILD COMMANDS',
+    '/c <message> - send to your guild chat',
+    '/guild roster | /guild settings | /guild directory',
+    '/guild find <text> - search the directory',
+    '/guild join <TAG> | /guild apply <TAG> [message]',
+    '/guild withdraw <TAG> | /guild accept <TAG> | /guild decline <TAG>',
+    '/guild create <TAG> <name>',
+    '/guild invite <name> | /guild kick <name> (Officers)',
+    '/guild approve <name> | /guild deny <name> (Officers)',
+    '/guild promote <name> | /guild demote <name> | /guild transfer <name>',
+    '/guild motd <text|clear> | /guild desc <text|clear> (Officers set the MOTD)',
+    '/guild rename <name> | /guild tag <TAG> | /guild recruit open|apply|invite',
+    '/guild cap <n> | /guild color <colour>',
+    '/guild leave | /guild disband | /guild claim (add confirm to finish)',
+  ];
+  if (moderator) {
+    lines.push('MODERATORS', '/guild mute <TAG> | /guild unmute <TAG> | /guild muted - guild chats in your HUD General feed');
+  }
+  return lines;
+}
+
+/**
+ * Run `/guild ...` for a text surface: the action's feedback, or the requested view as
+ * plain lines. Null when the text is not a guild command.
+ */
+export async function runGuildTextCommand(userId: string, text: string): Promise<string | null> {
+  const command = parseHudGuildCommand(text);
+  if (!command) return null;
+  if (command.verb === '' || command.verb === 'help') {
+    return guildHelpLines(isPrivilegedRole(await getEffectiveRole(userId))).join('\n');
+  }
+  const outcome = await runHudGuildCommand(userId, command);
+  if (outcome.feedback || outcome.views.length === 0) return outcome.feedback || HUD_GUILD_USAGE;
+  try {
+    const rows = await buildHudGuildView(userId, outcome.views[0], outcome.query);
+    return rows.map(([, line]) => line).join('\n');
+  } catch (err) {
+    if (err instanceof GuildError) return err.message;
+    logger.warn({ err, verb: command.verb }, '[hudGuildCommands] guild view failed');
+    return 'That guild view failed. Try again.';
   }
 }
 
