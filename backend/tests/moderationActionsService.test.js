@@ -14,6 +14,7 @@ const prismaMock = {
     findUnique: jest.fn(),
     findUniqueOrThrow: jest.fn(),
     findMany: jest.fn(),
+    create: jest.fn(),
   },
   device: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   user: {
@@ -67,12 +68,13 @@ jest.mock('../src/services/userRoleService', () => ({
   getEffectiveRole: jest.fn().mockResolvedValue('user'),
 }));
 
+jest.mock('../src/services/relay/relayHandler', () => ({ evictRelayUser: jest.fn().mockResolvedValue(0) }));
 jest.mock('../src/services/relay/tokenService', () => ({
   revokeTokensForLinkedUser: jest.fn().mockResolvedValue(0),
 }));
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
-const { reverseBan, deleteMessageById, editBan, governingBan, BanEditError } = require('../src/services/moderationActionsService');
+const { createBan, reverseBan, deleteMessageById, editBan, governingBan, banPageUrl, BanEditError } = require('../src/services/moderationActionsService');
 const { postModAlert } = require('../src/services/discordService');
 const { revokeTokensForLinkedUser } = require('../src/services/relay/tokenService');
 
@@ -155,6 +157,36 @@ describe('reverseBan', () => {
     await reverseBan('ban-id', 'actor-id', 'reason');
 
     expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('ban mod-log embeds link to the ban page', () => {
+  const linked = (banId) => expect.objectContaining({
+    url: banPageUrl(banId),
+    fields: expect.arrayContaining([{ name: 'Ban Page', value: `[Open in the dashboard](${banPageUrl(banId)})` }]),
+  });
+
+  test('the link is the dashboard ban page under the public base URL', () => {
+    expect(banPageUrl('ban-id')).toMatch(/^https?:\/\/[^/]+\/moderation\/bans\/ban-id$/);
+  });
+
+  test('a new ban links to its own page', async () => {
+    prismaMock.ban.create.mockResolvedValue({ id: 'new-ban-id' });
+    await createBan('user-uuid-1', 'actor-id', 'Spam', 'flooding chat', new Date(Date.now() + 86_400_000), [{ type: 'text', textContent: 'log' }]);
+    expect(postModAlert).toHaveBeenCalledWith(linked('new-ban-id'));
+  });
+
+  test('a reversal links to the reversed ban', async () => {
+    await reverseBan('ban-id', 'actor-id', 'pardoned');
+    expect(postModAlert).toHaveBeenCalledWith(linked('ban-id'));
+  });
+
+  test('an edit links to the edited ban', async () => {
+    prismaMock.ban.findUnique.mockResolvedValue({ userId: 'user-uuid-1', reasonCategory: 'Spam', reasonText: 'flooding chat', bannedUntil: null, reversedAt: null });
+    prismaMock.user.findUnique.mockResolvedValue({ isBanned: true, bannedUntil: null, discordId: null, savedDiscordRoles: [] });
+    prismaMock.ban.findMany.mockResolvedValue([]);
+    await editBan('ban-id', 'actor-id', { reasonText: 'reworded' });
+    expect(postModAlert).toHaveBeenCalledWith(linked('ban-id'));
   });
 });
 

@@ -259,6 +259,21 @@ async function clearDiscordTimeout(discordId: string | null): Promise<void> {
   }
 }
 
+/** The dashboard page for one ban, linked from the ban's mod-log embeds; null with no public base URL. */
+export function banPageUrl(banId: string): string | null {
+  const base = (env.FCM_PUBLIC_BASE_URL ?? '').replace(/\/$/, '');
+  return base ? `${base}/moderation/bans/${banId}` : null;
+}
+
+/**
+ * The embed title link plus a visible field, so the link is found either way.
+ * Empty without a base URL: a link is never worth failing or losing the embed over.
+ */
+function banPageLink(banId: string): { url?: string; fields: Array<{ name: string; value: string }> } {
+  const url = banPageUrl(banId);
+  return url ? { url, fields: [{ name: 'Ban Page', value: `[Open in the dashboard](${url})` }] } : { fields: [] };
+}
+
 async function displayNameOf(userId: string): Promise<string> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: DISPLAY_NAME_SELECT });
   return resolveUserDisplayName(u);
@@ -511,8 +526,10 @@ export async function createBan(
   const [actorName, targetName] = await Promise.all([displayNameOf(actorId), displayNameOf(targetId)]);
   const dur = bannedUntil ? formatDuration(bannedUntil.getTime() - Date.now()) : 'permanent';
   // Mod-log alert (fire-and-forget — never throws)
+  const page = banPageLink(ban.id);
   postModAlert({
     title: '🔨 User Banned',
+    url: page.url,
     color: '#FF0000',
     fields: [
       { name: 'Actor', value: actorName, inline: true },
@@ -522,6 +539,7 @@ export async function createBan(
       { name: 'Evidence Count', value: String(evidence.length), inline: true },
       { name: 'Reason', value: reasonText.slice(0, 1024) },
       ...(lockdown.warnings.length > 0 ? [{ name: 'Discord Warnings', value: lockdown.warnings.slice(0, 3).join('\n').slice(0, 1024) }] : []),
+      ...page.fields,
     ],
     timestamp: true,
     footerText: `Ban ID: ${ban.id} | Target ID: ${targetId}`,
@@ -602,13 +620,16 @@ export async function reverseBan(banId: string, actorId: string, reverseReason: 
   await audit(actorId, 'unban', ban.userId, reverseReason, { banId });
   const [actorName, targetName] = await Promise.all([displayNameOf(actorId), displayNameOf(ban.userId)]);
   // Mod-log alert (fire-and-forget — never throws)
+  const page = banPageLink(banId);
   postModAlert({
     title: '✅ Ban Reversed',
+    url: page.url,
     color: '#00FF7F',
     fields: [
       { name: 'Actor', value: actorName, inline: true },
       { name: 'Target', value: targetName, inline: true },
       { name: 'Reason', value: reverseReason.slice(0, 1024) || 'No reason given' },
+      ...page.fields,
     ],
     timestamp: true,
     footerText: `Ban ID: ${banId} | Target ID: ${ban.userId}`,
@@ -750,8 +771,10 @@ export async function editBan(banId: string, actorId: string, edit: BanEdit): Pr
   });
   const [actorName, targetName] = await Promise.all([displayNameOf(actorId), displayNameOf(before.userId)]);
   // Mod-log alert (fire-and-forget — never throws)
+  const page = banPageLink(banId);
   postModAlert({
     title: 'Ban Edited',
+    url: page.url,
     color: '#FFA500',
     fields: [
       { name: 'Actor', value: actorName, inline: true },
@@ -760,6 +783,7 @@ export async function editBan(banId: string, actorId: string, edit: BanEdit): Pr
       { name: 'Changes', value: changes.join('\n').slice(0, 1024) },
       { name: 'Reason', value: reasonText.slice(0, 1024) },
       ...(warnings.length > 0 ? [{ name: 'Warnings', value: warnings.slice(0, 3).join('\n').slice(0, 1024) }] : []),
+      ...page.fields,
     ],
     timestamp: true,
     footerText: `Ban ID: ${banId} | Target ID: ${before.userId}`,
@@ -828,5 +852,5 @@ function formatDuration(ms: number): string {
   return `${Math.round(ms / 86_400_000)} days`;
 }
 
-export default { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, governingBan, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError, BanEditError };
-module.exports = { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, governingBan, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError, BanEditError };
+export default { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, governingBan, banPageUrl, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError, BanEditError };
+module.exports = { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, governingBan, banPageUrl, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError, BanEditError };
