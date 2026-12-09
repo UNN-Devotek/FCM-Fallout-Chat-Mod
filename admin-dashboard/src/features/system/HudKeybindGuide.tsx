@@ -150,6 +150,26 @@ export default function HudKeybindGuide({ variant = 'dashboard' }: HudKeybindGui
         conversations as overlay and website PMs, and they are never relayed to Discord or a public feed.
       </p>
 
+      <p style={sectionStyle}>GUILD CHAT AND MAIN TABS</p>
+      <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
+        In HUD 2.10.156 and newer, the top row has the overlay&apos;s main tabs: FALLOUT 76, GUILD and PM.
+        The channel tabs show only under FALLOUT 76. Type <code style={codeStyle}>c</code> to open the
+        GUILD tab; plain text typed there goes to your guild, and{' '}
+        <code style={codeStyle}>/c &lt;message&gt;</code> sends to your guild from any tab. Guild messages
+        also appear in General.
+      </p>
+      <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
+        Under GUILD the second row is CHAT, ROSTER, SETTINGS and DIRECTORY, like the overlay. ROSTER
+        shows who is online and pending applications, SETTINGS the message of the day and recruitment,
+        and DIRECTORY your invites and guilds to join. If you are not in a guild,{' '}
+        <code style={codeStyle}>c</code> opens the DIRECTORY. Every guild action works with{' '}
+        <code style={codeStyle}>/guild</code>, for example{' '}
+        <code style={codeStyle}>/guild join &lt;TAG&gt;</code>,{' '}
+        <code style={codeStyle}>/guild invite &lt;name&gt;</code> or{' '}
+        <code style={codeStyle}>/guild motd &lt;text&gt;</code>; type{' '}
+        <code style={codeStyle}>/guild help</code> for the full list. Up and Down scroll an open view.
+      </p>
+
       <p style={sectionStyle}>INSERT OPENS CHAT AND THE DLSS MENU?</p>
       <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
         The <a href={XSCAL_FRAMEGEN_MOD_URL} target="_blank" rel="noopener noreferrer" style={sourceLinkStyle}>

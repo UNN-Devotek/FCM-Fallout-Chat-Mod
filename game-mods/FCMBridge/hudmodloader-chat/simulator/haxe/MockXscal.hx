@@ -35,6 +35,24 @@ class MockXscal {
     public static var pmCommandCount(default, null):Int = 0;
     public static var pmEventsDelivered(default, null):Int = 0;
     static var pmPartner:String = "";
+    /** Simulated relay guild chat: `/c` answers privately and guild rows arrive as private events. */
+    public static var guildMode:Bool = false;
+    /** The relay's guild capability gate; guild events reach only widgets at or above it. */
+    public static var guildGateVersion:String = "2.10.156";
+    public static var lastGuildBody(default, null):String = "";
+    public static var lastGuildChannel(default, null):String = "";
+    public static var guildCommandCount(default, null):Int = 0;
+    public static var guildEventsDelivered(default, null):Int = 0;
+    /** Simulated relay guild system (`/guild ...`): membership, pending count and the commands seen. */
+    public static var guildSystemMember:Bool = true;
+    public static var guildSystemTag:String = "VT";
+    public static var guildSystemName:String = "Vault Tec";
+    public static var guildSystemPending:Int = 0;
+    public static var guildSystemMotd:String = "Raid at 8";
+    public static var lastGuildSystemBody(default, null):String = "";
+    public static var guildSystemCommandCount(default, null):Int = 0;
+    public static var guildViewRequestCount(default, null):Int = 0;
+    public static var guildViewsDelivered(default, null):Int = 0;
     public static var eventMode:Bool = false;
     /** Ordinary sends containing this phrase get the relay's synchronous automod rejection. */
     public static var blockedPhrase:String = "";
@@ -73,6 +91,10 @@ class MockXscal {
 
     public static function resetEvents():Void {
         lastPmBody = ""; lastPmChannel = ""; pmCommandCount = 0; pmEventsDelivered = 0; pmPartner = "";
+        lastGuildBody = ""; lastGuildChannel = ""; guildCommandCount = 0; guildEventsDelivered = 0;
+        guildSystemMember = true; guildSystemTag = "VT"; guildSystemName = "Vault Tec"; guildSystemPending = 0;
+        guildSystemMotd = "Raid at 8"; lastGuildSystemBody = ""; guildSystemCommandCount = 0;
+        guildViewRequestCount = 0; guildViewsDelivered = 0;
         scenarioEvents = [];
         cursor = 0;
         pollCount = 0;
@@ -108,6 +130,144 @@ class MockXscal {
     /** True when the connected widget passes the relay's PM capability gate. */
     public static function widgetReceivesPms():Bool {
         return versionAtLeast(lastClientVersion, pmGateVersion);
+    }
+
+    /** True when the connected widget passes the relay's guild capability gate. */
+    public static function widgetReceivesGuild():Bool {
+        return versionAtLeast(lastClientVersion, guildGateVersion);
+    }
+
+    /** One relay guild row as the real relay builds it (private system carrier). */
+    static function guildEvent(id:Int, messageId:String, direction:String, sender:String, body:String,
+            history:Bool):Dynamic {
+        return {kind:"chat.message", id:id, messageId:messageId, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:body,
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";gm=" + direction
+                + ";gn=" + StringTools.urlEncode(sender) + (history ? ";gh=1" : "")};
+    }
+
+    /** The relay's membership marker; dropped for widgets below the guild gate. */
+    public static function enqueueGuildState(member:Bool, tag:String = "", name:String = "", pending:Int = 0):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        guildEventsDelivered++;
+        guildSystemMember = member;
+        if (member) { guildSystemTag = tag; guildSystemName = name; }
+        guildSystemPending = pending;
+        var id = scenarioEvents.length + 1;
+        scenarioEvents.push({kind:"chat.message", id:id, messageId:"guild-state-" + id, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:"FCMCTL/1/GUILD-STATE",
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:(member
+                ? "FCMHUD/1;gs=1;gst=" + StringTools.urlEncode(tag) + ";gsn=" + StringTools.urlEncode(name)
+                : "FCMHUD/1;gs=0") + (pending > 0 ? ";gp=" + pending : "")});
+    }
+
+    static function jsonText(value:String):String {
+        var out = new StringBuf();
+        out.add('"');
+        for (i in 0...value.length) {
+            var c = value.charAt(i);
+            if (c == '"' || c == "\\") out.add("\\" + c);
+            else out.add(c);
+        }
+        out.add('"');
+        return out.toString();
+    }
+
+    /** One relay guild view, split into `parts` events like the relay's size budget does. */
+    public static function enqueueGuildView(view:String, rows:Array<Array<String>>, parts:Int = 1):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        var snapshot = "sim" + (scenarioEvents.length + 1);
+        var per = Std.int(Math.ceil(rows.length / parts));
+        for (index in 0...parts) {
+            var chunk = rows.slice(index * per, (index + 1) * per);
+            var encoded = [for (row in chunk) "[" + jsonText(row[0]) + "," + jsonText(row[1]) + "]"];
+            var body = "FCMGUILDVIEW/1;{\"v\":" + jsonText(view) + ",\"s\":" + jsonText(snapshot)
+                + ",\"i\":" + index + ",\"n\":" + parts + ",\"r\":[" + encoded.join(",") + "]}";
+            var id = scenarioEvents.length + 1;
+            scenarioEvents.push({kind:"chat.message", id:id, messageId:"guild-view-" + id, channel:"system",
+                senderUserId:"system", senderDisplayName:"FCM", body:body,
+                createdAt:FcmFeedPlan.utcTimestamp(Date.now()), targetUserId:""});
+        }
+        guildViewsDelivered++;
+    }
+
+    static function enqueueGuildSystemView(view:String):Void {
+        if (view == "roster") {
+            var rows:Array<Array<String>> = [];
+            if (guildSystemPending > 0) {
+                rows.push(["h", "APPLICATIONS (" + guildSystemPending + ")"]);
+                rows.push(["a", "Dee: let me in"]);
+                rows.push(["d", "/guild approve <name> | /guild deny <name>"]);
+            }
+            rows.push(["h", "MEMBERS 24/50 - 3 ONLINE"]);
+            rows.push(["o", "* Simulator76 (you) - Guild Master"]);
+            for (i in 0...23) rows.push([i < 2 ? "o" : "d", (i < 2 ? "* " : "  ") + "Member" + i + " - Member"]);
+            rows.push(["d", "/guild invite <name> | /guild kick <name>"]);
+            enqueueGuildView("roster", rows, 2);
+        } else if (view == "settings") {
+            enqueueGuildView("settings", [["h", "[" + guildSystemTag + "] " + guildSystemName],
+                ["h", "MESSAGE OF THE DAY"], ["a", guildSystemMotd], ["h", "COMMANDS"], ["d", "/guild motd <text>"]]);
+        } else {
+            var rows:Array<Array<String>> = [];
+            if (!guildSystemMember) {
+                rows.push(["h", "INVITES (1)"]);
+                rows.push(["a", "[EN] Enclave from Eve"]);
+            }
+            rows.push(["h", "GUILDS BY ACTIVITY"]);
+            rows.push(["a", "[VT] Vault Tec  24/50  9 active  Apply" + (guildSystemMember ? "  YOUR GUILD" : "  APPLY")]);
+            rows.push(["t", "[BOS] Brotherhood  4/50  2 active  Open" + (guildSystemMember ? "" : "  JOIN")]);
+            enqueueGuildView("directory", rows);
+        }
+    }
+
+    /** Mirror the relay's `/guild` handler: run the command, push views and the marker, answer on g=. */
+    static function answerGuildSystem(body:String):String {
+        lastGuildSystemBody = body;
+        guildSystemCommandCount++;
+        var rest = StringTools.trim(body.substr(6));
+        var words = rest.split(" ");
+        var verb = words[0].toLowerCase();
+        if (verb == "view") {
+            guildViewRequestCount++;
+            enqueueGuildSystemView(words.length > 1 ? words[1] : "directory");
+            return "";
+        }
+        if (verb == "join" && !guildSystemMember) {
+            enqueueGuildState(true, "BOS", "Brotherhood", 0);
+            enqueueGuildSystemView("directory");
+            return "You joined [BOS] Brotherhood.";
+        }
+        if (verb == "leave" && guildSystemMember) {
+            if (rest.toLowerCase() != "leave confirm") return "Type /guild leave confirm to leave " + guildSystemName + ".";
+            guildSystemMember = false;
+            enqueueGuildSystemView("directory");
+            enqueueGuildState(false, "", "", 1);
+            return "You left " + guildSystemName + ".";
+        }
+        if (verb == "motd" && guildSystemMember) {
+            guildSystemMotd = StringTools.trim(rest.substr(4));
+            enqueueGuildSystemView("settings");
+            return "Message of the day saved.";
+        }
+        if (verb == "approve" && guildSystemMember && guildSystemPending > 0) {
+            enqueueGuildState(true, guildSystemTag, guildSystemName, guildSystemPending - 1);
+            enqueueGuildSystemView("roster");
+            return "Dee joined the guild.";
+        }
+        return "Unknown guild command \"" + verb + "\". Guild commands: /guild help";
+    }
+
+    /** Deliver a guild row from another member; the relay gate drops it for older widgets. */
+    public static function enqueueIncomingGuild(messageId:String, from:String, body:String,
+            history:Bool = false):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        guildEventsDelivered++;
+        scenarioEvents.push(guildEvent(scenarioEvents.length + 1, messageId, "in", from, body, history));
     }
 
     /** One relay PM event as the real relay builds it (private system carrier). */
@@ -259,6 +419,25 @@ class MockXscal {
                         : "Giveaway started";
                 return response({success:true, messageId:messageId,
                     targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode(feedback)});
+            }
+            if (guildMode && FcmGuildChat.guildCommand(body) == body && widgetReceivesGuild()) {
+                var guildFeedback = answerGuildSystem(body);
+                return response({success:true, messageId:messageId,
+                    targetUserId:guildFeedback.length > 0
+                        ? "FCMHUD/1;g=" + StringTools.urlEncode(guildFeedback) : "FCMHUD/1"});
+            }
+            if (guildMode && FcmGuildChat.command(body) == body) {
+                // Mirror the relay: send through guild chat, answer on g=, deliver the outgoing row.
+                lastGuildBody = body;
+                lastGuildChannel = channel;
+                guildCommandCount++;
+                if (widgetReceivesGuild()) {
+                    guildEventsDelivered++;
+                    scenarioEvents.push(guildEvent(scenarioEvents.length + 1, "gm-" + messageId, "out",
+                        "Simulator76", StringTools.trim(body.substr(2)), false));
+                }
+                return response({success:true, messageId:"gm-" + messageId,
+                    targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode("Sent to your guild.")});
             }
             if (pmMode && FcmCommand.privateMessageCommand(body) == body) {
                 // Mirror the relay: resolve the name, answer on g=, deliver the outgoing row.

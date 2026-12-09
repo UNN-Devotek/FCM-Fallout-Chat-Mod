@@ -73,8 +73,8 @@ class PrivateMessageScenario {
         var label = legacy ? "PM-LEGACY" : "PM";
         check("widget reports its version to the relay", MockXscal.lastClientVersion == FCMChatWidget.VERSION);
         check("relay gate matches this build", MockXscal.widgetReceivesPms() == !legacy);
-        check("PM is the last tab", widget.tabOrder()[widget.tabOrder().length - 1] == 6
-            && widget.channelTabLabel(6) == "PM");
+        check("PM is the last main tab", widget.navOrder()[widget.navOrder().length - 1] == 6
+            && widget.channelTabLabel(6) == "PM" && widget.tabOrder().indexOf(6) < 0);
         widget.selectChannel(0);
         var sendsBefore = MockXscal.ordinarySendCount;
 

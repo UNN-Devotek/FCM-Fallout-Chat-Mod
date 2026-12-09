@@ -1,5 +1,27 @@
 # FCMChatWidget build, install, and verification
 
+## Guild chat, guild system and main tabs test candidate 2.10.156 — 2026-12-09
+
+**Widget version:** 2.10.156. Local test candidate; native acceptance pending.
+
+- Overlay-style main tab row FALLOUT 76 | GUILD | PM, outlined active tab; channel sub-tabs
+  appear only under FALLOUT 76. PM moved from a channel tab to a main tab.
+- New GUILD tab (slug index 7): guild rows in `#5FD3A5`, `[TAG] Name` header, unread count,
+  General mirror. Plain text on GUILD and `/c <message>` anywhere go through the relay's guild
+  command path; bare `c` opens GUILD.
+- The relay sends guild rows (carrier keys `gm`, `gn`, `gh`) and the membership marker
+  (`gs`, `gst`, `gsn`, pending count `gp`) only to widgets at 2.10.156+, within a 25-row
+  private snapshot budget.
+- Guild system: GUILD sub-tabs CHAT / ROSTER / SETTINGS / DIRECTORY (DIRECTORY alone without a
+  guild) with pending badges; relay-rendered `FCMGUILDVIEW/1;` views reassembled by
+  `FcmGuildViewAssembler.hx`; `/guild <verb>` actions (join, apply, invite, accept, kick,
+  promote, demote, transfer, approve, deny, MOTD and other settings, leave, disband, claim);
+  local `/guild help`; Up/Down scroll an open view. `/guild` is never sent before a marker.
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml`, `test-private-message.hxml` and `test-guild-chat.hxml`, the complete
+  simulator suite (new `guild`, `guild-legacy` and `guild-system` scenarios on xScal and ZFE),
+  `test_package.py`, `test_artifact_freshness.py`.
+
 ## Private messages test candidate 2.10.155 — 2026-12-02
 
 **Widget version:** 2.10.155. Local test candidate; native acceptance pending.

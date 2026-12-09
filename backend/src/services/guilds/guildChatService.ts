@@ -13,6 +13,7 @@ import { buildAvatarUrl } from '../avatarService';
 import { getBlockedIds } from '../blockService';
 import { attachCosmetics, attachCosmeticsToHistory } from '../cosmetics/cosmeticsService';
 import { emojifyShortcodes } from '../../utils/emoji';
+import { notifyHudGuildMessage } from '../relay/hudGuildMessages';
 import { GUILD_MESSAGE_MAX } from './guildPolicy';
 import { displayNameOf, getMembership } from './guildService';
 
@@ -114,6 +115,8 @@ export async function sendGuildMessage(input: {
       logger.warn({ err, guildId }, '[guild:send] broadcast failed (non-fatal)');
     });
   }
+  // Guild-capable in-game HUDs on this instance; other instances react to the Redis envelope.
+  notifyHudGuildMessage(payload, members.map(row => row.userId));
   return { ok: true, messageId, guildId, createdAt, payload };
 }
 

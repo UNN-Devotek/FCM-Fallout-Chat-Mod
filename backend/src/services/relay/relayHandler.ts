@@ -49,6 +49,7 @@ import {
 import {
   rememberTokenClientVersionDurable,
   tokenSupportsHudCosmeticsTransportDurable,
+  tokenSupportsHudGuildMessagesDurable,
   tokenSupportsHudPrivateMessagesDurable,
 } from './clientCapabilityStore';
 import {
@@ -67,7 +68,29 @@ import {
   resolvePrivateMessageRecipient,
   type HudPrivateMessage,
 } from './hudPrivateMessages';
+import {
+  HUD_GUILD_PM_BACKFILL_LIMIT,
+  HUD_GUILD_PRIVATE_ROW_BUDGET,
+  hudGuildMessageEvent,
+  hudGuildStateEvent,
+  hudGuildStatus,
+  readHudGuildMessage,
+  recentGuildMessagesForHud,
+  registerHudGuildMessageDelivery,
+  registerHudGuildStatusDelivery,
+  type HudGuildMessage,
+} from './hudGuildMessages';
+import {
+  HUD_GUILD_VIEW_EVENT,
+  HUD_GUILD_VIEW_MAX_EVENTS,
+  buildHudGuildView,
+  hudGuildViewBodies,
+  parseHudGuildCommand,
+  runHudGuildCommand,
+  type HudGuildView,
+} from './hudGuildCommands';
 import { ingestMessage } from '../ingestMessage';
+import { getBlockedIds } from '../blockService';
 import { getCommands, tryHandleCommand } from '../commandService';
 import { hudGiveawayCommand, hudGiveawayFeedback } from './hudGiveawayCommand';
 import { hudEventCommand } from './hudEventCommand';
@@ -168,12 +191,20 @@ const SUBSCRIBE_SERVER_HISTORY_LIMIT =
   NATIVE_SUBSCRIBE_HISTORY_LIMIT - SUBSCRIBE_STATIC_HISTORY_LIMIT;
 // A PM-capable widget also receives up to HUD_PM_BACKFILL_LIMIT private rows. Its Server
 // window shrinks by the same amount so the snapshot still fits xScal's 128-event queue.
-const SUBSCRIBE_SERVER_HISTORY_LIMIT_WITH_PMS =
-  SUBSCRIBE_SERVER_HISTORY_LIMIT - HUD_PM_BACKFILL_LIMIT;
+// A guild-capable widget instead receives HUD_GUILD_PRIVATE_ROW_BUDGET private rows (fewer PMs,
+// recent guild rows and one membership marker); its Server window shrinks by that amount.
+type PrivateRowCapabilities = { supportsHudPrivateMessages: boolean; supportsHudGuildMessages: boolean };
+
+/** Private rows (PMs, guild rows, guild marker) one subscriber's snapshot may add. */
+function privateRowBudget(sub: PrivateRowCapabilities): number {
+  if (sub.supportsHudGuildMessages) return HUD_GUILD_PRIVATE_ROW_BUDGET;
+  return sub.supportsHudPrivateMessages ? HUD_PM_BACKFILL_LIMIT : 0;
+}
 
 /** Newest rows of an oldest-first Server window that fit this subscriber's queue budget. */
-function serverWindowFor(history: Array<Record<string, unknown>>, supportsPrivateMessages: boolean) {
-  return supportsPrivateMessages ? history.slice(-SUBSCRIBE_SERVER_HISTORY_LIMIT_WITH_PMS) : history;
+function serverWindowFor(history: Array<Record<string, unknown>>, sub: PrivateRowCapabilities) {
+  const privateRows = privateRowBudget(sub);
+  return privateRows > 0 ? history.slice(-(SUBSCRIBE_SERVER_HISTORY_LIMIT - privateRows)) : history;
 }
 const REDIS_BROADCAST_CHANNEL   = 'chat:broadcast';
 const RELAY_CONTROL_CHANNEL     = 'relay:control';
@@ -602,6 +633,8 @@ interface SubscriberState {
   supportsHudCosmeticsTransport: boolean;
   /** Widget renders private-message events; older widgets must receive no PM at all. */
   supportsHudPrivateMessages: boolean;
+  /** Widget renders guild-chat events in its GUILD tab; older widgets receive none. */
+  supportsHudGuildMessages: boolean;
   // Keep live events out of the socket while the cursor-zero history snapshot is being built.
   // Without this barrier a live frame can arrive before older backfill rows, and the same event
   // is then replayed again by the initial-history loop (or displayed out of order by a native HUD).
@@ -651,9 +684,110 @@ registerHudPrivateMessageDelivery((pm) => {
   pushHudPrivateMessageLocal(pm).catch(err => logger.warn({ err }, '[relayHandler] HUD private message delivery failed'));
 });
 
+/**
+ * Deliver one stored guild row to the guild-capable native subscribers of its members on this
+ * instance. A member who blocked the sender gets no frame, matching the website broadcast.
+ */
+async function pushHudGuildMessageLocal(message: HudGuildMessage, memberUserIds: string[]): Promise<void> {
+  const members = new Set(memberUserIds);
+  const targets = [...subscribers].filter(sub => sub.supportsHudGuildMessages && sub.ws.readyState === 1
+    && sub.linkedUserId !== null && members.has(sub.linkedUserId));
+  if (targets.length === 0) return;
+  return runRequiredPublicationPrerequisite('relay-guild-message:local-delivery', async () => {
+    const blockedBy = new Map<string, boolean>();
+    for (const viewer of new Set(targets.map(sub => sub.linkedUserId!))) {
+      blockedBy.set(viewer, (await getBlockedIds(viewer)).has(message.senderId));
+    }
+    const cursor = await nextRelaySeq();
+    for (const sub of targets) {
+      if (blockedBy.get(sub.linkedUserId!)) continue;
+      const event = hudGuildMessageEvent(message, sub.linkedUserId!, cursor);
+      if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
+    }
+  });
+}
+
+registerHudGuildMessageDelivery((message, memberUserIds) => {
+  pushHudGuildMessageLocal(message, memberUserIds)
+    .catch(err => logger.warn({ err }, '[relayHandler] HUD guild message delivery failed'));
+});
+
+/**
+ * Refresh the membership marker of the given players' guild-capable subscribers on this
+ * instance after a guild event (join, kick, invite, application, rename, disband, ...).
+ */
+async function pushHudGuildStatusLocal(userIds: string[]): Promise<void> {
+  const wanted = new Set(userIds);
+  const targets = [...subscribers].filter(sub => sub.supportsHudGuildMessages && sub.ws.readyState === 1
+    && sub.linkedUserId !== null && wanted.has(sub.linkedUserId));
+  if (targets.length === 0) return;
+  return runRequiredPublicationPrerequisite('relay-guild-status:local-delivery', async () => {
+    for (const viewer of new Set(targets.map(sub => sub.linkedUserId!))) {
+      const status = await hudGuildStatus(viewer);
+      const cursor = await nextRelaySeq();
+      const event = hudGuildStateEvent(status, cursor);
+      for (const sub of targets) {
+        if (sub.linkedUserId !== viewer) continue;
+        if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
+      }
+    }
+  });
+}
+
+registerHudGuildStatusDelivery(userIds => {
+  pushHudGuildStatusLocal(userIds)
+    .catch(err => logger.warn({ err }, '[relayHandler] HUD guild status delivery failed'));
+});
+
+/** Push one rendered guild view (one or more events) to a player's guild-capable subscribers here. */
+async function pushHudGuildViewLocal(linkedUserId: string, bodies: string[]): Promise<void> {
+  const targets = [...subscribers].filter(sub => sub.supportsHudGuildMessages && sub.ws.readyState === 1
+    && sub.linkedUserId === linkedUserId);
+  if (targets.length === 0) return;
+  return runRequiredPublicationPrerequisite('relay-guild-view:local-delivery', async () => {
+    for (const body of bodies) {
+      const cursor = await nextRelaySeq();
+      const event = { id: cursor, kind: 'chat.message', channel: 'system', messageId: `guild-view-${cursor}`,
+        senderUserId: 'system', senderDisplayName: 'FCM', targetUserId: '', body, createdAt: new Date().toISOString() };
+      for (const sub of targets) {
+        if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
+      }
+    }
+  });
+}
+
+/** Render a guild view for the player and deliver it here and on the other relay instances. */
+async function publishHudGuildView(linkedUserId: string, view: HudGuildView, query: string): Promise<void> {
+  return runRequiredBundle('publication', 'relayHandler:916c703b2ae2', async () => {
+  const bodies = hudGuildViewBodies(view, await buildHudGuildView(linkedUserId, view, query));
+  await pushHudGuildViewLocal(linkedUserId, bodies);
+  const redis = await runRequiredPublicationPrerequisite('relay-guild-view:publication-client', () => getRedisClient());
+  await runRequiredMutation('publication', 'df9d5b178164ca72e2be86ce', { stage: 'primary-write-unconfirmed' }, () => redis.publish(RELAY_CONTROL_CHANNEL, JSON.stringify({ kind: 'hud-guild-view',
+    linkedUserId, bodies, sourceInstanceId: relayInstanceId })), undefined, undefined, undefined);
+
+  });
+}
+
+/** The membership marker and recent guild rows for one guild-capable subscriber (history rows). */
+async function hudGuildBackfill(accountId: string): Promise<PendingLiveFrame[]> {
+  const status = await hudGuildStatus(accountId);
+  const membership = status.membership;
+  const messages = membership ? await recentGuildMessagesForHud(accountId, membership.guildId) : [];
+  const frames: PendingLiveFrame[] = [];
+  const stateCursor = await nextRelaySeq();
+  frames.push({ cursor: stateCursor,
+    frame: JSON.stringify({ op: 'event', cursor: stateCursor, event: hudGuildStateEvent(status, stateCursor) }) });
+  for (const message of messages) {
+    const cursor = await nextRelaySeq();
+    const event = hudGuildMessageEvent(message, accountId, cursor, true);
+    frames.push({ cursor, frame: JSON.stringify({ op: 'event', cursor, event }) });
+  }
+  return frames;
+}
+
 /** Recent PMs for one capable subscriber, each with a fresh private cursor (history rows). */
-async function hudPrivateMessageBackfill(accountId: string): Promise<PendingLiveFrame[]> {
-  const messages = await recentPrivateMessagesForHud(accountId);
+async function hudPrivateMessageBackfill(accountId: string, limit = HUD_PM_BACKFILL_LIMIT): Promise<PendingLiveFrame[]> {
+  const messages = await recentPrivateMessagesForHud(accountId, limit);
   if (messages.length === 0) return [];
   const names = await chatDisplayNames(messages.map(pm => privateMessagePeer(pm, accountId)));
   const frames: PendingLiveFrame[] = [];
@@ -864,7 +998,18 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       const pmAccount = worldId === null
         ? targets.find(sub => sub.supportsHudPrivateMessages && sub.linkedUserId)?.linkedUserId ?? null
         : null;
-      const privateMessages = pmAccount ? await recentPrivateMessagesForHud(pmAccount) : [];
+      // A guild-capable widget also gets its guild marker and rows, with fewer PMs to fit the queue.
+      const guildAccount = worldId === null
+        ? targets.find(sub => sub.supportsHudGuildMessages && sub.linkedUserId === pmAccount)?.linkedUserId ?? null
+        : null;
+      const privateMessages = pmAccount
+        ? await recentPrivateMessagesForHud(pmAccount, guildAccount ? HUD_GUILD_PM_BACKFILL_LIMIT : HUD_PM_BACKFILL_LIMIT)
+        : [];
+      const guildStatus = guildAccount ? await hudGuildStatus(guildAccount) : null;
+      const guildMembership = guildStatus?.membership ?? null;
+      const guildMessages = guildAccount && guildMembership
+        ? await recentGuildMessagesForHud(guildAccount, guildMembership.guildId) : [];
+      const guildRows = guildAccount ? guildMessages.length + 1 : 0;
       const pmNames = privateMessages.length > 0
         ? await chatDisplayNames(privateMessages.map(pm => privateMessagePeer(pm, pmAccount!)))
         : new Map<string, string>();
@@ -872,7 +1017,7 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       // delivery range only after reading the snapshot; pending live frames are merged below.
       // Original messageId/createdAt and SQL/Redis history cursors remain unchanged.
       const confirmation = worldId !== null && requestId.length > 0;
-      const count = history.length + privateMessages.length + (worldId === null || confirmation ? 1 : 0);
+      const count = history.length + privateMessages.length + guildRows + (worldId === null || confirmation ? 1 : 0);
       if (count === 0) return;
       const redis = await getRedisClient();
       const end = await runRequiredMutation('publication', '78371529b4f7cc552a93a8c4', { stage: 'primary-write-unconfirmed' }, () => redis.incrBy('relay:seq', count), undefined, undefined, undefined);
@@ -884,7 +1029,11 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       });
       // PM rows sit between the static rows and the terminal marker; they are private events.
       const pmReplay = privateMessages.map((pm, index) => hudPrivateMessageEvent(pm, pmAccount!,
-        pmNames.get(privateMessagePeer(pm, pmAccount!)) ?? 'unknown', end - privateMessages.length + index, true));
+        pmNames.get(privateMessagePeer(pm, pmAccount!)) ?? 'unknown', end - guildRows - privateMessages.length + index, true));
+      const guildReplay = guildAccount
+        ? [hudGuildStateEvent(guildStatus ?? { membership: null, pending: 0 }, end - guildRows),
+          ...guildMessages.map((message, index) => hudGuildMessageEvent(message, guildAccount, end - guildRows + 1 + index, true))]
+        : [];
       if (worldId === null) replay.push({
         id: end, kind: 'chat.message', channel: 'system', messageId: uuidv4(),
         senderUserId: 'system', senderDisplayName: 'FCM', targetUserId: '',
@@ -893,10 +1042,11 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       for (const sub of targets) {
         if (!subscribers.has(sub) || (worldId !== null && sub.worldId !== worldId)) continue;
         const ownPms = sub.supportsHudPrivateMessages && sub.linkedUserId === pmAccount ? pmReplay : [];
+        const ownGuild = sub.supportsHudGuildMessages && sub.linkedUserId === guildAccount ? guildReplay : [];
         const rows = worldId === null
-          ? [...replay.slice(0, -1), ...ownPms, ...replay.slice(-1)]
+          ? [...replay.slice(0, -1), ...ownPms, ...ownGuild, ...replay.slice(-1)]
           : [...replay.slice(0, confirmation ? 1 : 0),
-            ...serverWindowFor(replay.slice(confirmation ? 1 : 0), sub.supportsHudPrivateMessages)];
+            ...serverWindowFor(replay.slice(confirmation ? 1 : 0), sub)];
         for (const event of rows) {
           const cursor = Number(event.id);
           // A PM event already carries its own private carrier; cosmetic encoding would replace it.
@@ -999,6 +1149,26 @@ async function ensurePubSub(): Promise<void> {
           logger.warn({ err }, '[relayHandler] remote HUD private message delivery failed'));
         return;
       }
+      // A guild row stored on another instance: { scope:'guild', memberUserIds, payload:{ chat:message } }.
+      // Guild payloads carry no relaySeq, so the channel fan-out below would ignore them anyway.
+      if (parsed.scope === 'guild') {
+        const guildMessage = envelope.type === 'chat:message' ? readHudGuildMessage(envelope.payload) : null;
+        const memberUserIds = Array.isArray(parsed.memberUserIds)
+          ? parsed.memberUserIds.filter((id): id is string => typeof id === 'string') : [];
+        if (guildMessage) pushHudGuildMessageLocal(guildMessage, memberUserIds).catch(err =>
+          logger.warn({ err }, '[relayHandler] remote HUD guild message delivery failed'));
+        return;
+      }
+      // A guild event raised on another instance ({ scope:'users', userIds, payload:{ type:'guild:*' } })
+      // refreshes the affected players' HUD guild marker here. Other user-scoped payloads stay dashboard-only.
+      if (parsed.scope === 'users') {
+        if (typeof envelope.type === 'string' && envelope.type.startsWith('guild:') && Array.isArray(parsed.userIds)) {
+          const userIds = parsed.userIds.filter((id): id is string => typeof id === 'string').slice(0, 500);
+          if (userIds.length > 0) pushHudGuildStatusLocal(userIds).catch(err =>
+            logger.warn({ err }, '[relayHandler] remote HUD guild status delivery failed'));
+        }
+        return;
+      }
       if (envelope.type !== 'chat:message' && !isScheduledEventEdit) return;
       fanoutRelayLiveChatMessage(envelope, subscribers,
         (subscriber, frame, cursor) => sendSubscriberFrame(subscriber, frame, cursor));
@@ -1025,6 +1195,16 @@ async function ensurePubSub(): Promise<void> {
         && parsed.response && typeof parsed.response === 'object' && !Array.isArray(parsed.response)) {
         pushHudSendReceiptLocal(parsed.relayUserId, parsed.linkedUserId, parsed.response as Record<string, unknown>)
           .catch(err => logger.warn({ err }, '[relayHandler] HUD receipt delivery failed'));
+        return;
+      }
+
+      if (parsed.kind === 'hud-guild-view' && typeof parsed.linkedUserId === 'string'
+        && parsed.linkedUserId.length > 0 && parsed.linkedUserId.length <= 64
+        && Array.isArray(parsed.bodies) && parsed.bodies.length <= HUD_GUILD_VIEW_MAX_EVENTS
+        && parsed.bodies.every(b => typeof b === 'string' && b.startsWith(HUD_GUILD_VIEW_EVENT)
+          && b.length <= 2048)) {
+        pushHudGuildViewLocal(parsed.linkedUserId, parsed.bodies as string[]).catch(err =>
+          logger.warn({ err }, '[relayHandler] remote HUD guild view delivery failed'));
         return;
       }
 
@@ -1577,10 +1757,44 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
   });
 };
 
+  // `/guild <verb> ...` from the HUD: the guild system (directory, roster, settings and every
+  // membership action) through the same guildService rules as the overlay. Views go back as
+  // FCMGUILDVIEW/1 events to the player's guild-capable widgets; the outcome on g=.
+  const guildCommandInput = parseHudGuildCommand(body.trim());
+  if (guildCommandInput) {
+    const wsHandlers = require('../../websocket/handlers') as typeof import('../../websocket/handlers');
+    if (await wsHandlers.checkWsRateLimit(identity.linkedUserId!)) {
+      await reply(errEnvelope('rate_limited', 'Rate limit exceeded. Slow down.', 1000));
+      return;
+    }
+    const guildResult = await runHudGuildCommand(identity.linkedUserId!, guildCommandInput);
+    for (const view of guildResult.views) {
+      await publishHudGuildView(identity.linkedUserId!, view, guildResult.query)
+        .catch(err => logger.warn({ err }, '[relayHandler] HUD guild view publication failed'));
+    }
+    // guildService.notifyUsers refreshes every affected member; this covers the actor's own
+    // widgets on this instance even when an action notifies nobody (withdraw, decline).
+    if (guildResult.changed) await pushHudGuildStatusLocal([identity.linkedUserId!])
+      .catch(err => logger.warn({ err }, '[relayHandler] HUD guild status refresh failed'));
+    await reply({
+      success: true,
+      messageId: uuidv4(),
+      targetUserId: guildResult.feedback
+        ? `FCMHUD/1;g=${encodeURIComponent(guildResult.feedback.slice(0, 180))}` : 'FCMHUD/1',
+    });
+    return;
+  }
+
   // `/c <message>` from the HUD: guild chat through the shared command path.
   // The guild message never enters a community channel; the sender gets the
   // outcome privately on the g= feedback channel.
   if (/^\/c(?:\s|$)/i.test(body.trim())) {
+    // Same per-user limit as guild:send on the website socket (sendGuildMessage leaves it to the transport).
+    const wsHandlers = require('../../websocket/handlers') as typeof import('../../websocket/handlers');
+    if (await wsHandlers.checkWsRateLimit(identity.linkedUserId!)) {
+      await reply(errEnvelope('rate_limited', 'Rate limit exceeded. Slow down.', 1000));
+      return;
+    }
     const guildCommand = await tryHandleCommand(body.trim(), identity.linkedUserId!, identity.fo76Name,
       slugToChannelId(slug) ?? '', slug, null, 0, null);
     const guildFeedback = guildCommand.handled && guildCommand.actionType === 'guild' ? 'Sent to your guild.'
@@ -2297,6 +2511,8 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
   const supportsHudCosmeticsTransport = await tokenSupportsHudCosmeticsTransportDurable(rawToken);
   const supportsHudPrivateMessages = Boolean(identity.linkedUserId)
     && await tokenSupportsHudPrivateMessagesDurable(rawToken);
+  const supportsHudGuildMessages = supportsHudPrivateMessages
+    && await tokenSupportsHudGuildMessagesDurable(rawToken);
 
   const cursor = typeof frame.cursor === 'number' ? frame.cursor : 0;
   const worldId = await getWorldId(identity.userId);
@@ -2308,6 +2524,7 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
     worldId,
     supportsHudCosmeticsTransport,
     supportsHudPrivateMessages,
+    supportsHudGuildMessages,
     initializing: true,
     pendingLiveFrames: [],
     pendingLiveBytes: 0,
@@ -2369,7 +2586,7 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
     try {
       const serverHistory = await getServerHistory(worldId, cursor, SUBSCRIBE_SERVER_HISTORY_LIMIT);
       initialHistory.push(...serverWindowFor(serverHistory as unknown as Array<Record<string, unknown>>,
-        supportsHudPrivateMessages));
+        { supportsHudPrivateMessages, supportsHudGuildMessages }));
     } catch (err) {
       logger.warn({ err, userId: identity.userId }, '[relayHandler] server history backfill on subscribe failed');
     }
@@ -2393,9 +2610,18 @@ async function handleSubscribeInternal(ws: WebSocket, frame: Record<string, unkn
   let privateFrames: PendingLiveFrame[] = [];
   if (supportsHudPrivateMessages) {
     try {
-      privateFrames = await hudPrivateMessageBackfill(identity.linkedUserId!);
+      privateFrames = await hudPrivateMessageBackfill(identity.linkedUserId!,
+        supportsHudGuildMessages ? HUD_GUILD_PM_BACKFILL_LIMIT : HUD_PM_BACKFILL_LIMIT);
     } catch (err) {
       logger.warn({ err, userId: identity.userId }, '[relayHandler] private message backfill on subscribe failed');
+    }
+  }
+  // The guild membership marker and recent guild rows follow for guild-capable widgets.
+  if (supportsHudGuildMessages) {
+    try {
+      privateFrames.push(...await hudGuildBackfill(identity.linkedUserId!));
+    } catch (err) {
+      logger.warn({ err, userId: identity.userId }, '[relayHandler] guild message backfill on subscribe failed');
     }
   }
 

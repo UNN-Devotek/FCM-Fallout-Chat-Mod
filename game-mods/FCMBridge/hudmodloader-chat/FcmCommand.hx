@@ -34,6 +34,9 @@ class FcmCommand {
             // PM is a view of private messages; only a bare `p` selects it. A body after
             // `/p` is never sent anywhere (see FcmPrivateMessage.TAB_SEND_HINT).
             case "p": 6;
+            // GUILD is the player's guild chat; a bare `c` selects it. `/c <message>` is a
+            // guild send handled before the channel parser (FcmGuildChat.command).
+            case "c": 7;
             default: -1;
         };
     }
@@ -49,8 +52,10 @@ class FcmCommand {
         return "HUD COMMANDS (private)\n"
             + "/help — show this guide\n"
             + "/g /t /e /i /r /s <message> — send to General, Trading, Events, Infests, Raids, Server\n"
-            + "g / t / e / i / r / s / p alone — select that tab (p = PM)\n"
+            + "g / t / e / i / r / s alone — select that FALLOUT 76 channel\n"
+            + "c / p alone — open the GUILD or PM tab\n"
             + "Channel-prefixed messages keep your current tab; add text after the prefix.\n"
+            + "/c <message> — send to your guild (on the GUILD tab, just type)\n"
             + "/w <name> <message> — private message an FCM player (/pm /msg /whisper)\n"
             + "/re <message> — reply to your last PM (/reply)\n"
             + "/hide — hide chat; open key restores it\n"
@@ -346,6 +351,8 @@ class FcmCommand {
             case "global", "server", "trade", "events", "infests", "raids":
                 return active == "global" || active == channel;
             case "pm": return active == "pm";
+            // Guild rows live on the GUILD tab and are mirrored into General for members.
+            case "guild": return active == "guild" || active == "global";
             default: return false;
         }
     }

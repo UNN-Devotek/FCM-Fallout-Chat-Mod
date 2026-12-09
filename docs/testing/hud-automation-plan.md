@@ -389,6 +389,41 @@ SWF cannot run in the harness; the relay-side gate (no PM events below 2.10.155)
 backend `relayHandler.test.js` HUD private message tests. GFx rendering of the whisper colour and
 real native input of `/w` remain in-game acceptance.
 
+The provider-paired `guild` scenario (2.10.156) drives guild chat and the main tab row against
+`MockXscal.guildMode`, which mirrors the relay: `/c` answers `Sent to your guild.` on `g=` and
+delivers a `gm=out` row, and the membership marker and guild rows are gated on the reported
+`clientVersion`. It checks the FALLOUT 76 | GUILD | PM main row with the outline shape and a
+channel row without GUILD or PM; GUILD staying out of next/previous until a marker arrives; the
+`gs=0` path (bare `c` opens GUILD on DIRECTORY with `NOT IN A GUILD   DIRECTORY`, the directory is
+requested privately, and neither plain text nor `/c` is sent); the member marker's sub-tab row; history and live guild rows with the live
+one counted unread, mirrored into General and deduplicated on replay; `/c` from General with no
+echo, no public send and the player's own row not counted; viewing GUILD clearing unread and
+showing only guild rows; plain GUILD text sent as `/c`; channel-only commands refused on GUILD;
+and the order FALLOUT 76 channels, GUILD's CHAT / ROSTER / SETTINGS / DIRECTORY, PM for Page
+Up/Down in both directions. `guild-legacy` raises the simulated gate: no marker or row arrives,
+GUILD stays reachable with the `GUILD CHAT` header, plain text still sends `/c` with private
+feedback, and `/guild roster` stays local with a notice (never a public send). The relay-side
+gate, block filtering, cross-instance delivery, rate limit and snapshot budget are covered by the
+backend `relayHandler.test.js` HUD guild chat tests and `hudGuildMessages.test.js`. GFx rendering
+of the main-tab outline remains in-game acceptance.
+
+The provider-paired `guild-system` scenario (2.10.156) drives the guild system against
+`MockXscal`'s simulated `/guild` handler, which answers privately on `g=`, pushes
+`FCMGUILDVIEW/1;` views (the roster in two parts) and a marker with `gp`. It checks the member
+sub-tabs with the `ROSTER (2)` badge; `/guild roster` opening ROSTER with a private request, the
+two-part view reassembled, no chat record created and the feed replaced; Up/Down scrolling the
+view and surviving a re-render; `/guild approve` feedback above the view with the badge dropping
+to 1 and no guild chat row; Page Down to SETTINGS and an MOTD change; DIRECTORY with
+`YOUR GUILD` and a search request; `/guild leave` needing `confirm`, then the `gs=0;gp=1` marker
+switching to `NOT IN A GUILD   DIRECTORY (1)` with invites and JOIN; `/guild roster` refused
+locally without a guild; `/guild join` restoring the member tabs; local `/guild help`; `c`
+returning to chat; and a malformed view event ignored while later rows still arrive, with no
+public send or echo throughout. The guild rules themselves (permissions, confirm prompts, name
+resolution, settings mapping, view contents and chunking) are covered by the backend
+`hudGuildCommands.test.js`, and relay delivery (private views, cross-instance views and marker
+refresh, `rate_limited`) by `relayHandler.test.js`. GFx rendering of view colours remains in-game
+acceptance.
+
 Native acceptance remains required on ZFE and xScal: select General, send `/t message`,
 `/i message`, and `/e message`, then confirm each destination receives one message
 while General stays selected. Send plain text and confirm General receives it. Enter

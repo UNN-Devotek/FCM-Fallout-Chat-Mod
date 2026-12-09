@@ -376,6 +376,10 @@ jobs:
             game-mods/FCMBridge/hudmodloader-chat/FcmPrivateMessage.hx
             game-mods/FCMBridge/hudmodloader-chat/TestFcmPrivateMessage.hx
             game-mods/FCMBridge/hudmodloader-chat/test-private-message.hxml
+            game-mods/FCMBridge/hudmodloader-chat/FcmGuildChat.hx
+            game-mods/FCMBridge/hudmodloader-chat/FcmGuildViewAssembler.hx
+            game-mods/FCMBridge/hudmodloader-chat/TestFcmGuildChat.hx
+            game-mods/FCMBridge/hudmodloader-chat/test-guild-chat.hxml
             game-mods/FCMBridge/hudmenu-chat/test_ba2tool.py
             game-mods/FCMBridge/tools/validate_swf.py
             game-mods/FCMBridge/tools/test_validate_swf.py
@@ -440,6 +444,9 @@ jobs:
       - name: Run FcmPrivateMessage unit tests
         working-directory: game-mods/FCMBridge/hudmodloader-chat
         run: haxe test-private-message.hxml
+      - name: Run FcmGuildChat unit tests
+        working-directory: game-mods/FCMBridge/hudmodloader-chat
+        run: haxe test-guild-chat.hxml
       - name: Run FcmWire unit tests
         working-directory: game-mods/FCMBridge/hudmodloader-chat
         run: haxe test-wire.hxml

@@ -26,6 +26,11 @@ describe('HUD keybind guide', () => {
     expect(guide).toHaveTextContent('/w <name> <message> sends a private message');
     expect(guide).toHaveTextContent('/re <message> replies to your last PM partner');
     expect(guide).toHaveTextContent('/r stays the Raids prefix');
+    expect(within(guide).getByText('GUILD CHAT AND MAIN TABS')).toBeInTheDocument();
+    expect(guide).toHaveTextContent('main tabs: FALLOUT 76, GUILD and PM');
+    expect(guide).toHaveTextContent('/c <message> sends to your guild from any tab');
+    expect(guide).toHaveTextContent('the second row is CHAT, ROSTER, SETTINGS and DIRECTORY');
+    expect(guide).toHaveTextContent('/guild help for the full list');
 
     expect(within(guide).getByText('ZFE OPEN-CHAT KEY')).toBeInTheDocument();
     expect(within(guide).getByText('xSCAL OPEN-CHAT KEY')).toBeInTheDocument();
