@@ -376,6 +376,12 @@ describe('overlay lifecycle and navigation', () => {
     expect(document.title).toContain('Events');
     act(() => command('channel:prev'));
     expect(document.title).toContain('General');
+    // Backwards from the first channel: PM, then the Guild tab (directory only without a guild).
+    // The title names those tabs, not the channel left selected underneath.
+    act(() => command('channel:prev'));
+    expect(document.title).toMatch(/^PM · /);
+    act(() => command('channel:prev'));
+    expect(document.title).toMatch(/^Guild · /);
   });
 
   it('does not reload known channel history when channel metadata changes', async () => {

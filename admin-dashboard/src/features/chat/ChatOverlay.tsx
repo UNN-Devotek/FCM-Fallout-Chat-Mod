@@ -4954,7 +4954,10 @@ export default function ChatOverlay() {
     const allChs = (channelsRaw || []).flatMap(c => [c, ...(c.children || [])]);
     const subCh = allChs.find(c => c.id === activeSubId);
     const mainCh = allChs.find(c => c.id === activeMainId);
-    const channelName = subCh?.name || mainCh?.name || '';
+    // The Guild and PM main tabs are not channels; the last sub-channel stays selected
+    // underneath them, so name the tab itself.
+    const channelName = activeMainId === GUILD_MAIN_ID ? 'Guild' : activeMainId === PM_MAIN_ID ? 'PM'
+      : subCh?.name || mainCh?.name || '';
     document.title = channelName ? `${channelName} · Fallout Chat Mod` : 'Fallout Chat Mod';
   }, [activeMainId, activeSubId, channelsRaw, overlayShell]);
 
