@@ -210,9 +210,11 @@ class MockXscal {
     public static function enqueueInterleavedGuildViews(rosterText:String, settingsText:String):Void {
         if (scenarioEvents == null) scenarioEvents = [];
         if (!widgetReceivesGuild()) return;
+        // Two views, and an older and a newer snapshot of SETTINGS, with their parts mixed.
         var bodies = [
-            ["roster", "il-r", "0", "MEMBERS"], ["settings", "il-s", "0", "SETTINGS"],
-            ["roster", "il-r", "1", rosterText], ["settings", "il-s", "1", settingsText],
+            ["roster", "il-r", "0", "MEMBERS"], ["settings", "il-old", "0", "SETTINGS"],
+            ["settings", "il-s", "0", "SETTINGS"], ["roster", "il-r", "1", rosterText],
+            ["settings", "il-old", "1", "stale settings row"], ["settings", "il-s", "1", settingsText],
         ];
         for (part in bodies) {
             var body = "FCMGUILDVIEW/1;{\"v\":" + jsonText(part[0]) + ",\"s\":" + jsonText(part[1])

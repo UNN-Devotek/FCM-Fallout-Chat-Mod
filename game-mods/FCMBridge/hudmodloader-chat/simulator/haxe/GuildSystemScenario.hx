@@ -198,8 +198,8 @@ class GuildSystemScenario {
     }
 
     /**
-     * Interleaved view parts both complete; an unchanged marker (someone else changed the guild)
-     * refreshes the open view; a guild row arriving after a not-a-member marker keeps it.
+     * Interleaved view parts (two views, and two snapshots of one view) all complete; an
+     * unchanged marker (someone else changed the guild) refreshes the open view.
      */
     static function refreshAndLateRows(widget:FCMChatWidget, provider:String, publicBefore:Int):Void {
         widget.handleSubmittedText("/guild settings");
@@ -210,6 +210,7 @@ class GuildSystemScenario {
                 var roster = widget._guildViewRows[FcmGuildChat.VIEW_ROSTER];
                 check("the interleaved roster also completed", roster != null && roster.length == 2
                     && roster[1].text == "interleaved roster row");
+                check("the newer settings snapshot replaced the older one", !shown(widget, "stale settings row"));
 
                 // Past the refresh throttle, an unchanged marker asks for the open view again.
                 widget._guildViewRequestedAt = -100000.0;
@@ -217,17 +218,35 @@ class GuildSystemScenario {
                 MockXscal.enqueueGuildState(true, widget._guildTag, widget._guildName, widget._guildPending);
                 waitFor(provider, "refresh on unchanged marker", function() return MockXscal.guildViewRequestCount == requests + 1
                         && MockXscal.lastGuildSystemBody == "/guild view settings", function():Void {
-                    MockXscal.enqueueGuildState(false);
-                    waitFor(provider, "kicked", function() return widget._guildState == FcmGuildChat.STATE_NONE, function():Void {
-                        var recordsBefore = widget._records.length;
-                        MockXscal.enqueueIncomingGuild("gm-late-1", "Bob", "sent before the kick");
-                        waitFor(provider, "late row", function() return widget._records.length == recordsBefore + 1, function():Void {
-                            check("a late row keeps the not-a-member state", widget._guildState == FcmGuildChat.STATE_NONE
-                                && StringTools.startsWith(subTabs(widget), "NOT IN A GUILD"));
-                            noPublicTraffic(widget, publicBefore);
-                            flash.Lib.trace("GUILD-SYSTEM PASS " + provider);
-                        });
-                    });
+                    deferredRefreshAndLateRows(widget, provider, publicBefore);
+                });
+            });
+        });
+    }
+
+    /**
+     * Inside the refresh throttle further changes are deferred, not dropped: two markers make one
+     * refresh about 3 s later. Then a guild row arriving after a not-a-member marker keeps it.
+     */
+    static function deferredRefreshAndLateRows(widget:FCMChatWidget, provider:String, publicBefore:Int):Void {
+        var deferredFrom = MockXscal.guildViewRequestCount;
+        var markedAt = flash.Lib.getTimer();
+        widget._guildViewRequestedAt = markedAt;
+        MockXscal.enqueueGuildState(true, widget._guildTag, widget._guildName, widget._guildPending);
+        MockXscal.enqueueGuildState(true, widget._guildTag, widget._guildName, widget._guildPending);
+        waitFor(provider, "deferred refresh", function() return MockXscal.guildViewRequestCount > deferredFrom, function():Void {
+            check("the deferred refresh waited for the throttle", flash.Lib.getTimer() - markedAt >= 2000);
+            check("two markers inside the throttle make one refresh", MockXscal.guildViewRequestCount == deferredFrom + 1
+                && MockXscal.lastGuildSystemBody == "/guild view settings");
+            MockXscal.enqueueGuildState(false);
+            waitFor(provider, "kicked", function() return widget._guildState == FcmGuildChat.STATE_NONE, function():Void {
+                var recordsBefore = widget._records.length;
+                MockXscal.enqueueIncomingGuild("gm-late-1", "Bob", "sent before the kick");
+                waitFor(provider, "late row", function() return widget._records.length == recordsBefore + 1, function():Void {
+                    check("a late row keeps the not-a-member state", widget._guildState == FcmGuildChat.STATE_NONE
+                        && StringTools.startsWith(subTabs(widget), "NOT IN A GUILD"));
+                    noPublicTraffic(widget, publicBefore);
+                    flash.Lib.trace("GUILD-SYSTEM PASS " + provider);
                 });
             });
         });

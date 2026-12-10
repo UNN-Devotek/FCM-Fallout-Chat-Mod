@@ -217,6 +217,7 @@ jest.mock('../src/services/supporterSyncService', () => ({
 
 jest.mock('../src/services/userRoleService', () => ({
   getEffectiveRole: jest.fn().mockResolvedValue('user'),
+  readEffectiveRole: jest.fn().mockResolvedValue('user'),
   isPrivilegedRole: jest.fn((role) => ['moderator', 'admin', 'owner'].includes(role)),
   isProtectedTarget: jest.fn().mockResolvedValue(false),
 }));
@@ -2912,7 +2913,10 @@ describe('relay WebSocket ops', () => {
       const muter = await registerLinked('ObsMuter', GUILD_VERSION);
       const player = await registerLinked('ObsPlayer', GUILD_VERSION);
       const staff = new Set([moderator.accountId, muter.accountId]);
-      roleService.getEffectiveRole.mockImplementation(async (id) => (staff.has(id) ? 'moderator' : 'user'));
+      const roleOf = async (id) => (staff.has(id) ? 'moderator' : 'user');
+      roleService.getEffectiveRole.mockImplementation(roleOf);
+      roleService.readEffectiveRole.mockImplementation(roleOf);
+      require('../src/services/relay/relayHandler').resetGuildObserverRoles();
       mutes.getMutedGuildIds.mockImplementation(async (viewer) => new Set(viewer === muter.accountId ? [GUILD.guildId] : []));
       try {
         const subs = { sender: await subscribe(sender.token), moderator: await subscribe(moderator.token),
@@ -2930,8 +2934,15 @@ describe('relay WebSocket ops', () => {
           expect(quiet.msgs.some((msg) => msg.event?.body === 'watch this')).toBe(false);
         }
 
-        // Demoted: the role is re-read per message, so the next row is not observed.
+        // A failed role lookup is not a demotion: the moderator keeps observing.
+        require('../src/services/relay/relayHandler').resetGuildObserverRoles();
+        roleService.readEffectiveRole.mockRejectedValueOnce(new Error('db down'));
+        guildModule().notifyHudGuildMessage(livePayload('gm-obs-1', sender.accountId, 'during outage'), [sender.accountId]);
+        await waitFor(() => subs.moderator.msgs.some((msg) => msg.event?.body === 'during outage'));
+
+        // Demoted: once the short role cache lapses, the next row is not observed.
         staff.delete(moderator.accountId);
+        require('../src/services/relay/relayHandler').resetGuildObserverRoles();
         guildModule().notifyHudGuildMessage(livePayload('gm-obs-2', sender.accountId, 'after demotion'), [sender.accountId]);
         await waitFor(() => guildEvents(subs.sender.msgs).some((msg) => msg.event?.body === 'after demotion'));
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -2939,6 +2950,7 @@ describe('relay WebSocket ops', () => {
         Object.values(subs).forEach(({ ws }) => ws.close());
       } finally {
         roleService.getEffectiveRole.mockReset().mockResolvedValue('user');
+        roleService.readEffectiveRole.mockReset().mockResolvedValue('user');
         mutes.getMutedGuildIds.mockReset().mockResolvedValue(new Set());
       }
     });
@@ -3087,6 +3099,21 @@ describe('relay WebSocket ops', () => {
       expect(viewEvents(sub.msgs)).toHaveLength(1);
       expect(stateEvents(sub.msgs)).toHaveLength(statesBefore);
       sub.ws.close();
+    });
+
+    test('a widget older than the guild views gets an update notice instead of a silent reply', async () => {
+      const legacy = await registerLinked('GuildSystemOldWidget', '2.10.155');
+      commandsModule().runHudGuildCommand.mockResolvedValue({ feedback: '', views: ['roster'], query: '', changed: false });
+      const { ws, msgs } = await conn();
+      const res = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token: legacy.token, channel: 'global', body: '/guild roster' }));
+      expect(res).toMatchObject({ success: true,
+        targetUserId: `FCMHUD/1;g=${encodeURIComponent('Guild views need HUD 2.10.156 or newer. Update the HUD mod.')}` });
+      // Action feedback is kept as is.
+      commandsModule().runHudGuildCommand.mockResolvedValue({ feedback: 'You left [VT] Vault Tec.', views: ['directory'], query: '', changed: true });
+      msgs.length = 0;
+      const action = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token: legacy.token, channel: 'global', body: '/guild leave confirm' }));
+      expect(action.targetUserId).toBe(`FCMHUD/1;g=${encodeURIComponent('You left [VT] Vault Tec.')}`);
+      ws.close();
     });
 
     test('a chat-muted player can still run /guild, but not chat', async () => {

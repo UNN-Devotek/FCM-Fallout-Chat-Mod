@@ -85,6 +85,7 @@ import {
 import {
   HUD_GUILD_VIEW_EVENT,
   HUD_GUILD_VIEW_MAX_EVENTS,
+  HUD_GUILD_VIEWS_NEED_UPDATE,
   buildHudGuildView,
   hudGuildViewBodies,
   parseHudGuildCommand,
@@ -115,7 +116,7 @@ import {
 } from './relayLiveFanout';
 import { relayMissedPongLimit, shouldReapSubscriber, supersededSubscriptions } from './relaySubscriberLiveness';
 import { engineEvaluate } from '../autoModEngine';
-import { getEffectiveRole, isPrivilegedRole } from '../userRoleService';
+import { getEffectiveRole, isPrivilegedRole, readEffectiveRole } from '../userRoleService';
 import {
   publishRebind,
   publishHistoryResync,
@@ -703,37 +704,81 @@ async function pushHudGuildMessageLocal(message: HudGuildMessage, memberUserIds:
     && sub.ws.readyState === 1 && sub.linkedUserId !== null && !members.has(sub.linkedUserId));
   if (targets.length === 0 && observers.length === 0) return;
   return runRequiredPublicationPrerequisite('relay-guild-message:local-delivery', async () => {
-    const blockedBy = new Map<string, boolean>();
-    for (const viewer of new Set([...targets, ...observers].map(sub => sub.linkedUserId!))) {
-      blockedBy.set(viewer, (await getBlockedIds(viewer)).has(message.senderId));
-    }
-    const label = observers.length > 0 ? await hudGuildObserverLabel(message.guildId) : null;
-    const mutedBy = new Map<string, boolean>();
-    if (label) {
-      for (const viewer of new Set(observers.map(sub => sub.linkedUserId!))) {
-        // The role is re-read (Redis-cached) per message, so a demoted moderator stops observing
-        // without reconnecting; the subscribe-time flag only narrows who is checked.
-        if (!isPrivilegedRole(await getEffectiveRole(viewer))) {
-          mutedBy.set(viewer, true);
-          for (const sub of observers) if (sub.linkedUserId === viewer) sub.guildObserver = false;
-          continue;
-        }
-        mutedBy.set(viewer, (await getMutedGuildIds(viewer)).has(message.guildId));
+    // Members first: the observer checks below never delay the guild's own frames.
+    if (targets.length > 0) {
+      const blockedBy = await senderBlockedBy(message.senderId, targets);
+      const cursor = await nextRelaySeq();
+      for (const sub of targets) {
+        if (blockedBy.get(sub.linkedUserId!)) continue;
+        const event = hudGuildMessageEvent(message, sub.linkedUserId!, cursor);
+        if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
       }
     }
-    const cursor = await nextRelaySeq();
-    for (const sub of targets) {
-      if (blockedBy.get(sub.linkedUserId!)) continue;
-      const event = hudGuildMessageEvent(message, sub.linkedUserId!, cursor);
-      if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
-    }
+    if (observers.length === 0) return;
+    const label = await hudGuildObserverLabel(message.guildId);
     if (!label) return;
-    for (const sub of observers) {
-      if (blockedBy.get(sub.linkedUserId!) || mutedBy.get(sub.linkedUserId!)) continue;
+    const viewers = [...new Set(observers.map(sub => sub.linkedUserId!))];
+    const skip = new Map<string, boolean>();
+    await Promise.all(viewers.map(async (viewer) => {
+      // A demoted moderator stops observing without reconnecting; the subscribe-time flag only
+      // narrows who is checked. A failed lookup keeps the viewer observing for now.
+      if (!await guildObserverStillStaff(viewer)) {
+        skip.set(viewer, true);
+        for (const sub of observers) if (sub.linkedUserId === viewer) sub.guildObserver = false;
+        return;
+      }
+      const [blocked, muted] = await Promise.all([
+        getBlockedIds(viewer).then(ids => ids.has(message.senderId)),
+        getMutedGuildIds(viewer).then(ids => ids.has(message.guildId)),
+      ]);
+      skip.set(viewer, blocked || muted);
+    }));
+    const watching = observers.filter(sub => !skip.get(sub.linkedUserId!) && sub.ws.readyState === 1);
+    if (watching.length === 0) return;
+    const cursor = await nextRelaySeq();
+    for (const sub of watching) {
       const event = hudGuildObserverEvent(message, label, cursor);
       if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
     }
   });
+}
+
+async function senderBlockedBy(senderId: string, subs: SubscriberState[]): Promise<Map<string, boolean>> {
+  const blockedBy = new Map<string, boolean>();
+  await Promise.all([...new Set(subs.map(sub => sub.linkedUserId!))].map(async (viewer) => {
+    blockedBy.set(viewer, (await getBlockedIds(viewer)).has(senderId));
+  }));
+  return blockedBy;
+}
+
+/** How long a moderator's staff check is reused across guild messages on this instance. */
+const GUILD_OBSERVER_ROLE_TTL_MS = 30_000;
+const guildObserverRoles = new Map<string, { staff: boolean; at: number }>();
+
+/** Test hook: forget cached observer staff checks. */
+export function resetGuildObserverRoles(): void {
+  guildObserverRoles.clear();
+}
+
+/**
+ * Whether an observing moderator is still staff. Only a definite non-staff answer returns
+ * false; a lookup failure keeps the previous answer (or true), so an outage never switches
+ * observing off.
+ */
+async function guildObserverStillStaff(userId: string, now = Date.now()): Promise<boolean> {
+  const cached = guildObserverRoles.get(userId);
+  if (cached && now - cached.at < GUILD_OBSERVER_ROLE_TTL_MS) return cached.staff;
+  try {
+    const staff = isPrivilegedRole(await readEffectiveRole(userId));
+    guildObserverRoles.set(userId, { staff, at: now });
+    if (guildObserverRoles.size > 1000) {
+      for (const [id, entry] of guildObserverRoles) if (now - entry.at >= GUILD_OBSERVER_ROLE_TTL_MS) guildObserverRoles.delete(id);
+    }
+    return staff;
+  } catch (err) {
+    logger.warn({ err, userId }, '[relayHandler] guild observer role check failed; still observing');
+    return cached?.staff ?? true;
+  }
 }
 
 registerHudGuildMessageDelivery((message, memberUserIds) => {
@@ -1807,11 +1852,15 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
     // widgets on this instance even when an action notifies nobody (withdraw, decline).
     if (guildResult.changed) await pushHudGuildStatusLocal([identity.linkedUserId!])
       .catch(err => logger.warn({ err }, '[relayHandler] HUD guild status refresh failed'));
+    // A widget older than the guild views (PM-capable 2.10.155) never shows the view it asked
+    // for, so it gets a notice instead of a silent reply.
+    const guildFeedback = guildResult.feedback
+      || (guildResult.views.length > 0 && !await tokenSupportsHudGuildMessagesDurable(rawToken)
+        ? HUD_GUILD_VIEWS_NEED_UPDATE : '');
     await reply({
       success: true,
       messageId: uuidv4(),
-      targetUserId: guildResult.feedback
-        ? `FCMHUD/1;g=${encodeHudCarrierText(guildResult.feedback, 180)}` : 'FCMHUD/1',
+      targetUserId: guildFeedback ? `FCMHUD/1;g=${encodeHudCarrierText(guildFeedback, 180)}` : 'FCMHUD/1',
     });
     return;
   }
@@ -1885,7 +1934,7 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
     await reply({
       success: true,
       messageId: uuidv4(),
-      targetUserId: `FCMHUD/1;g=${encodeURIComponent(hudGiveawayFeedback(result))}`,
+      targetUserId: `FCMHUD/1;g=${encodeHudCarrierText(hudGiveawayFeedback(result), 180)}`,
     });
     return;
   }

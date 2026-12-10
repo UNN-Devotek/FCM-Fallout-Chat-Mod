@@ -55,6 +55,15 @@ class FcmGuildChat {
         return current == STATE_UNKNOWN ? STATE_MEMBER : current;
     }
 
+    /** Minimum gap between view refreshes the player did not ask for. */
+    public static inline var VIEW_REFRESH_GAP_MS:Float = 3000;
+
+    /** How long a refresh must wait after the last view request (0 = send now). */
+    public static function refreshDelay(now:Float, lastRequestAt:Float):Float {
+        var wait = lastRequestAt + VIEW_REFRESH_GAP_MS - now;
+        return wait > 0 ? wait : 0;
+    }
+
     public static inline var NOT_MEMBER_NOTICE:String =
         "You are not in a guild. Open the GUILD tab's DIRECTORY to join or create one.";
     public static inline var NO_RELAY_SUPPORT:String =

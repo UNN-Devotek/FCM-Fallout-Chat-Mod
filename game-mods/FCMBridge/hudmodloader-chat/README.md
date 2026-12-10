@@ -452,7 +452,8 @@ shows invites, the player's applications and up to 20 guilds by activity with th
 player can take. Each view ends with the commands the player's rank may use. Opening a view asks
 the relay for it; the last copy stays on screen until the fresh one arrives, and every marker
 (the relay re-sends it after any guild event, changed or not) refreshes an open view at most every
-three seconds. After the first marker only markers change membership. Up/Down scroll the open view
+three seconds; a marker inside that window schedules one refresh at its end. An older snapshot of
+a view never replaces a newer one. After the first marker only markers change membership. Up/Down scroll the open view
 a line at a time. View events never become chat rows.
 
 `/guild <verb> ...` (or `.guild`) runs any guild action from any tab: `roster`, `settings`,

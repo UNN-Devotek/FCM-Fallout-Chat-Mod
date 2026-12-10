@@ -326,6 +326,8 @@ class FCMChatWidget extends MovieClip {
     var _guildViewQuery:String   = "";  // directory search text
     var _guildViewScrollV:Int    = 1;
     var _guildViewRequestedAt:Float = -100000.0;
+    /** A throttled view refresh waits here instead of being dropped. */
+    var _guildViewRefreshTimer:Timer = null;
     var _lastFo76Idx:Int         = 0;   // FALLOUT 76 channel restored when that main tab is chosen
 
     // ── Hide state (CAP-011) ────────────────────────────────────────────────────
@@ -748,6 +750,7 @@ class FCMChatWidget extends MovieClip {
 
         stopAutoHideTimer();
         stopConfigTimer();
+        if (_guildViewRefreshTimer != null) { _guildViewRefreshTimer.stop(); _guildViewRefreshTimer = null; }
         stopPollTimer();
         stopEchoPollTimer();
         stopServerHistoryDrain();
@@ -1883,13 +1886,35 @@ class FCMChatWidget extends MovieClip {
         zfeLog("info", "guild", "view " + FcmGuildChat.VIEW_SLUGS[view]);
     }
 
-    /** Ask the relay for a view; a refresh without a user action is throttled. */
+    /**
+     * Ask the relay for a view. A refresh without a user action is throttled: inside the window it
+     * is deferred (one pending refresh, for whatever view is open when it fires), never dropped.
+     */
     function requestGuildView(view:Int, query:String, userAction:Bool):Void {
         if (!FcmGuildChat.relaySupportsViews(_guildState) || view == FcmGuildChat.VIEW_CHAT || view == FcmGuildChat.VIEW_HELP) return;
         var now:Float = flash.Lib.getTimer();
-        if (!userAction && now - _guildViewRequestedAt < 3000) return;
+        var wait:Float = FcmGuildChat.refreshDelay(now, _guildViewRequestedAt);
+        if (!userAction && wait > 0) {
+            if (_guildViewRefreshTimer == null) {
+                _guildViewRefreshTimer = new Timer(Std.int(wait) + 1, 1);
+                _guildViewRefreshTimer.addEventListener(TimerEvent.TIMER_COMPLETE, function(_) { runDeferredGuildRefreshSafely(); });
+                _guildViewRefreshTimer.start();
+            }
+            return;
+        }
+        if (_guildViewRefreshTimer != null) { _guildViewRefreshTimer.stop(); _guildViewRefreshTimer = null; }
         _guildViewRequestedAt = now;
         sendMessage(FcmGuildChat.viewCommand(view, query), 0);
+    }
+
+    function runDeferredGuildRefreshSafely():Void {
+        if (_disposed) return;
+        try {
+            _guildViewRefreshTimer = null;
+            if (isGuildViewShown()) requestGuildView(_guildView, _guildViewQuery, false);
+        } catch (err:Dynamic) {
+            zfeLog("warn", "guild", "deferred view refresh isolated: " + clip200(Std.string(err)));
+        }
     }
 
     function isGuildViewShown():Bool {

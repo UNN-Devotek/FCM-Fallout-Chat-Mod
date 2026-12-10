@@ -25,9 +25,12 @@
   stops them for that moderator (server-side list `guild:observer-mutes:<userId>`).
 - Simulator mock: approving an applicant now removes them from the pending list, and the
   `guild-system` scenario also covers the help width, moderator section, observed rows and mute.
-- Review fixes: each relay view is assembled separately (`FcmGuildViewAssembler`), so two views
-  whose parts arrive interleaved both complete; an unchanged marker (someone else kicked, promoted
-  or changed the MOTD) refreshes an open view, throttled to three seconds; once a marker has
+- Review fixes: each relay view and each snapshot is assembled separately
+  (`FcmGuildViewAssembler`), so two views, or two snapshots of one view, whose parts arrive
+  interleaved all complete, and an older snapshot never replaces a newer one; an unchanged marker
+  (someone else kicked, promoted or changed the MOTD) refreshes an open view, throttled to three
+  seconds, with a change inside the window deferred to its end rather than dropped
+  (`FcmGuildChat.refreshDelay`); once a marker has
   arrived a guild row no longer sets membership (`FcmGuildChat.stateAfterRow`), so a row sent just
   before a kick cannot undo it. Covered by `test-guild-chat.hxml` and the `guild-system` scenario.
 - Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe

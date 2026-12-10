@@ -130,7 +130,8 @@ server-side.
 - On multi-instance deployments the Redis pub/sub `scope:'guild'` subscriber on each instance performs the same local privileged fan-out.
 - **Double-send prevention:** if a privileged user IS a member, the member path delivers the message (without `_modObserver`) and the observer path skips them.
 - **In-game HUD (widget 2.10.156+).** A staff subscriber (role checked at relay subscribe and
-  again, Redis-cached, for every row, so a demotion takes effect at once) that is
+  again as rows arrive, reused for 30 seconds, so a demotion takes effect within that time; a
+  failed lookup is not treated as a demotion) that is
   not a member receives each guild row as a private observed event (`gm=obs`, guild tag or name in
   `gt`). The widget shows it in General only, never on the GUILD tab and never as unread. Rows from
   senders the moderator blocked are skipped. History replay is not observed.
@@ -146,9 +147,12 @@ Moderators can hide one guild's chat from their General feed:
   `/guild muted` (list). The relay stores this list per moderator in the Redis set
   `guild:observer-mutes:<userId>` (at most 200 guilds; `guildObserverMutes.ts`) and filters
   observed HUD rows with it. The overlay command also sends the verb so both lists match.
-  `/guild unmute` also finds a disbanded guild, and disbanded guilds are dropped from the list.
+  `/guild unmute` also finds a disbanded guild on the moderator's own list by its former tag or
+  name, and disbanded guilds are dropped from the list.
   Non-staff get `Only moderators can mute guild chats.`
 - **Banned accounts** cannot run any `/guild` command on any surface, including Discord.
+- **Rate limits:** HUD and Discord `/guild` actions spend per-account budgets with the same limits
+  as the REST routes (create 4, join/leave 8, other changes 15 per minute; `guildActionRateLimit.ts`).
 
 ### Hard authorization boundaries
 

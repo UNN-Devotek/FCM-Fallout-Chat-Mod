@@ -52,7 +52,9 @@ import {
 } from '../guilds/guildPolicy';
 import { GUILD_OBSERVER_MUTE_LIMIT, getMutedGuildIds, setGuildObserverMute } from '../guilds/guildObserverMutes';
 import { getEffectiveRole, isPrivilegedRole } from '../userRoleService';
+import { GUILD_ACTION_LIMITED_MESSAGE, consumeGuildAction, type GuildActionBucket } from '../guilds/guildActionRateLimit';
 import { resolvePrivateMessageRecipient } from './hudPrivateMessages';
+import { MIN_HUD_GUILD_MESSAGES_VERSION } from './clientCapability';
 
 export const HUD_GUILD_VIEW_EVENT = 'FCMGUILDVIEW/1;';
 /** Largest view event body; production nameplate events already carry bodies of this size. */
@@ -63,6 +65,8 @@ export const HUD_GUILD_VIEW_ROW_MAX = 110;
 export const HUD_GUILD_DIRECTORY_LIMIT = 20;
 export const HUD_GUILD_ROSTER_LIMIT = 60;
 export const HUD_GUILD_USAGE = 'Guild commands: /guild help';
+/** Reply to a view command from a widget older than the guild views (2.10.156). */
+export const HUD_GUILD_VIEWS_NEED_UPDATE = `Guild views need HUD ${MIN_HUD_GUILD_MESSAGES_VERSION} or newer. Update the HUD mod.`;
 
 export type HudGuildView = 'roster' | 'settings' | 'directory';
 export type HudGuildRowKind = 'h' | 't' | 'a' | 'o' | 'd' | 'w';
@@ -294,16 +298,28 @@ function result(feedback: string, views: HudGuildView[] = [], changed = false, q
 
 /**
  * A live guild by tag (case-insensitive), otherwise by exact name; a tag always wins, so
- * `ash` finds [ASH] before a guild named "Ash". `includeDisbanded` also finds disbanded guilds
- * (only for unmuting one).
+ * `ash` finds [ASH] before a guild named "Ash".
  */
-async function findGuild(ref: string, includeDisbanded = false) {
+async function findGuild(ref: string) {
   const wanted = unquote(ref);
   if (!wanted) return null;
-  const live = includeDisbanded ? {} : { disbandedAt: null };
   const select = { id: true, name: true, tag: true };
-  return await prisma.guild.findFirst({ where: { ...live, tagNormalized: wanted.toUpperCase() }, select })
-    ?? prisma.guild.findFirst({ where: { ...live, name: { equals: wanted, mode: 'insensitive' } }, select });
+  return await prisma.guild.findFirst({ where: { disbandedAt: null, tagNormalized: wanted.toUpperCase() }, select })
+    ?? prisma.guild.findFirst({ where: { disbandedAt: null, name: { equals: wanted, mode: 'insensitive' } }, select });
+}
+
+/**
+ * A guild on the moderator's own mute list by its tag or name, disbanded or not. Disbanding
+ * clears the lookup columns, so this matches the kept display tag and name, and only among the
+ * guilds this moderator muted (a live guild that reused the name is never touched).
+ */
+async function findMutedGuild(userId: string, ref: string) {
+  const wanted = unquote(ref);
+  const ids = [...await getMutedGuildIds(userId)];
+  if (!wanted || ids.length === 0) return null;
+  const select = { id: true, name: true, tag: true };
+  return await prisma.guild.findFirst({ where: { id: { in: ids }, tag: { equals: wanted, mode: 'insensitive' } }, select })
+    ?? prisma.guild.findFirst({ where: { id: { in: ids }, name: { equals: wanted, mode: 'insensitive' } }, select });
 }
 
 /** A member of the actor's guild by the name the roster shows (or a name FCM shows in chat). */
@@ -325,6 +341,11 @@ async function findMember(userId: string, guildId: string, name: string): Promis
 async function requireGuild(userId: string): Promise<Membership | string> {
   const membership = await getMembership(userId);
   return membership ?? 'You are not in a guild.';
+}
+
+/** Spend one action from the account's budget (see guildActionRateLimit), or refuse it. */
+async function spendAction(userId: string, bucket: GuildActionBucket): Promise<void> {
+  if (!await consumeGuildAction(userId, bucket)) throw new GuildError(429, GUILD_ACTION_LIMITED_MESSAGE);
 }
 
 function confirmPrompt(command: string, what: string): HudGuildCommandResult {
@@ -363,6 +384,7 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
     case 'create': {
       const match = /^(\S+)\s+([\s\S]+)$/.exec(rest);
       if (!match) return result('Usage: /guild create <TAG> <name>');
+      await spendAction(userId, 'create');
       const guild = await createGuild(userId, { tag: match[1].toUpperCase(), name: unquote(match[2]) });
       return result(`Created ${guildLabel(guild)}. You are the Guild Master.`, ['settings', 'directory'], true);
     }
@@ -371,6 +393,7 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
       const ref = split.ref;
       const message = split.tail;
       if (!ref.trim()) return result(`Usage: /guild ${verb} <TAG>`);
+      await spendAction(userId, 'join');
       const guild = await findGuild(ref);
       if (!guild) return result(`No guild has the tag or name ${unquote(ref)}.`);
       const label = guildLabel(guild);
@@ -403,6 +426,7 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
         return confirmPrompt(`/guild ${verb}`, verb === 'leave' ? `leave ${name}`
           : verb === 'disband' ? `disband ${name} for everyone` : `claim leadership of ${name}`);
       }
+      await spendAction(userId, verb === 'leave' ? 'join' : 'manage');
       if (verb === 'leave') await leaveGuild(userId, membership.guildId);
       else if (verb === 'disband') await disbandGuild(membership.guildId, userId);
       else await claimLeadership(userId, membership.guildId);
@@ -414,6 +438,7 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
       if (typeof membership === 'string') return result(membership);
       const name = unquote(rest);
       if (!name) return result('Usage: /guild invite <name>');
+      await spendAction(userId, 'manage');
       const resolved = await resolvePrivateMessageRecipient(name);
       if (resolved.kind === 'none') return result(`No FCM player named ${name}.`);
       if (resolved.kind === 'many') return result(`More than one FCM player is named ${name}. Use the overlay to invite them.`);
@@ -431,6 +456,7 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
         return confirmPrompt(`/guild ${verb} ${member.name}`, verb === 'kick'
           ? `remove ${member.name} from the guild` : `make ${member.name} the Guild Master (you become an Officer)`);
       }
+      await spendAction(userId, 'manage');
       if (verb === 'kick') {
         await kickMember(userId, membership.guildId, member.userId);
         return result(`${member.name} was removed from the guild.`, ['roster'], true);
@@ -447,6 +473,7 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
       if (typeof membership === 'string') return result(membership);
       const name = unquote(rest);
       if (!name) return result(`Usage: /guild ${verb} <name>`);
+      await spendAction(userId, 'manage');
       const applications = await listApplications(userId, membership.guildId);
       const matches = applications.filter(entry => entry.applicantName.toLowerCase() === name.toLowerCase());
       if (matches.length === 0) return result(`No pending application from ${name}.`);
@@ -481,8 +508,8 @@ async function observerMuteCommand(userId: string, verb: string, rest: string): 
   const ref = unquote(rest);
   if (!ref) return result(`Usage: /guild ${verb} <TAG>`);
   const muted = verb === 'mute';
-  // Unmute also finds a disbanded guild, so a stale entry can always be removed.
-  const guild = await findGuild(ref, !muted);
+  // Unmute also looks through the moderator's own list, so a disbanded guild can be removed.
+  const guild = muted ? await findGuild(ref) : await findMutedGuild(userId, ref) ?? await findGuild(ref);
   if (!guild) return result(`No guild has the tag or name ${ref}.`);
   if (!await setGuildObserverMute(userId, guild.id, muted)) {
     // Disbanded guilds no longer count: drop them and try once more.
@@ -562,6 +589,7 @@ async function settingsCommand(userId: string, verb: string, rest: string): Prom
   const value = unquote(rest);
   const clear = value.toLowerCase() === 'clear';
   const save = async (body: Record<string, unknown>, feedback: string) => {
+    await spendAction(userId, 'manage');
     await updateGuild(userId, membership.guildId, body);
     return result(feedback, ['settings'], true);
   };

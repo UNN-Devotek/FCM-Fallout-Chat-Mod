@@ -72,6 +72,8 @@ first-class slash commands, and every answer is ephemeral:
   text; `join`, `apply`, `invite`, `approve`, `kick`, `leave confirm` and the rest answer with the
   action's result. Without an option it lists the commands, with a MODERATORS section for staff
   (`mute`, `unmute`, `muted`).
+  Actions spend the same per-account budgets as the HUD (create 4, join/leave 8, other changes 15
+  per minute; `guildActionRateLimit.ts`).
 - `/fcm command:"/guild ..."` and `/fcm command:"/c ..."` are private as well. The response is one Discord embed when it
 fits (with private continuation embeds only if future command growth requires them).
 `/appearance` explains

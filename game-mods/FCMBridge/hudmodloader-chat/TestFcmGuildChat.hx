@@ -152,6 +152,25 @@ class TestFcmGuildChat {
         var settingsDone = mixed.accept(settingsB);
         check("interleaved views both complete", rosterDone != null && rosterDone.length == 2 && rosterDone[1].text == "r-b"
             && settingsDone != null && settingsDone.length == 2 && settingsDone[0].text == "s-a");
+        var snap = function(id:String, i:Int, text:String)
+            return FcmGuildChat.parseViewPart('FCMGUILDVIEW/1;{"v":"roster","s":"' + id + '","i":' + i + ',"n":2,"r":[["t","' + text + '"]]}');
+        var same = new FcmGuildViewAssembler();
+        check("two snapshots of one view: first parts wait", same.accept(snap("o", 0, "old-a")) == null && same.accept(snap("n", 0, "new-a")) == null);
+        var oldDone = same.accept(snap("o", 1, "old-b"));
+        var newDone = same.accept(snap("n", 1, "new-b"));
+        check("interleaved snapshots of one view both complete, older first", oldDone != null && oldDone[1].text == "old-b"
+            && newDone != null && newDone[0].text == "new-a" && newDone[1].text == "new-b");
+        var newerFirst = new FcmGuildViewAssembler();
+        newerFirst.accept(snap("o", 0, "old-a"));
+        newerFirst.accept(snap("n", 0, "new-a"));
+        check("newer snapshot completes", newerFirst.accept(snap("n", 1, "new-b")) != null);
+        check("an older snapshot finishing later never replaces a newer one", newerFirst.accept(snap("o", 1, "old-b")) == null);
+        var crowded = new FcmGuildViewAssembler();
+        for (k in 0...(FcmGuildViewAssembler.MAX_PENDING_PER_VIEW + 1)) crowded.accept(snap("c" + k, 0, "x"));
+        check("the oldest unfinished snapshot is dropped past the cap", crowded.accept(snap("c0", 1, "x")) == null
+            && crowded.accept(snap("c1", 1, "x")) != null);
+        check("refresh sends at once past the throttle", FcmGuildChat.refreshDelay(10000, 5000) == 0);
+        check("refresh inside the throttle waits out the rest", FcmGuildChat.refreshDelay(6000, 5000) == 2000);
         check("a row proves membership before the first marker",
             FcmGuildChat.stateAfterRow(FcmGuildChat.STATE_UNKNOWN) == FcmGuildChat.STATE_MEMBER);
         check("a late row never overrides a not-a-member marker",
