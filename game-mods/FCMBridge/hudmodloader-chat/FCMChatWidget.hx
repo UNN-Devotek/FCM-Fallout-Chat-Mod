@@ -525,6 +525,15 @@ class FCMChatWidget extends MovieClip {
     // controller player back to keyboard and mouse until alt-tab. The physical open key
     // therefore arms the session on key-down and begins it on key-up.
     var _xscalOpenOnReleaseKey:Int = 0;
+    // Input.IsKeyPressed reads GetAsyncKeyState, which reports the release before the game
+    // window thread has pumped the key's WM_INPUT break code. While armed, a per-frame watch
+    // reads the key and begins the session only after it has read up on several consecutive
+    // ticks, so the break code reaches Fallout first and the first typed character is not
+    // left to the 75 ms navigation poll.
+    static inline var XSCAL_OPEN_WATCH_MS:Int = 16;
+    static inline var XSCAL_OPEN_SETTLE_READS:Int = 3;
+    var _xscalOpenWatchTimer:flash.utils.Timer = null;
+    var _xscalOpenReleaseReads:Int = 0;
     var _ownedHotkeyTimer:flash.utils.Timer = null;
     var _ownedHotkeys:Array<Dynamic> = [];
     var _ownedHotkeyCodes:Array<Int> = [];
@@ -2838,6 +2847,9 @@ class FCMChatWidget extends MovieClip {
 
     function openInput():Void {
         if (_disposed) return;
+        // Any open attempt consumes an armed open-key release, so a named HUD action that
+        // opened (or was refused) cannot be followed by a second open from the same press.
+        disarmXscalOpenOnRelease();
         if (_inputOpen) return;
         if (_xscalSessionReleaseUncertain) {
             zfeLog("warn", "input", "xScal open blocked: prior session release unconfirmed");
@@ -5158,18 +5170,14 @@ class FCMChatWidget extends MovieClip {
                 if (openDown && !_inputOpen
                         && (_connected || !(_outboxIdentity.length == 0 || _needsLink))) {
                     zfeLog("info", "nativein", _api.provider + " physical openKey edge key=" + _physicalOpenKey);
-                    if (opensXscalSession()) {
-                        _xscalOpenOnReleaseKey = _physicalOpenKey;
-                        zfeLog("info", "input", "xScal session armed; begins on openKey release key="
-                            + _physicalOpenKey);
+                    // openInput() refuses blocked HUD modes and Pip-Boy ownership itself; arming
+                    // there would open chat when the key is released back in the HUD.
+                    if (opensXscalSession() && !_xscalSessionReleaseUncertain
+                            && isValidHUDMode() && !pipboyOwnsInput()) {
+                        armXscalOpenOnRelease(_physicalOpenKey);
                     } else openInput();
                 } else if (!openDown && _xscalOpenOnReleaseKey == _physicalOpenKey) {
-                    _xscalOpenOnReleaseKey = 0;
-                    if (!_inputOpen && (_connected || !(_outboxIdentity.length == 0 || _needsLink))) {
-                        zfeLog("info", "input", "xScal openKey released; beginning session key="
-                            + _physicalOpenKey);
-                        openInput();
-                    }
+                    // The per-frame watch owns the armed release; see watchXscalOpenRelease().
                 } else if (!openDown && _xscalBeginAfterReleaseKey == _physicalOpenKey) {
                     var elapsed:Int = flash.Lib.getTimer() - _xscalBeginAfterReleaseAt;
                     _xscalBeginAfterReleaseKey = 0;
@@ -5256,7 +5264,54 @@ class FCMChatWidget extends MovieClip {
         _physicalOpenKeyDown = false;
         _xscalBeginAfterReleaseKey = 0;
         _xscalBeginAfterReleaseAt = 0;
+        disarmXscalOpenOnRelease();
+    }
+
+    function armXscalOpenOnRelease(key:Int):Void {
+        _xscalOpenOnReleaseKey = key;
+        _xscalOpenReleaseReads = 0;
+        zfeLog("info", "input", "xScal session armed; begins on openKey release key=" + key);
+        if (_xscalOpenWatchTimer != null) return;
+        _xscalOpenWatchTimer = new flash.utils.Timer(XSCAL_OPEN_WATCH_MS);
+        _xscalOpenWatchTimer.addEventListener(TimerEvent.TIMER,
+            function(_) { runXscalOpenWatchSafely(); });
+        _xscalOpenWatchTimer.start();
+    }
+
+    function disarmXscalOpenOnRelease():Void {
         _xscalOpenOnReleaseKey = 0;
+        _xscalOpenReleaseReads = 0;
+        if (_xscalOpenWatchTimer != null) {
+            _xscalOpenWatchTimer.stop();
+            _xscalOpenWatchTimer = null;
+        }
+    }
+
+    function runXscalOpenWatchSafely():Void {
+        if (_disposed) { disarmXscalOpenOnRelease(); return; }
+        try {
+            watchXscalOpenRelease();
+        } catch (e:Dynamic) {
+            zfeLog("warn", "input", "xScal open watch isolated: " + clip200(Std.string(e)));
+            disarmXscalOpenOnRelease();
+        }
+    }
+
+    function watchXscalOpenRelease():Void {
+        var key:Int = _xscalOpenOnReleaseKey;
+        if (key == 0 || _api == null || key != _physicalOpenKey) {
+            disarmXscalOpenOnRelease();
+            return;
+        }
+        if (_api.isPhysicalKeyPressed(key)) {
+            _xscalOpenReleaseReads = 0;
+            return;
+        }
+        if (++_xscalOpenReleaseReads < XSCAL_OPEN_SETTLE_READS) return;
+        disarmXscalOpenOnRelease();
+        if (_inputOpen || !(_connected || !(_outboxIdentity.length == 0 || _needsLink))) return;
+        zfeLog("info", "input", "xScal openKey released; beginning session key=" + key);
+        openInput();
     }
 
     /** True when openInput() would select xScal's native session (see _xscalOpenOnReleaseKey). */

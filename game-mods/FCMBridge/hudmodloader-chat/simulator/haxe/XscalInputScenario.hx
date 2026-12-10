@@ -124,12 +124,17 @@ class XscalInputScenario {
             "configured host editor releases without a native session");
     }
 
-    /** Press and release the physical key through the widget's 75 ms poll. */
+    /** Press and release the physical key through the 75 ms poll and the armed release watch. */
     static function tapKey(widget:FCMChatWidget, key:Int):Void {
         MockXscal.setVirtualKey(key, true);
         widget.runPhysicalNavigationSafely();
         MockXscal.setVirtualKey(key, false);
         widget.runPhysicalNavigationSafely();
+        settle(widget);
+    }
+
+    static function settle(widget:FCMChatWidget):Void {
+        for (_ in 0...FCMChatWidget.XSCAL_OPEN_SETTLE_READS) widget.runXscalOpenWatchSafely();
     }
 
     static function periodNative(widget:FCMChatWidget):Void {
@@ -148,11 +153,35 @@ class XscalInputScenario {
         widget.runPhysicalNavigationSafely();
         check(MockXscal.sessionBeginAttempts == attemptsBefore,
             "a held open key never begins the session");
+        check(widget._xscalOpenWatchTimer != null, "arming starts the per-frame release watch");
+        widget.runXscalOpenWatchSafely();
+        check(MockXscal.sessionBeginAttempts == attemptsBefore && widget._xscalOpenReleaseReads == 0,
+            "the release watch waits while the key is held");
         MockXscal.setVirtualKey(0xBE, false);
         widget.runPhysicalNavigationSafely();
+        check(!widget._inputOpen && MockXscal.sessionBeginAttempts == attemptsBefore,
+            "the 75 ms poll leaves the armed release to the watch");
+        // GetAsyncKeyState reports the release before Fallout's window thread pumps the break
+        // code, so one up read must not begin the session.
+        for (i in 1...FCMChatWidget.XSCAL_OPEN_SETTLE_READS) {
+            widget.runXscalOpenWatchSafely();
+            check(!widget._inputOpen && MockXscal.sessionBeginAttempts == attemptsBefore,
+                "release read " + i + " does not begin the session yet");
+        }
+        // A press again before the release settles restarts the count.
+        MockXscal.setVirtualKey(0xBE, true);
+        widget.runXscalOpenWatchSafely();
+        check(widget._xscalOpenReleaseReads == 0 && widget._xscalOpenOnReleaseKey == 0xBE,
+            "a renewed press restarts the release count");
+        MockXscal.setVirtualKey(0xBE, false);
+        for (i in 1...FCMChatWidget.XSCAL_OPEN_SETTLE_READS) widget.runXscalOpenWatchSafely();
+        check(!widget._inputOpen && MockXscal.sessionBeginAttempts == attemptsBefore,
+            "the restarted count waits for the full settle");
+        widget.runXscalOpenWatchSafely();
         check(widget._xscalSessionInput && widget._inputOpen
-            && MockXscal.sessionBeginCount == 1 && widget._xscalOpenOnReleaseKey == 0,
-            "period release opens the xScal native session");
+            && MockXscal.sessionBeginCount == 1 && widget._xscalOpenOnReleaseKey == 0
+            && widget._xscalOpenWatchTimer == null,
+            "a settled period release opens the xScal native session and stops the watch");
         MockXscal.setSessionInput("", "cancelled");
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         check(!widget._inputOpen && MockXscal.sessionEndCount == 1,
@@ -189,6 +218,34 @@ class XscalInputScenario {
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         check(!widget._inputOpen && MockXscal.sessionEndCount == 3,
             "second period session closes through xScal");
+        // A named HUD action that opens on key-up consumes the armed press, so closing quickly
+        // afterwards cannot be followed by a second open from the same press.
+        MockXscal.setVirtualKey(0xBE, true);
+        widget.runPhysicalNavigationSafely();
+        check(widget._xscalOpenOnReleaseKey == 0xBE, "press arms before the named action");
+        widget.handleUserEvent("PERIOD", false);
+        check(widget._inputOpen && widget._xscalOpenOnReleaseKey == 0
+            && widget._xscalOpenWatchTimer == null, "named open action disarms the release watch");
+        MockXscal.setSessionInput("", "cancelled");
+        widget.runXscalSessionInputSafely(widget._inputGeneration);
+        var beginsAfterNamed = MockXscal.sessionBeginCount;
+        MockXscal.setVirtualKey(0xBE, false);
+        widget.runPhysicalNavigationSafely();
+        settle(widget);
+        check(!widget._inputOpen && MockXscal.sessionBeginCount == beginsAfterNamed,
+            "a fast close after a named open does not reopen on release");
+        // A press inside a blocked HUD mode must not open chat when released back in the HUD.
+        MockGameData.setHudMode("ContainerMode");
+        MockXscal.setVirtualKey(0xBE, true);
+        widget.runPhysicalNavigationSafely();
+        check(!widget._inputOpen && widget._xscalOpenOnReleaseKey == 0,
+            "a press in ContainerMode does not arm the session");
+        MockGameData.setHudMode("All");
+        MockXscal.setVirtualKey(0xBE, false);
+        widget.runPhysicalNavigationSafely();
+        settle(widget);
+        check(!widget._inputOpen && MockXscal.sessionBeginCount == beginsAfterNamed,
+            "releasing back in the HUD does not open chat");
         widget._cfg.xscalInputMode = "shared";
         MockXscal.setVirtualKey(0xBE, true);
         widget.runPhysicalNavigationSafely();
@@ -218,9 +275,16 @@ class XscalInputScenario {
             "old Insert and TeamChat actions cannot reopen chat");
         MockXscal.setVirtualKey(0x2D, false);
         widget.runPhysicalNavigationSafely();
-        tapKey(widget, 0x24);
+        MockXscal.setVirtualKey(0x24, true);
+        widget.runPhysicalNavigationSafely();
+        settle(widget);
+        check(!widget._inputOpen && MockXscal.sessionBeginCount == before
+            && widget._xscalOpenOnReleaseKey == 0x24, "held Home arms without BeginInput");
+        MockXscal.setVirtualKey(0x24, false);
+        widget.runPhysicalNavigationSafely();
+        settle(widget);
         check(widget._inputOpen && MockXscal.sessionBeginCount == before + 1,
-            "Home opens the native editor");
+            "Home opens the native editor on release");
         MockXscal.setSessionInput("", "cancelled");
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         MockXscal.setVirtualKey(0x23, true);

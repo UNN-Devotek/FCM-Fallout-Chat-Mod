@@ -130,12 +130,24 @@ switching a controller player to keyboard and mouse (prompts flicker and the cur
 moves) until alt-tab reset the keyboard. Enter and Escape did not clear it. Players
 reported this on 2026-12-06; turning the widget off in xScal removed it.
 
-Since 2.10.156 the key-down edge only arms the session (`_xscalOpenOnReleaseKey`), and
-`BeginInput` runs when the poll sees the key released. A key-up HUD action that opens
-input first is fine, because that key is already up. ZFE and `xscalInputMode=shared` use the
-HUDTools editor and still open on key-down. Other keys held across the session start
-(for example a movement key) still lose their release to xScal. Only an xScal change
-can fix that: pass through break codes for keys whose make code the session did not consume.
+Since 2.10.156 the key-down edge only arms the session (`_xscalOpenOnReleaseKey`).
+Arming is skipped where `openInput` would refuse anyway (a blocked HUD mode such as
+`ContainerMode`, Pip-Boy ownership, or an unconfirmed prior release), so a press there cannot
+open chat when the key is released back in the HUD. While armed, a 16 ms watch
+(`watchXscalOpenRelease`) reads the key and calls `BeginInput` only after it has read up on
+three consecutive ticks (`XSCAL_OPEN_SETTLE_READS`). `Input.IsKeyPressed` reads
+`GetAsyncKeyState`, which reports the release before Fallout's window thread has pumped the
+key's `WM_INPUT` break code, and xScal runs the Scaleform callback on a different thread from
+that window; the settle lets the break code reach the game first. The watch also keeps the
+delay after release to a couple of frames, so the first typed character is not left to the
+75 ms navigation poll. A renewed press restarts the count. Any `openInput` call, such as a
+key-up HUD action that opens first, disarms the watch, so a quick close cannot be followed by
+a second open from the same press. ZFE and `xscalInputMode=shared` use the HUDTools editor and
+still open on key-down. Other keys held across the session start
+(for example a movement key) still lose their release to xScal. The settle reduces but
+cannot strictly guarantee the open key's own break code is pumped first if Fallout's window
+thread stalls for several frames. Only an xScal change removes both: pass through raw break
+codes for keys whose make code the session did not consume.
 
 
 The xScal `chatInterface` handles chat transport. Text capture uses the **separate generic

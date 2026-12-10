@@ -48,10 +48,16 @@
   until `EndInput` (`InputState::FilterKeyboardMessage`, xScal `src/input/input_state.cpp`).
   The physical open-key poll began the session on key-down, so the open key's release
   never reached Fallout and the game kept it held.
-- The xScal native route now arms on the open key's key-down and calls `BeginInput` on its
-  key-up (`_xscalOpenOnReleaseKey`). ZFE and `xscalInputMode=shared` still open on key-down.
-- Gates: pure Haxe tests, the complete simulator suite (`xscal-period-native` and
-  `xscal-home-rebind` now assert no `BeginInput` while the key is held), `test_package.py`,
+- The xScal native route now arms on the open key's key-down and calls `BeginInput` after its
+  key-up (`_xscalOpenOnReleaseKey`). A 16 ms watch begins the session once the key has read up
+  on three consecutive ticks, so the release's `WM_INPUT` break code is pumped to Fallout first
+  and the first typed character is not left to the 75 ms poll. Arming is skipped in blocked HUD
+  modes and under Pip-Boy ownership, and any `openInput` call disarms it. ZFE and
+  `xscalInputMode=shared` still open on key-down.
+- Gates: pure Haxe tests, the complete simulator suite (`xscal-period-native` asserts no
+  `BeginInput` while the key is held or before the release settles, a renewed press restarts
+  the settle, a named open plus quick close does not reopen, and a ContainerMode press does not
+  arm; `xscal-home-rebind` asserts a held Home does not begin), `test_package.py`,
   `test_artifact_freshness.py`.
 
 ## Private messages test candidate 2.10.155 — 2026-12-02
