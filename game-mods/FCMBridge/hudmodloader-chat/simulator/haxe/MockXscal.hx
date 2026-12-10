@@ -203,6 +203,28 @@ class MockXscal {
         guildViewsDelivered++;
     }
 
+    /**
+     * Two-part roster and settings views whose parts arrive interleaved, as when the relay
+     * serves two quick view requests concurrently.
+     */
+    public static function enqueueInterleavedGuildViews(rosterText:String, settingsText:String):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        var bodies = [
+            ["roster", "il-r", "0", "MEMBERS"], ["settings", "il-s", "0", "SETTINGS"],
+            ["roster", "il-r", "1", rosterText], ["settings", "il-s", "1", settingsText],
+        ];
+        for (part in bodies) {
+            var body = "FCMGUILDVIEW/1;{\"v\":" + jsonText(part[0]) + ",\"s\":" + jsonText(part[1])
+                + ",\"i\":" + part[2] + ",\"n\":2,\"r\":[[\"t\"," + jsonText(part[3]) + "]]}";
+            var id = scenarioEvents.length + 1;
+            scenarioEvents.push({kind:"chat.message", id:id, messageId:"guild-view-" + id, channel:"system",
+                senderUserId:"system", senderDisplayName:"FCM", body:body,
+                createdAt:FcmFeedPlan.utcTimestamp(Date.now()), targetUserId:""});
+        }
+        guildViewsDelivered += 2;
+    }
+
     static function enqueueGuildSystemView(view:String):Void {
         if (view == "roster") {
             var rows:Array<Array<String>> = [];

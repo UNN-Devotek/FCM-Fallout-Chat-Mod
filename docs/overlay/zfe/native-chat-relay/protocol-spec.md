@@ -763,25 +763,32 @@ rate limit (`rate_limited`), and runs it through the same `guildService` functio
 overlay and website, so every permission, validation, cap and cooldown is enforced there. A
 `GuildError` message becomes the private `g=` answer; any other failure answers
 `That guild action failed. Try again.` A plain view request answers with a bare `FCMHUD/1`
-(no feedback). The text never reaches a public channel, Discord or a public feed.
+(no feedback). The text never reaches a public channel, Discord or a public feed. Banned
+accounts are refused with `Banned accounts cannot use guild commands.` on every surface
+(`runHudGuildCommand`). A chat mute (`user_muted`) does not stop `/guild`: views and actions
+follow the `guildService` rules, as the overlay's REST routes do. Feedback on `g=` is clipped to
+180 UTF-16 units without splitting a surrogate pair (`encodeHudCarrierText`), so echoed emoji
+cannot break the reply.
 
 | Verb | Effect |
 | ---- | ------ |
 | `roster`, `members`, `settings`, `info`, `directory`, `list`, `find <text>`, `search <text>`, `view <name> [text]` | Push that view (directory search text is clipped to 40 characters). |
 | `create <TAG> <name>` | Create a guild; the player becomes Guild Master. |
-| `join <TAG>`, `apply <TAG> [message]`, `withdraw <TAG>`, `accept <TAG>`, `decline <TAG>` | Directory actions. A guild is found by tag or exact name, case-insensitively. |
+| `join <TAG>`, `apply <TAG> [message]`, `withdraw <TAG>`, `accept <TAG>`, `decline <TAG>` | Directory actions. A guild is found by tag first, then by exact name, case-insensitively; quote a name with spaces (`apply "Two Words" message`). |
 | `leave`, `disband`, `claim` | Need a trailing `confirm`; without it the answer says how to confirm. |
 | `invite <name>` | Invite an FCM player resolved like a PM recipient. |
 | `kick <name>`, `transfer <name>` (both need `confirm`), `promote <name>`, `demote <name>` | Roster actions on a member found by roster name. |
 | `approve <name>`, `deny <name>` | Review a pending application by applicant name. |
 | `motd <text\|clear>`, `desc <text\|clear>`, `rename <name>`, `tag <TAG>`, `recruit open\|apply\|invite`, `cap <n>`, `color <colour>` | Settings through `updateGuild`. The emblem stays an overlay/website setting. |
-| `mute <TAG>`, `unmute <TAG>`, `muted` | Staff only: hide or show one guild's observed rows in General, or list the muted guilds (Redis set `guild:observer-mutes:<userId>`, at most 200). Others get `Only moderators can mute guild chats.` |
+| `mute <TAG>`, `unmute <TAG>`, `muted` | Staff only: hide or show one guild's observed rows in General, or list the muted guilds (Redis set `guild:observer-mutes:<userId>`, at most 200). `unmute` also finds a disbanded guild; `muted` and a full list drop disbanded guilds. Others get `Only moderators can mute guild chats.` |
 | `help` or nothing | Usage. The widget shows its own guide locally and never sends these; its guide adds a MODERATORS section when the auth state grants a moderation permission. |
 
 #### Observed guild rows (staff)
 
 A subscriber whose linked account is `owner`, `admin` or `moderator` at subscribe time (and is
-guild-capable) also receives the live rows of guilds it is not a member of:
+guild-capable) also receives the live rows of guilds it is not a member of. The role is read
+again (Redis-cached) for every row, so a demoted moderator stops observing without reconnecting;
+a newly promoted one starts at the next subscribe:
 
 ```
 FCMHUD/1;m=<message id>;gm=obs;gn=<sender name>;gt=<guild tag, or name when it has none>
@@ -810,7 +817,14 @@ activity or search with the action the player can take (JOIN, APPLY, INVITE ONLY
 APPLIED or YOUR GUILD). Views go only to the requesting player's guild-capable subscribers: on
 this instance directly and on other instances through the `relay:control` message
 `{ kind: "hud-guild-view", linkedUserId, bodies, sourceInstanceId }`, whose bodies must all
-start with `FCMGUILDVIEW/1;`. Views are never stored in history or replayed.
+start with `FCMGUILDVIEW/1;`. Views are never stored in history or replayed. The widget
+assembles each view separately, so parts of two views that arrive interleaved both complete.
+
+The relay re-sends the marker to every member after any guild event, even when its values are
+unchanged (a kick, a rank change, a new MOTD). The widget then refreshes an open ROSTER,
+SETTINGS or DIRECTORY view, at most every three seconds. Once a marker has arrived only markers
+change membership: a guild row the relay sent just before a kick does not make the player a
+member again.
 
 The widget sends `/guild` only after a marker has arrived, because an older relay would treat it
 as ordinary chat. It reassembles the parts by snapshot (a newer snapshot replaces an unfinished

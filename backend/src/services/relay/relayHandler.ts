@@ -104,6 +104,7 @@ import {
   relayHudCosmetics,
   relayHudEventForClient,
   relayHudSendAck,
+  encodeHudCarrierText,
   type RelayHudCosmetics,
 } from './relayCosmetics';
 import {
@@ -710,6 +711,13 @@ async function pushHudGuildMessageLocal(message: HudGuildMessage, memberUserIds:
     const mutedBy = new Map<string, boolean>();
     if (label) {
       for (const viewer of new Set(observers.map(sub => sub.linkedUserId!))) {
+        // The role is re-read (Redis-cached) per message, so a demoted moderator stops observing
+        // without reconnecting; the subscribe-time flag only narrows who is checked.
+        if (!isPrivilegedRole(await getEffectiveRole(viewer))) {
+          mutedBy.set(viewer, true);
+          for (const sub of observers) if (sub.linkedUserId === viewer) sub.guildObserver = false;
+          continue;
+        }
         mutedBy.set(viewer, (await getMutedGuildIds(viewer)).has(message.guildId));
       }
     }
@@ -1716,7 +1724,9 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
     return;
   }
 
-  if (user?.isMuted) {
+  // A chat mute stops chat, not the guild system: `/guild` views and actions go through the
+  // same guildService rules as the overlay's REST routes, which a muted player can still use.
+  if (user?.isMuted && !parseHudGuildCommand(body.trim())) {
     await deliver(errEnvelope('user_muted', 'You are currently muted'));
     return;
   }
@@ -1801,7 +1811,7 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
       success: true,
       messageId: uuidv4(),
       targetUserId: guildResult.feedback
-        ? `FCMHUD/1;g=${encodeURIComponent(guildResult.feedback.slice(0, 180))}` : 'FCMHUD/1',
+        ? `FCMHUD/1;g=${encodeHudCarrierText(guildResult.feedback, 180)}` : 'FCMHUD/1',
     });
     return;
   }
@@ -1823,7 +1833,7 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
     await reply({
       success: true,
       messageId: guildCommand.handled && guildCommand.actionType === 'guild' ? guildCommand.messageId : uuidv4(),
-      targetUserId: `FCMHUD/1;g=${encodeURIComponent(guildFeedback.slice(0, 180))}`,
+      targetUserId: `FCMHUD/1;g=${encodeHudCarrierText(guildFeedback, 180)}`,
     });
     return;
   }
@@ -1897,7 +1907,7 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
       const feedback = command.handled && command.actionType === 'private'
         ? command.botMessage : 'Event command unavailable.';
       await reply({ success: true, messageId: uuidv4(),
-        targetUserId: `FCMHUD/1;g=${encodeURIComponent(feedback.slice(0, 180))}` });
+        targetUserId: `FCMHUD/1;g=${encodeHudCarrierText(feedback, 180)}` });
       return;
     }
     const result = await ingestMessage({

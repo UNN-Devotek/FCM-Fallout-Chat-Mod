@@ -2929,6 +2929,13 @@ describe('relay WebSocket ops', () => {
         for (const quiet of [subs.muter, subs.player]) {
           expect(quiet.msgs.some((msg) => msg.event?.body === 'watch this')).toBe(false);
         }
+
+        // Demoted: the role is re-read per message, so the next row is not observed.
+        staff.delete(moderator.accountId);
+        guildModule().notifyHudGuildMessage(livePayload('gm-obs-2', sender.accountId, 'after demotion'), [sender.accountId]);
+        await waitFor(() => guildEvents(subs.sender.msgs).some((msg) => msg.event?.body === 'after demotion'));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(subs.moderator.msgs.some((msg) => msg.event?.body === 'after demotion')).toBe(false);
         Object.values(subs).forEach(({ ws }) => ws.close());
       } finally {
         roleService.getEffectiveRole.mockReset().mockResolvedValue('user');
@@ -3080,6 +3087,37 @@ describe('relay WebSocket ops', () => {
       expect(viewEvents(sub.msgs)).toHaveLength(1);
       expect(stateEvents(sub.msgs)).toHaveLength(statesBefore);
       sub.ws.close();
+    });
+
+    test('a chat-muted player can still run /guild, but not chat', async () => {
+      const player = await registerLinked('GuildSystemMuted', GUILD_VERSION);
+      _userMap[player.accountId].isMuted = true;
+      const sub = await subscribe(player.token);
+      commandsModule().runHudGuildCommand.mockResolvedValue({ feedback: '', views: ['roster'], query: '', changed: false });
+      commandsModule().buildHudGuildView.mockResolvedValue([['h', 'MEMBERS 1/50 - 1 ONLINE']]);
+      const { ws, msgs } = await conn();
+      const res = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token: player.token, channel: 'global', body: '/guild roster' }));
+      expect(res).toMatchObject({ success: true, targetUserId: 'FCMHUD/1' });
+      await waitFor(() => viewEvents(sub.msgs).length > 0);
+      msgs.length = 0;
+      const chat = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token: player.token, channel: 'global', body: 'hello' }));
+      expect(chat).toMatchObject({ success: false, error: { code: 'user_muted' } });
+      ws.close();
+      sub.ws.close();
+    });
+
+    test('feedback that echoes emoji is clipped without breaking the reply', async () => {
+      const player = await registerLinked('GuildSystemEmoji', GUILD_VERSION);
+      const emoji = '\u{1F600}'.repeat(100);
+      commandsModule().runHudGuildCommand.mockResolvedValue({ feedback: `Unknown guild command "${emoji}". /guild help`,
+        views: [], query: '', changed: false });
+      const { ws, msgs } = await conn();
+      const res = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token: player.token, channel: 'global', body: `/guild ${emoji}` }));
+      ws.close();
+      expect(res.success).toBe(true);
+      const carried = decodeURIComponent(res.targetUserId.slice('FCMHUD/1;g='.length));
+      expect(carried.startsWith('Unknown guild command')).toBe(true);
+      expect(carried.length).toBeLessThanOrEqual(180);
     });
 
     test('/guild is rate limited and a guild event from another instance refreshes the marker', async () => {

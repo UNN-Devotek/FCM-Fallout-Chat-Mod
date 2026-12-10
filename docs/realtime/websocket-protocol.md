@@ -626,7 +626,8 @@ recent guild messages. Staff who are not members receive live rows as observed e
 The rest of the guild system reaches the HUD as `/guild <verb> ...` relay commands (directory,
 roster, settings, join/apply/invite/accept, rank and membership actions, MOTD and other settings)
 that call the same `guildService` functions as the REST routes below, so permissions and
-validation are identical. Every guild state frame below also refreshes the affected players' HUD
+validation are identical; banned accounts are refused before any of them (the REST routes refuse
+them in `requireClientAuth`, Discord's `/guild` in `runHudGuildCommand`). Every guild state frame below also refreshes the affected players' HUD
 membership marker (with its pending count): `notifyUsers` hands the user ids to the native relay
 on its own instance, and the `chat:broadcast` `scope: "users"` envelope of a `guild:*` frame does
 the same on other instances. The relay answers views with private `FCMGUILDVIEW/1;` events

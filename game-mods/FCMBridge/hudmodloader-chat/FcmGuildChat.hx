@@ -47,6 +47,14 @@ class FcmGuildChat {
     public static inline var STATE_NONE:Int = 0;
     public static inline var STATE_MEMBER:Int = 1;
 
+    /**
+     * Membership after a guild row arrives. The relay sends rows only to members, so a row
+     * proves membership while no marker has arrived; once a marker has, only markers change it.
+     */
+    public static function stateAfterRow(current:Int):Int {
+        return current == STATE_UNKNOWN ? STATE_MEMBER : current;
+    }
+
     public static inline var NOT_MEMBER_NOTICE:String =
         "You are not in a guild. Open the GUILD tab's DIRECTORY to join or create one.";
     public static inline var NO_RELAY_SUPPORT:String =

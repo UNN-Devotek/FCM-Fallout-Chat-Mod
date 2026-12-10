@@ -1,14 +1,14 @@
 {
   "artifacts": {
-    "FCMChatWidget.ba2": "90593342bcf9d4891a743c77e27e41695336f448e222f3dceda69977fec0486d",
-    "FCMChatWidget.swf": "6f73950992ca50c665236487fa3cc1e6a0e28045e921cd0d618f4e9e56d8fdab"
+    "FCMChatWidget.ba2": "cec8e80732c0b79a8a11586f5e1cd1868023fc46568355bac940e19f32f2ff02",
+    "FCMChatWidget.swf": "b5d48fa66d267db60ff1a69f3a25ec02f3dfc503279231a3c0badd7d3656fb41"
   },
   "format": 1,
   "sources": {
     "FcmAuthFlow.hx": "dcfa605765f45a404ef3c139fd253e5ddadd491ff2f46751707a28f5901fc729",
     "FcmNativeApi.hx": "1bb137aebf8b5f596f6390fa8e615ce3a731cd4b2bf95befb8272496cf0b96fe",
     "FcmRuntimeError.hx": "4341725ac91f54c0329c312e7e947ae6dd7480db3a478c968f61c1de724fbef6",
-    "hudmodloader-chat/FCMChatWidget.hx": "0d0c1a47852053f470c0d300b5517628624402a06cb42f8595739455233a9eae",
+    "hudmodloader-chat/FCMChatWidget.hx": "4ed0eb2997a2253047a376bbded8970c2c8d3e87cad29ca906b979788927cdc5",
     "hudmodloader-chat/FcmBrowser.hx": "e0ff11e37ccfc85a01019be369d6d8cea30388b239690c2fa865d93eefd02430",
     "hudmodloader-chat/FcmCommand.hx": "74dcae019b4f725edf59aff69e3f48cf11c3255e4179325cce8088dc223239ef",
     "hudmodloader-chat/FcmConfig.hx": "f57d72da60cb48eb62e1733a9a6594a5ed48228a23ebbf6ec1e3b119d9860c06",
@@ -23,8 +23,8 @@
     "hudmodloader-chat/FcmEventCommands.hx": "61560fd087cba72a79fef30c0b5ab7381824ad388c519100c55249437dc58f9f",
     "hudmodloader-chat/FcmFeedPlan.hx": "211847747642ebea01f8410ede224158d37b70b5f0aeff8676be9961588de930",
     "hudmodloader-chat/FcmFeedText.hx": "5927500d84c40eacfe7a0c603864647842898f74867bcf20e8fe1c5e95bbabda",
-    "hudmodloader-chat/FcmGuildChat.hx": "b2cd22828641ec752e1722a1291c8dc89c3f5c1f8d0940d433a2bc6fecdaa979",
-    "hudmodloader-chat/FcmGuildViewAssembler.hx": "84dd1f85df17c8c012e635747980b0764f94c592afa1a95594d9e12a00fa51ec",
+    "hudmodloader-chat/FcmGuildChat.hx": "4058b3f329b6a03620017ed54e8ed840c7913b897b3dfbd1a58d5f6f386d8570",
+    "hudmodloader-chat/FcmGuildViewAssembler.hx": "43b84b8b790bf8a9d02f57afb47dd12bbc55e79c04f07311499fdce316a3a0ab",
     "hudmodloader-chat/FcmHistory.hx": "f3a904d7cffa7936929a0c509cbca373ff0f8b8fec50a352ebb9567c8a54a702",
     "hudmodloader-chat/FcmHudLayout.hx": "497e18a0114d7b78dfe2b460e020d2b5c28e021c65d3a7e7ef7831a1baea5ec6",
     "hudmodloader-chat/FcmHudRosterReader.hx": "e9ae989020559cd9d8e5bf607e0929bf86ad3672fc6c6b8e912f4f602fa337c6",

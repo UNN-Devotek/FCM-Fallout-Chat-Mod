@@ -20,7 +20,7 @@
 import prisma from '../../config/prisma';
 import { getBlockedIds, getBlockerIds } from '../blockService';
 import { DISPLAY_NAME_SELECT, resolveUserDisplayName } from '../../utils/userDisplayName';
-import { HUD_COSMETICS_TRANSPORT_PREFIX } from './relayCosmetics';
+import { HUD_COSMETICS_TRANSPORT_PREFIX, encodeHudCarrierText } from './relayCosmetics';
 
 /** Recent PMs replayed to a capable widget at subscribe time and on static resync. */
 export const HUD_PM_BACKFILL_LIMIT = 20;
@@ -79,7 +79,7 @@ export function parseHudPrivateMessageCommand(body: unknown): HudPrivateMessageC
 
 /** The `g=` carrier the widget renders as private command feedback. */
 export function hudPrivateMessageFeedbackTarget(feedback: string): string {
-  return `${HUD_COSMETICS_TRANSPORT_PREFIX}g=${encodeURIComponent(feedback.slice(0, HUD_PM_FEEDBACK_MAX))}`;
+  return `${HUD_COSMETICS_TRANSPORT_PREFIX}g=${encodeHudCarrierText(feedback, HUD_PM_FEEDBACK_MAX)}`;
 }
 
 export const hudPmFeedback = {

@@ -445,13 +445,14 @@ GUILD view). Next/previous walks the FALLOUT 76 channels, then GUILD's views in 
 previous from PM lands on DIRECTORY.
 
 ROSTER, SETTINGS and DIRECTORY are rendered by the relay from the same `guildService` data as the
-overlay and arrive as private `FCMGUILDVIEW/1;` events (up to five parts per view, reassembled by
-snapshot). The roster shows members with online state and rank and, for leaders, applications;
+overlay and arrive as private `FCMGUILDVIEW/1;` events (up to five parts per view, each view reassembled
+separately by snapshot). The roster shows members with online state and rank and, for leaders, applications;
 settings shows the description, rank, recruitment, member cap, colour and MOTD; the directory
 shows invites, the player's applications and up to 20 guilds by activity with the action the
 player can take. Each view ends with the commands the player's rank may use. Opening a view asks
-the relay for it; the last copy stays on screen until the fresh one arrives, and a marker change
-while a view is open refreshes it (at most every three seconds). Up/Down scroll the open view
+the relay for it; the last copy stays on screen until the fresh one arrives, and every marker
+(the relay re-sends it after any guild event, changed or not) refreshes an open view at most every
+three seconds. After the first marker only markers change membership. Up/Down scroll the open view
 a line at a time. View events never become chat rows.
 
 `/guild <verb> ...` (or `.guild`) runs any guild action from any tab: `roster`, `settings`,

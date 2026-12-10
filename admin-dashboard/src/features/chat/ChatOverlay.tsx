@@ -3,7 +3,7 @@ import { isOlderHistoryBatch } from './historyPagination';
 import { loadGuildMe, loadGuildDirectory, readPublicGuildDirectory, guildRecoveryInterval, guildDirectoryQuery } from './guilds/guildAvailability';
 import {
   GUILD_MAIN_ID, guildPermissions, guildSubTabs, resolveGuildView, guildErrorMessage, resolveGuildCommand,
-  resolveGuildTextCommand, findGuildByRef,
+  resolveGuildTextCommand, findGuildByRef, slashGuildText,
   guildSendFrame, guildHistoryFrame, guildIdentityFromPayload, historyRowChannelId, historyRowSource,
   isGuildMutedForModerator, shouldShowInMainFeed, migrateLegacyPartySettings, normalizeGuildInvite,
   type GuildTabView,
@@ -6990,7 +6990,7 @@ export default function ChatOverlay() {
         : (fo76.find(sub => sub.name?.toLowerCase() === 'general') ?? fo76[0])?.id;
       if (!target) return;
       pendingMentionsRef.current = [];
-      sendChatMessage(text, target, []);
+      sendChatMessage(slashGuildText(text), target, []);
       setInputText('');
       if (richInputRef.current) richInputRef.current.innerHTML = '';
       return;
@@ -7030,7 +7030,8 @@ export default function ChatOverlay() {
     // connection — guild:send is never queued).
     if (inGuildChat) {
       if (!wsOpen) return;
-      sendGuildMessage(text);
+      // A `.guild` command is sent as `/guild` so the server runs it instead of posting it.
+      sendGuildMessage(guildText ? slashGuildText(text) : text);
       setInputText('');
       if (richInputRef.current) richInputRef.current.innerHTML = '';
       if (richInputRef.current) richInputRef.current.focus();

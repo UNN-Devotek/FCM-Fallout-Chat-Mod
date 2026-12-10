@@ -22992,7 +22992,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 290,
+      "originalLine": 291,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "pushLinkNotice",
@@ -23023,7 +23023,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 336,
+      "originalLine": 337,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "recoverLinkNotice",
@@ -23050,7 +23050,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 354,
+      "originalLine": 355,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "notifyLinkComplete",
@@ -23077,7 +23077,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 375,
+      "originalLine": 376,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "pushLinkCompleteLocal",
@@ -23106,7 +23106,7 @@
       "operationFingerprint": "60b8b9921007f3578df278d7539c8cebc1b6865963aff9d046185d0785cc7e4b",
       "ownerFingerprint": "e7c3c67d4d3568ef15b90ee8812b874ff21aecea49fd038b512cbe17fb9758fe",
       "boundaries": [],
-      "originalLine": 553,
+      "originalLine": 554,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkWorldControlRateLimit",
@@ -23125,7 +23125,7 @@
       "operationFingerprint": "6460300dfb637f0e020465af7d0ffaa5b4a11cf690839856225a6157b6b26e33",
       "ownerFingerprint": "e7c3c67d4d3568ef15b90ee8812b874ff21aecea49fd038b512cbe17fb9758fe",
       "boundaries": [],
-      "originalLine": 554,
+      "originalLine": 555,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkWorldControlRateLimit",
@@ -23144,7 +23144,7 @@
       "operationFingerprint": "73ebf36d8da77b35aec7b765d36fa49f894dd80384fdc8caad8233450a364287",
       "ownerFingerprint": "453a6dda62b05dc1a2a22c84d6c587c88b1b716bd9692278c4e8f37344b50bc4",
       "boundaries": [],
-      "originalLine": 568,
+      "originalLine": 569,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRoomDiagnosticRateLimit",
@@ -23163,7 +23163,7 @@
       "operationFingerprint": "9ed4a2df80d115d1a5015f9ea7b61df21243330fa0dc127ec7b2c94dca32bd72",
       "ownerFingerprint": "453a6dda62b05dc1a2a22c84d6c587c88b1b716bd9692278c4e8f37344b50bc4",
       "boundaries": [],
-      "originalLine": 569,
+      "originalLine": 570,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRoomDiagnosticRateLimit",
@@ -23182,7 +23182,7 @@
       "operationFingerprint": "e25911ed29678340b53fe454c04a99e38009194b8d9e5b3201e742eb807a009a",
       "ownerFingerprint": "9fee7305527ea1576e9131342c31c2f908ec0e93a94fc715db05705c7ce8b874",
       "boundaries": [],
-      "originalLine": 587,
+      "originalLine": 588,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRegisterRateLimit",
@@ -23201,7 +23201,7 @@
       "operationFingerprint": "5fa564f8de024e8ec9159c314a1bbe77cb4873000f830b929fb738c99ad45ac6",
       "ownerFingerprint": "9fee7305527ea1576e9131342c31c2f908ec0e93a94fc715db05705c7ce8b874",
       "boundaries": [],
-      "originalLine": 588,
+      "originalLine": 589,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkRegisterRateLimit",
@@ -23220,7 +23220,7 @@
       "operationFingerprint": "7927c5dcb5ec45c33cd90911a3d62268bf23ffc50eb73a34c496def4ba05d830",
       "ownerFingerprint": "bb70c5877cc074d84f1356e549fc94671b98e3938825dd79cecd9a5074cce1b8",
       "boundaries": [],
-      "originalLine": 602,
+      "originalLine": 603,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkReportRateLimit",
@@ -23239,7 +23239,7 @@
       "operationFingerprint": "b2c7041481c73bef6e0372e3a7e778f506afea8719922aa50bc61c1a4c4f9a44",
       "ownerFingerprint": "bb70c5877cc074d84f1356e549fc94671b98e3938825dd79cecd9a5074cce1b8",
       "boundaries": [],
-      "originalLine": 603,
+      "originalLine": 604,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "checkReportRateLimit",
@@ -23260,7 +23260,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 888,
+      "originalLine": 896,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "evictRelayUser",
@@ -23287,7 +23287,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 931,
+      "originalLine": 939,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "pushHudLayoutLocal",
@@ -23316,7 +23316,7 @@
       "operationFingerprint": "46bf3d6a06863f02300de63797b2670d5bafd12a7698d4d4e99d1dd860970222",
       "ownerFingerprint": "ba0b367879354e1c2a8799f7878c67fbd04aa3395c988074f0a275ac052fbf84",
       "boundaries": [],
-      "originalLine": 957,
+      "originalLine": 965,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "allowNameplateRequest",
@@ -23335,7 +23335,7 @@
       "operationFingerprint": "6df821895009a16f5e6e67f03525b0b30f94ef8a10899d921ce6f41520d5e820",
       "ownerFingerprint": "ba0b367879354e1c2a8799f7878c67fbd04aa3395c988074f0a275ac052fbf84",
       "boundaries": [],
-      "originalLine": 958,
+      "originalLine": 966,
       "disposition": "optional",
       "reason": "Read-cache/cooldown/diagnostic/rolling-counter state at this detected writer; durable domain writers in the same file are classified separately.",
       "caller": "allowNameplateRequest",
@@ -23356,7 +23356,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 983,
+      "originalLine": 991,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "publishHudSendReceipt",
@@ -23383,7 +23383,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1044,
+      "originalLine": 1052,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "replayHistoryToUser",
@@ -23410,11 +23410,11 @@
       },
       "family": "redis-sdk-command-candidate",
       "operationFingerprint": "727e98e5f51645fd64a4d546ff1a43e56b1edaa33699c2b7a33d1d3aa692a5a1",
-      "ownerFingerprint": "8cfbc2168dd8b4a06f319c4027fece4dd4efac5cf09d0e5523c059816156543a",
+      "ownerFingerprint": "00c4241b29e4c15f26ebd1a8aa36f9dae34c130179069f866e3c29349d77823d",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1530,
+      "originalLine": 1538,
       "sdkReference": "@redis:getRedisClient().publish",
       "disposition": "required",
       "reason": "Actual accepted command/audit or coupled session cleanup discovery has its own retained required disposition before its caller catch; completed read/no-row outcomes do not invent committed stages.",
@@ -23430,11 +23430,11 @@
       },
       "family": "redis-sdk-command-candidate",
       "operationFingerprint": "e7f95af699e53a6d1b63c0ee6700e745e494c7879436d848be3b2bbe5a507a8e",
-      "ownerFingerprint": "8cfbc2168dd8b4a06f319c4027fece4dd4efac5cf09d0e5523c059816156543a",
+      "ownerFingerprint": "00c4241b29e4c15f26ebd1a8aa36f9dae34c130179069f866e3c29349d77823d",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1603,
+      "originalLine": 1611,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "handleSend",
@@ -23461,7 +23461,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1770,
+      "originalLine": 1780,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "reply",
@@ -23488,7 +23488,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1772,
+      "originalLine": 1782,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "reply",
@@ -23515,7 +23515,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 2114,
+      "originalLine": 2124,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "caller": "handleReport",
@@ -23552,7 +23552,7 @@
               "file": "backend/src/services/relay/relayHandler.ts",
               "owner": "<module>"
             },
-            "fingerprint": "2539cc62a73d6be762a4eee7a85095910373ba2be66d1492b85a2c92d7e5867a",
+            "fingerprint": "536f37d8886f3529efed00877fddc1df8f3caffc2e0973f9f9fe22d935e10e95",
             "calls": []
           }
         ]
@@ -23573,7 +23573,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 2136,
+      "originalLine": 2146,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "handleReport",
@@ -36192,7 +36192,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 786,
+      "originalLine": 794,
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
       "caller": "publishHudGuildView",
@@ -37138,7 +37138,7 @@
         "file": "backend/src/services/relay/relayHandler.ts",
         "owner": "<module>"
       },
-      "fingerprint": "2539cc62a73d6be762a4eee7a85095910373ba2be66d1492b85a2c92d7e5867a",
+      "fingerprint": "536f37d8886f3529efed00877fddc1df8f3caffc2e0973f9f9fe22d935e10e95",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

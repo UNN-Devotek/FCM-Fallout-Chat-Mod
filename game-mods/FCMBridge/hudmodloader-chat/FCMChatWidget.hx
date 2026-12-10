@@ -6102,8 +6102,10 @@ class FCMChatWidget extends MovieClip {
             createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
         });
         while (_records.length > _cfg.maxMessages) _records.shift();
-        // The relay sends guild rows only to members; a live row proves membership.
-        if (_guildState != FcmGuildChat.STATE_MEMBER) { _guildState = FcmGuildChat.STATE_MEMBER; renderSubTabs(); }
+        // Before the first marker a row proves membership; after it only markers change it, so a
+        // row the relay sent just before a kick cannot make the player a member again.
+        var rowState:Int = FcmGuildChat.stateAfterRow(_guildState);
+        if (rowState != _guildState) { _guildState = rowState; renderSubTabs(); }
         var active:String = CHAN_SLUGS[_chanIdx];
         var unread:Int = FcmGuildChat.nextUnread(_guildUnread, incoming,
             FcmGuildChat.isHistory(wire), active == FcmGuildChat.SLUG);
@@ -6140,7 +6142,12 @@ class FCMChatWidget extends MovieClip {
         var tag:String = FcmGuildChat.stateTag(wire);
         var name:String = FcmGuildChat.stateName(wire);
         var pending:Int = FcmGuildChat.pending(wire);
-        if (state == _guildState && tag == _guildTag && name == _guildName && pending == _guildPending) return;
+        if (state == _guildState && tag == _guildTag && name == _guildName && pending == _guildPending) {
+            // The relay re-sends an unchanged marker to every member after any guild event (a kick,
+            // a rank change, a new MOTD), so an open view still refreshes (throttled).
+            if (_chanIdx == GUILD_IDX && isGuildViewShown()) requestGuildView(_guildView, _guildViewQuery, false);
+            return;
+        }
         var membershipChanged:Bool = state != _guildState;
         _guildState = state;
         _guildTag = tag;

@@ -142,6 +142,20 @@ describe('ChatOverlay guild integration', () => {
     expect(lastSocket().sent.some(f => f.type === 'chat:send' && String(f.payload?.content ?? '').includes('meet at the vault'))).toBe(false);
   });
 
+  it('sends a .guild command as /guild so the server runs it instead of posting it', async () => {
+    renderOverlay({ id: 'u-me', username: 'Me', role: 'user' });
+    await screen.findByText('Fallout 76');
+    await waitFor(() => expect(lastSocket()).toBeTruthy());
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/guilds/me'));
+    const composer = await screen.findByPlaceholderText('Type a message...');
+    await waitFor(() => {
+      fireEvent.change(composer, { target: { value: '.guild join VT' } });
+      fireEvent.keyDown(composer, { key: 'Enter', code: 'Enter' });
+      expect(lastSocket().sent.some(f => f.type === 'chat:send' && f.payload?.content === '/guild join VT')).toBe(true);
+    });
+    expect(lastSocket().sent.some(f => String(f.payload?.content ?? '').startsWith('.guild'))).toBe(false);
+  });
+
   it('shows own-guild messages in the General feed with the [GUILD] chip, and re-renders it on identity updates', async () => {
     const { container } = renderOverlay({ id: 'u-me', username: 'Me', role: 'user' });
     await screen.findByText('Fallout 76');

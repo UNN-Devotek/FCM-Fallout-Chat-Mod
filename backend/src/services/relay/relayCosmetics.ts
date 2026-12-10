@@ -25,6 +25,19 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const GUILD_TAG = /^[A-Z0-9]{2,5}$/;
 export const HUD_COSMETICS_TRANSPORT_PREFIX = 'FCMHUD/1;';
 
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * URL-encode text for a carrier value, clipped to `max` UTF-16 units. A clip never splits a
+ * surrogate pair and lone surrogates are dropped, so encodeURIComponent cannot throw on
+ * feedback that echoes player text (emoji).
+ */
+export function encodeHudCarrierText(value: string, max: number): string {
+  let clipped = value.slice(0, max);
+  if (/[\uD800-\uDBFF]$/.test(clipped)) clipped = clipped.slice(0, -1);
+  return encodeURIComponent(clipped.replace(LONE_SURROGATE, ''));
+}
+
 /** Project server-resolved cosmetics into the additive chat.v1 HUD fields. */
 export function relayHudCosmetics(source: Record<string, unknown>): RelayHudCosmetics {
   const result: RelayHudCosmetics = {};

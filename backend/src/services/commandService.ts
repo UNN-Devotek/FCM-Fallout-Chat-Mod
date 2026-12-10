@@ -156,7 +156,8 @@ export function buildHelpResponse(commands: ChatCommand[], options: { discordUsa
   lines.push('', '— GUILD (private — only your guild sees this) —');
   lines.push('/c <message> — Send to your guild chat');
   lines.push('/guild roster | settings | directory — Show your guild or the guild directory');
-  lines.push('/guild join | apply | leave <TAG> — Join, apply to or leave a guild');
+  lines.push('/guild join <TAG> | /guild apply <TAG> [message] — Join or apply to a guild');
+  lines.push('/guild leave confirm — Leave your guild');
   lines.push('/guild help — Every guild command (invites, ranks, MOTD, settings)');
 
   lines.push('', '— MODERATION —');

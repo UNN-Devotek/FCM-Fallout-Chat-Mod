@@ -142,6 +142,20 @@ class TestFcmGuildChat {
         var freshRows = assembler.accept(fresh);
         check("a newer snapshot replaces an unfinished one", freshRows != null && freshRows.length == 1 && freshRows[0].text == "fresh");
         check("duplicate part does not complete twice", assembler.accept(stale) == null && assembler.accept(stale) == null);
+        var mixed = new FcmGuildViewAssembler();
+        var rosterA = FcmGuildChat.parseViewPart('FCMGUILDVIEW/1;{"v":"roster","s":"r1","i":0,"n":2,"r":[["t","r-a"]]}');
+        var rosterB = FcmGuildChat.parseViewPart('FCMGUILDVIEW/1;{"v":"roster","s":"r1","i":1,"n":2,"r":[["t","r-b"]]}');
+        var settingsA = FcmGuildChat.parseViewPart('FCMGUILDVIEW/1;{"v":"settings","s":"s1","i":0,"n":2,"r":[["t","s-a"]]}');
+        var settingsB = FcmGuildChat.parseViewPart('FCMGUILDVIEW/1;{"v":"settings","s":"s1","i":1,"n":2,"r":[["t","s-b"]]}');
+        check("interleaved views: first parts wait", mixed.accept(rosterA) == null && mixed.accept(settingsA) == null);
+        var rosterDone = mixed.accept(rosterB);
+        var settingsDone = mixed.accept(settingsB);
+        check("interleaved views both complete", rosterDone != null && rosterDone.length == 2 && rosterDone[1].text == "r-b"
+            && settingsDone != null && settingsDone.length == 2 && settingsDone[0].text == "s-a");
+        check("a row proves membership before the first marker",
+            FcmGuildChat.stateAfterRow(FcmGuildChat.STATE_UNKNOWN) == FcmGuildChat.STATE_MEMBER);
+        check("a late row never overrides a not-a-member marker",
+            FcmGuildChat.stateAfterRow(FcmGuildChat.STATE_NONE) == FcmGuildChat.STATE_NONE);
         check("help guide has every command group", FcmGuildChat.helpRows().length > 10
             && FcmGuildChat.helpRows()[0].text == "GUILD COMMANDS");
         var widest = 0;

@@ -331,7 +331,9 @@ the directory search). For a moderator, `mute <TAG>` and `unmute <TAG>` also upd
 `mutedGuildIds` list (guild found by tag, then exact name, among the known guilds). Every other
 verb, and the mute verbs, go to the server, which answers privately: through `guild:send` while
 guild chat is open, otherwise as a `chat:send` on the current Fallout 76 channel (General when
-the current tab is not a chat room). The autocomplete lists `/guild`, `/guild roster`,
+the current tab is not a chat room). `.guild` is accepted as an alias and always sent as
+`/guild` (`slashGuildText`), because the server only runs text starting with `/` as a command.
+The autocomplete lists `/guild`, `/guild roster`,
 `/guild find`, `/guild join` and `/guild mute`.
 
 **Channel cycle.** `channel:next` / `channel:prev` (Page Down / Page Up) walk one cycle built by

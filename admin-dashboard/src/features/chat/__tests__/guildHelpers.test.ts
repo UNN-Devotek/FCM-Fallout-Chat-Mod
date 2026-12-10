@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   normalizeGuildTagInput, validateGuildTag, validateGuildName, clampGuildMemberCap, guildErrorMessage,
   guildPermissions, canKickGuildMember, guildMemberActions, sortGuildRoster, filterGuildDirectory,
-  guildDirectoryAction, resolveGuildCommand, resolveGuildTextCommand, findGuildByRef, composeNameRow, normalizeGuildSummary, normalizeGuildMe,
+  guildDirectoryAction, resolveGuildCommand, resolveGuildTextCommand, findGuildByRef, slashGuildText, composeNameRow, normalizeGuildSummary, normalizeGuildMe,
   normalizeGuildDirectory, normalizeGuildMembers, normalizeReviewApplications, normalizeGuildInvite,
   normalizeInviteCandidates, guildInviteSearchPath,
   guildIdentityFromPayload, nextGuildTagChangeAt, guildSubTabs, resolveGuildView, guildSendFrame,
@@ -308,6 +308,13 @@ describe('/guild in the overlay', () => {
     expect(resolveGuildTextCommand('/guild', { isMod: false })).toEqual({ kind: 'server' });
     expect(resolveGuildTextCommand('/guilds', { isMod: false })).toBeNull();
     expect(resolveGuildTextCommand('/c hi', { isMod: false })).toBeNull();
+  });
+
+  it('sends the .guild alias in its /guild wire form', () => {
+    expect(slashGuildText('.guild leave confirm')).toBe('/guild leave confirm');
+    expect(slashGuildText('  .GUILD mute VT ')).toBe('/guild mute VT');
+    expect(slashGuildText('/guild roster')).toBe('/guild roster');
+    expect(slashGuildText('.guilds')).toBe('.guilds');
   });
 
   it('finds a guild by tag first, then by exact name', () => {

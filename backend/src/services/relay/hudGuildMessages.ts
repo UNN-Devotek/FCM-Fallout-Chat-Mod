@@ -28,7 +28,7 @@
 import prisma from '../../config/prisma';
 import { getBlockedIds } from '../blockService';
 import { GUILD_INVITE_EXPIRY_DAYS, canManageRecruits, type GuildRank } from '../guilds/guildPolicy';
-import { HUD_COSMETICS_TRANSPORT_PREFIX } from './relayCosmetics';
+import { HUD_COSMETICS_TRANSPORT_PREFIX, encodeHudCarrierText } from './relayCosmetics';
 import { HUD_PM_EVENT } from './hudPrivateMessages';
 
 /** Recent guild rows replayed to a capable widget at subscribe time and on static resync. */
@@ -89,7 +89,7 @@ export function hudGuildMessageEvent(
 ): Record<string, unknown> {
   const direction = message.senderId === viewerId ? 'out' : 'in';
   const carrier = `${HUD_COSMETICS_TRANSPORT_PREFIX}m=${encodeURIComponent(message.id)};gm=${direction};`
-    + `gn=${encodeURIComponent(message.senderName.slice(0, 64))}${history ? ';gh=1' : ''}`;
+    + `gn=${encodeHudCarrierText(message.senderName, 64)}${history ? ';gh=1' : ''}`;
   return {
     id: cursor,
     kind: 'chat.message',
@@ -112,7 +112,7 @@ export function hudGuildMessageEvent(
  */
 export function hudGuildObserverEvent(message: HudGuildMessage, guildLabel: string, cursor: number): Record<string, unknown> {
   const carrier = `${HUD_COSMETICS_TRANSPORT_PREFIX}m=${encodeURIComponent(message.id)};gm=obs;`
-    + `gn=${encodeURIComponent(message.senderName.slice(0, 64))};gt=${encodeURIComponent(guildLabel.slice(0, 32))}`;
+    + `gn=${encodeHudCarrierText(message.senderName, 64)};gt=${encodeHudCarrierText(guildLabel, 32)}`;
   return {
     id: cursor,
     kind: 'chat.message',
@@ -140,7 +140,7 @@ export function hudGuildStateEvent(status: HudGuildStatus, cursor: number): Reco
   const pending = Number.isInteger(status.pending) && status.pending > 0 ? `;gp=${Math.min(status.pending, 99)}` : '';
   const carrier = (membership
     ? `${HUD_COSMETICS_TRANSPORT_PREFIX}gs=1;gst=${encodeURIComponent(membership.tag ?? '')};`
-      + `gsn=${encodeURIComponent(membership.name.slice(0, 64))}`
+      + `gsn=${encodeHudCarrierText(membership.name, 64)}`
     : `${HUD_COSMETICS_TRANSPORT_PREFIX}gs=0`) + pending;
   return {
     id: cursor,

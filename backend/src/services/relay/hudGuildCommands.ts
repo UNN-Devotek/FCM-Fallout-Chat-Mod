@@ -133,6 +133,15 @@ export function splitConfirm(rest: string): { text: string; confirmed: boolean }
   return { text: text.toLowerCase() === 'confirm' ? '' : unquote(text), confirmed };
 }
 
+/** Split a leading guild ref (`TAG`, `name` or `"two words"`) from the text after it. */
+export function splitGuildRef(rest: string): { ref: string; tail: string } {
+  const trimmed = rest.trim();
+  const quoted = /^"([^"]*)"(?:\s+([\s\S]*))?$/.exec(trimmed);
+  if (quoted) return { ref: quoted[1].trim(), tail: (quoted[2] ?? '').trim() };
+  const space = trimmed.search(/\s/);
+  return space < 0 ? { ref: trimmed, tail: '' } : { ref: trimmed.slice(0, space), tail: trimmed.slice(space + 1).trim() };
+}
+
 function unquote(text: string): string {
   const trimmed = text.trim();
   return /^"[\s\S]*"$/.test(trimmed) ? trimmed.slice(1, -1).trim() : trimmed;
@@ -283,17 +292,18 @@ function result(feedback: string, views: HudGuildView[] = [], changed = false, q
   return { feedback, views, changed, query };
 }
 
-/** A live guild by tag (case-insensitive) or exact name. */
-async function findGuild(ref: string) {
+/**
+ * A live guild by tag (case-insensitive), otherwise by exact name; a tag always wins, so
+ * `ash` finds [ASH] before a guild named "Ash". `includeDisbanded` also finds disbanded guilds
+ * (only for unmuting one).
+ */
+async function findGuild(ref: string, includeDisbanded = false) {
   const wanted = unquote(ref);
   if (!wanted) return null;
-  return prisma.guild.findFirst({
-    where: {
-      disbandedAt: null,
-      OR: [{ tagNormalized: wanted.toUpperCase() }, { name: { equals: wanted, mode: 'insensitive' } }],
-    },
-    select: { id: true, name: true, tag: true },
-  });
+  const live = includeDisbanded ? {} : { disbandedAt: null };
+  const select = { id: true, name: true, tag: true };
+  return await prisma.guild.findFirst({ where: { ...live, tagNormalized: wanted.toUpperCase() }, select })
+    ?? prisma.guild.findFirst({ where: { ...live, name: { equals: wanted, mode: 'insensitive' } }, select });
 }
 
 /** A member of the actor's guild by the name the roster shows (or a name FCM shows in chat). */
@@ -321,9 +331,17 @@ function confirmPrompt(command: string, what: string): HudGuildCommandResult {
   return result(`Type ${command} confirm to ${what}.`);
 }
 
-/** Run one `/guild` command for a linked player. Never throws; failures become feedback. */
+export const GUILD_BANNED_MESSAGE = 'Banned accounts cannot use guild commands.';
+
+/**
+ * Run one `/guild` command for a linked player. Never throws; failures become feedback.
+ * Banned accounts are refused here, for every surface (the guild REST routes refuse them in
+ * their auth middleware; Discord reaches this without one).
+ */
 export async function runHudGuildCommand(userId: string, command: HudGuildCommand): Promise<HudGuildCommandResult> {
   try {
+    const account = await prisma.user.findUnique({ where: { id: userId }, select: { isBanned: true } });
+    if (!account || account.isBanned) return result(GUILD_BANNED_MESSAGE);
     return await runCommand(userId, command);
   } catch (err) {
     if (err instanceof GuildError) return result(err.message);
@@ -349,9 +367,9 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
       return result(`Created ${guildLabel(guild)}. You are the Guild Master.`, ['settings', 'directory'], true);
     }
     case 'join': case 'apply': case 'withdraw': case 'accept': case 'decline': {
-      const space = rest.search(/\s/);
-      const ref = verb === 'apply' && space >= 0 ? rest.slice(0, space) : rest;
-      const message = verb === 'apply' && space >= 0 ? rest.slice(space + 1).trim() : '';
+      const split = verb === 'apply' ? splitGuildRef(rest) : { ref: rest, tail: '' };
+      const ref = split.ref;
+      const message = split.tail;
       if (!ref.trim()) return result(`Usage: /guild ${verb} <TAG>`);
       const guild = await findGuild(ref);
       if (!guild) return result(`No guild has the tag or name ${unquote(ref)}.`);
@@ -456,23 +474,38 @@ async function runCommand(userId: string, { verb, rest }: HudGuildCommand): Prom
 async function observerMuteCommand(userId: string, verb: string, rest: string): Promise<HudGuildCommandResult> {
   if (!isPrivilegedRole(await getEffectiveRole(userId))) return result('Only moderators can mute guild chats.');
   if (verb === 'muted') {
-    const ids = [...await getMutedGuildIds(userId)];
-    if (ids.length === 0) return result('No guild chats are muted.');
-    const guilds = await prisma.guild.findMany({ where: { id: { in: ids } }, select: { name: true, tag: true } });
-    const labels = guilds.map(guildLabel);
-    const hidden = ids.length - guilds.length;
-    return result(`Muted: ${labels.join(', ')}${hidden > 0 ? ` and ${hidden} disbanded` : ''}`.slice(0, 178));
+    const guilds = await pruneObserverMutes(userId);
+    if (guilds.length === 0) return result('No guild chats are muted.');
+    return result(`Muted: ${guilds.map(guildLabel).join(', ')}`.slice(0, 178));
   }
   const ref = unquote(rest);
   if (!ref) return result(`Usage: /guild ${verb} <TAG>`);
-  const guild = await findGuild(ref);
-  if (!guild) return result(`No guild has the tag or name ${ref}.`);
   const muted = verb === 'mute';
+  // Unmute also finds a disbanded guild, so a stale entry can always be removed.
+  const guild = await findGuild(ref, !muted);
+  if (!guild) return result(`No guild has the tag or name ${ref}.`);
   if (!await setGuildObserverMute(userId, guild.id, muted)) {
-    return result(`You can mute at most ${GUILD_OBSERVER_MUTE_LIMIT} guilds. Unmute one first.`);
+    // Disbanded guilds no longer count: drop them and try once more.
+    await pruneObserverMutes(userId);
+    if (!await setGuildObserverMute(userId, guild.id, muted)) {
+      return result(`You can mute at most ${GUILD_OBSERVER_MUTE_LIMIT} guilds. Unmute one first.`);
+    }
   }
   return result(muted ? `${guildLabel(guild)} is muted in your General feed.`
     : `${guildLabel(guild)} shows in your General feed again.`);
+}
+
+/** Remove muted ids whose guild is gone or disbanded; returns the live muted guilds. */
+async function pruneObserverMutes(userId: string): Promise<Array<{ id: string; name: string; tag: string | null }>> {
+  const ids = [...await getMutedGuildIds(userId)];
+  if (ids.length === 0) return [];
+  const live = await prisma.guild.findMany({
+    where: { id: { in: ids }, disbandedAt: null },
+    select: { id: true, name: true, tag: true },
+  });
+  const liveIds = new Set(live.map(guild => guild.id));
+  for (const id of ids) if (!liveIds.has(id)) await setGuildObserverMute(userId, id, false);
+  return live;
 }
 
 // ── Text surfaces (overlay, website, Discord) ────────────────────────────────
@@ -484,7 +517,7 @@ export function guildHelpLines(moderator: boolean): string[] {
     '/c <message> - send to your guild chat',
     '/guild roster | /guild settings | /guild directory',
     '/guild find <text> - search the directory',
-    '/guild join <TAG> | /guild apply <TAG> [message]',
+    '/guild join <TAG> | /guild apply <TAG> [message] (quote a name with spaces)',
     '/guild withdraw <TAG> | /guild accept <TAG> | /guild decline <TAG>',
     '/guild create <TAG> <name>',
     '/guild invite <name> | /guild kick <name> (Officers)',

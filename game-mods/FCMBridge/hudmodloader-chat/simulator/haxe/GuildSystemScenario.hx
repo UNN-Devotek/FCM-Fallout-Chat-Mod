@@ -192,8 +192,43 @@ class GuildSystemScenario {
                 var delivered = MockXscal.observedGuildDelivered;
                 MockXscal.enqueueObservedGuild("gm-obs-2", "Eve", "EN", "muted now");
                 check("a muted guild is filtered by the relay", MockXscal.observedGuildDelivered == delivered);
-                noPublicTraffic(widget, publicBefore);
-                flash.Lib.trace("GUILD-SYSTEM PASS " + provider);
+                refreshAndLateRows(widget, provider, publicBefore);
+            });
+        });
+    }
+
+    /**
+     * Interleaved view parts both complete; an unchanged marker (someone else changed the guild)
+     * refreshes the open view; a guild row arriving after a not-a-member marker keeps it.
+     */
+    static function refreshAndLateRows(widget:FCMChatWidget, provider:String, publicBefore:Int):Void {
+        widget.handleSubmittedText("/guild settings");
+        check("settings opens", widget._guildView == FcmGuildChat.VIEW_SETTINGS);
+        waitFor(provider, "settings before interleave", function() return shown(widget, "MESSAGE OF THE DAY"), function():Void {
+            MockXscal.enqueueInterleavedGuildViews("interleaved roster row", "interleaved settings row");
+            waitFor(provider, "interleaved settings", function() return shown(widget, "interleaved settings row"), function():Void {
+                var roster = widget._guildViewRows[FcmGuildChat.VIEW_ROSTER];
+                check("the interleaved roster also completed", roster != null && roster.length == 2
+                    && roster[1].text == "interleaved roster row");
+
+                // Past the refresh throttle, an unchanged marker asks for the open view again.
+                widget._guildViewRequestedAt = -100000.0;
+                var requests = MockXscal.guildViewRequestCount;
+                MockXscal.enqueueGuildState(true, widget._guildTag, widget._guildName, widget._guildPending);
+                waitFor(provider, "refresh on unchanged marker", function() return MockXscal.guildViewRequestCount == requests + 1
+                        && MockXscal.lastGuildSystemBody == "/guild view settings", function():Void {
+                    MockXscal.enqueueGuildState(false);
+                    waitFor(provider, "kicked", function() return widget._guildState == FcmGuildChat.STATE_NONE, function():Void {
+                        var recordsBefore = widget._records.length;
+                        MockXscal.enqueueIncomingGuild("gm-late-1", "Bob", "sent before the kick");
+                        waitFor(provider, "late row", function() return widget._records.length == recordsBefore + 1, function():Void {
+                            check("a late row keeps the not-a-member state", widget._guildState == FcmGuildChat.STATE_NONE
+                                && StringTools.startsWith(subTabs(widget), "NOT IN A GUILD"));
+                            noPublicTraffic(widget, publicBefore);
+                            flash.Lib.trace("GUILD-SYSTEM PASS " + provider);
+                        });
+                    });
+                });
             });
         });
     }

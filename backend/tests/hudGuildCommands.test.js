@@ -39,7 +39,7 @@ jest.mock('../src/services/guilds/guildObserverMutes', () => ({
   setGuildObserverMute: jest.fn(),
 }));
 
-const prismaMock = { guild: { findFirst: jest.fn(), findMany: jest.fn() } };
+const prismaMock = { guild: { findFirst: jest.fn(), findMany: jest.fn() }, user: { findUnique: jest.fn() } };
 
 const service = require('../src/services/guilds/guildService');
 const { resolvePrivateMessageRecipient } = require('../src/services/relay/hudPrivateMessages');
@@ -66,6 +66,7 @@ beforeEach(() => {
   service.getMyGuild.mockResolvedValue({ guild: null, invites: [], applications: [] });
   service.listDirectory.mockResolvedValue({ guilds: [] });
   prismaMock.guild.findFirst.mockResolvedValue({ id: 'g-1', name: 'Vault Tec', tag: 'VT' });
+  prismaMock.user.findUnique.mockResolvedValue({ isBanned: false });
   getEffectiveRole.mockResolvedValue('user');
   mutes.getMutedGuildIds.mockResolvedValue(new Set());
   mutes.setGuildObserverMute.mockResolvedValue(true);
@@ -184,8 +185,8 @@ describe('commands', () => {
 
   test('join, apply, accept, decline and withdraw find the guild by tag or name', async () => {
     expect(await run('/guild join vt')).toEqual({ feedback: 'You joined [VT] Vault Tec.', views: ['directory'], changed: true, query: '' });
-    expect(prismaMock.guild.findFirst.mock.calls[0][0].where.OR).toEqual([{ tagNormalized: 'VT' },
-      { name: { equals: 'vt', mode: 'insensitive' } }]);
+    expect(prismaMock.guild.findFirst.mock.calls[0][0].where).toEqual({ disbandedAt: null, tagNormalized: 'VT' });
+    expect(prismaMock.guild.findFirst).toHaveBeenCalledTimes(1);
     expect(service.joinGuild).toHaveBeenCalledWith('me', 'g-1');
 
     await run('/guild apply VT please let me in');
@@ -201,6 +202,37 @@ describe('commands', () => {
 
     prismaMock.guild.findFirst.mockResolvedValue(null);
     expect((await run('/guild join ZZ')).feedback).toBe('No guild has the tag or name ZZ.');
+  });
+
+  test('a tag wins over a guild of the same name; a name is the fallback', async () => {
+    prismaMock.guild.findFirst.mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'g-ash', name: 'Ash', tag: 'XX' });
+    expect((await run('/guild join ash')).feedback).toBe('You joined [XX] Ash.');
+    expect(prismaMock.guild.findFirst.mock.calls[0][0].where).toEqual({ disbandedAt: null, tagNormalized: 'ASH' });
+    expect(prismaMock.guild.findFirst.mock.calls[1][0].where).toEqual({ disbandedAt: null, name: { equals: 'ash', mode: 'insensitive' } });
+    expect(service.joinGuild).toHaveBeenCalledWith('me', 'g-ash');
+  });
+
+  test('apply takes a quoted multi-word name before the message', async () => {
+    await run('/guild apply "Vault Tec" please let me in');
+    expect(prismaMock.guild.findFirst.mock.calls[0][0].where.tagNormalized).toBe('VAULT TEC');
+    expect(service.applyToGuild).toHaveBeenCalledWith('me', 'g-1', 'please let me in');
+    expect(commands.splitGuildRef('"Two Words"')).toEqual({ ref: 'Two Words', tail: '' });
+    expect(commands.splitGuildRef('VT hi there')).toEqual({ ref: 'VT', tail: 'hi there' });
+  });
+
+  test('banned accounts are refused before any guild action or view', async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ isBanned: true });
+    for (const body of ['/guild disband confirm', '/guild kick Bob confirm', '/guild motd hi', '/guild roster']) {
+      expect(await run(body)).toEqual({ feedback: commands.GUILD_BANNED_MESSAGE, views: [], changed: false, query: '' });
+    }
+    expect(await commands.runGuildTextCommand('me', '/guild roster')).toBe(commands.GUILD_BANNED_MESSAGE);
+    expect(service.disbandGuild).not.toHaveBeenCalled();
+    expect(service.kickMember).not.toHaveBeenCalled();
+    expect(service.updateGuild).not.toHaveBeenCalled();
+    expect(service.listMembers).not.toHaveBeenCalled();
+    prismaMock.user.findUnique.mockResolvedValue(null);
+    expect((await run('/guild roster')).feedback).toBe(commands.GUILD_BANNED_MESSAGE);
   });
 
   test('leave, disband and claim need confirm', async () => {
@@ -291,15 +323,34 @@ describe('moderator guild-chat mutes', () => {
   test('usage, unknown guilds, a full list and the muted list', async () => {
     getEffectiveRole.mockResolvedValue('admin');
     expect((await run('/guild mute')).feedback).toBe('Usage: /guild mute <TAG>');
-    prismaMock.guild.findFirst.mockResolvedValueOnce(null);
+    prismaMock.guild.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     expect((await run('/guild mute ZZ')).feedback).toBe('No guild has the tag or name ZZ.');
-    mutes.setGuildObserverMute.mockResolvedValueOnce(false);
+    mutes.setGuildObserverMute.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     expect((await run('/guild mute VT')).feedback).toMatch(/at most 200 guilds/);
 
     expect((await run('/guild muted')).feedback).toBe('No guild chats are muted.');
     mutes.getMutedGuildIds.mockResolvedValue(new Set(['g-1', 'g-gone']));
-    prismaMock.guild.findMany.mockResolvedValue([{ name: 'Vault Tec', tag: 'VT' }]);
-    expect((await run('/guild muted')).feedback).toBe('Muted: [VT] Vault Tec and 1 disbanded');
+    prismaMock.guild.findMany.mockResolvedValue([{ id: 'g-1', name: 'Vault Tec', tag: 'VT' }]);
+    mutes.setGuildObserverMute.mockClear();
+    expect((await run('/guild muted')).feedback).toBe('Muted: [VT] Vault Tec');
+    expect(prismaMock.guild.findMany.mock.calls.at(-1)[0].where).toEqual({ id: { in: ['g-1', 'g-gone'] }, disbandedAt: null });
+    expect(mutes.setGuildObserverMute).toHaveBeenCalledWith('me', 'g-gone', false);
+    expect(mutes.setGuildObserverMute).not.toHaveBeenCalledWith('me', 'g-1', false);
+  });
+
+  test('a disbanded guild can still be unmuted, and a full list drops disbanded guilds first', async () => {
+    getEffectiveRole.mockResolvedValue('moderator');
+    await run('/guild unmute VT');
+    expect(prismaMock.guild.findFirst.mock.calls[0][0].where).toEqual({ tagNormalized: 'VT' });
+    await run('/guild mute VT');
+    expect(prismaMock.guild.findFirst.mock.calls.at(-1)[0].where).toEqual({ disbandedAt: null, tagNormalized: 'VT' });
+
+    mutes.getMutedGuildIds.mockResolvedValue(new Set(['g-gone']));
+    prismaMock.guild.findMany.mockResolvedValue([]);
+    mutes.setGuildObserverMute.mockReset();
+    mutes.setGuildObserverMute.mockResolvedValueOnce(false).mockResolvedValue(true);
+    expect((await run('/guild mute VT')).feedback).toBe('[VT] Vault Tec is muted in your General feed.');
+    expect(mutes.setGuildObserverMute.mock.calls).toEqual([['me', 'g-1', true], ['me', 'g-gone', false], ['me', 'g-1', true]]);
   });
 });
 

@@ -312,6 +312,15 @@ export function resolveGuildTextCommand(text: string, opts: { isMod: boolean }):
   return { kind: 'server' };
 }
 
+/**
+ * The wire form of a guild command: `.guild ...` becomes `/guild ...`. The server only runs
+ * text that starts with `/` as a command, so a `.guild` alias sent as-is would be posted as
+ * an ordinary chat message.
+ */
+export function slashGuildText(text: string): string {
+  return text.trim().replace(/^\.guild\b/i, '/guild');
+}
+
 /** Find a known guild by tag (case-insensitive) or exact name. */
 export function findGuildByRef<G extends { tag: string | null; name: string }>(guilds: Iterable<G>, ref: string): G | null {
   const wanted = ref.trim().toLowerCase();
