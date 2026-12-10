@@ -384,6 +384,21 @@ describe('overlay lifecycle and navigation', () => {
     expect(document.title).toMatch(/^Guild · /);
   });
 
+  it('keeps the draft when cycling past the PM inbox and Guild directory, which have no composer', async () => {
+    const { container } = await mount();
+    act(() => { sockets[0].open(); history(sockets[0]); });
+    await screen.findByText('Existing chat stays here');
+    const composer = container.querySelector<HTMLElement>('[contenteditable="true"]')!;
+    composer.textContent = 'draft survives navigation';
+    fireEvent.input(composer);
+    act(() => command('channel:prev'));
+    expect(document.title).toMatch(/^PM · /);
+    expect(container.querySelector('[contenteditable="true"]')).toBeNull();
+    act(() => command('channel:next'));
+    expect(document.title).toContain('General');
+    await waitFor(() => expect(container.querySelector('[contenteditable="true"]')?.textContent).toBe('draft survives navigation'));
+  });
+
   it('does not reload known channel history when channel metadata changes', async () => {
     await mount();
     act(() => { sockets[0].open(); history(sockets[0]); });

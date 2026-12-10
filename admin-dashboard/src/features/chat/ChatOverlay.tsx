@@ -7877,6 +7877,16 @@ export default function ChatOverlay() {
     && (!isOnGuildTab || inGuildChat)
     && (!isOnPmTab || pmView !== 'inbox');
 
+  // The composer unmounts on views without one (the Guild directory, roster and settings, the
+  // PM inbox). The draft stays in inputText, but the overlay's rich input is filled imperatively,
+  // so put the draft back when it remounts; otherwise cycling past those tabs would blank it.
+  useLayoutEffect(() => {
+    if (!showComposer) return;
+    const el = richInputRef.current;
+    if (!el || serializeRichInput(el) === inputText) return;
+    el.innerHTML = buildRichHtml(inputText);
+  }, [showComposer]); // eslint-disable-line react-hooks/exhaustive-deps -- only on remount
+
   const normalFeedRows = useMemo(() =>
               renderedMessages.map(msg => {
                 const displayName = isOnPmTab && msg.userId && msg.userId === (user?.id ?? '')
