@@ -124,17 +124,35 @@ class XscalInputScenario {
             "configured host editor releases without a native session");
     }
 
+    /** Press and release the physical key through the widget's 75 ms poll. */
+    static function tapKey(widget:FCMChatWidget, key:Int):Void {
+        MockXscal.setVirtualKey(key, true);
+        widget.runPhysicalNavigationSafely();
+        MockXscal.setVirtualKey(key, false);
+        widget.runPhysicalNavigationSafely();
+    }
+
     static function periodNative(widget:FCMChatWidget):Void {
         widget._cfg.openKey = "PERIOD";
         widget.stopPhysicalNavigation();
         widget.startPhysicalNavigation();
         check(widget._physicalOpenKey == 0xBE, "period maps to VK_OEM_PERIOD");
+        // xScal swallows raw keyboard input for the whole session. A session begun on key-down
+        // would hide the open key's release from Fallout and leave it held in the game.
+        var attemptsBefore = MockXscal.sessionBeginAttempts;
         MockXscal.setVirtualKey(0xBE, true);
         widget.runPhysicalNavigationSafely();
-        check(widget._xscalSessionInput && widget._inputOpen
-            && MockXscal.sessionBeginCount == 1,
-            "period opens the xScal native session");
+        check(!widget._inputOpen && MockXscal.sessionBeginAttempts == attemptsBefore
+            && widget._xscalOpenOnReleaseKey == 0xBE,
+            "key-down arms the xScal session without calling BeginInput");
+        widget.runPhysicalNavigationSafely();
+        check(MockXscal.sessionBeginAttempts == attemptsBefore,
+            "a held open key never begins the session");
         MockXscal.setVirtualKey(0xBE, false);
+        widget.runPhysicalNavigationSafely();
+        check(widget._xscalSessionInput && widget._inputOpen
+            && MockXscal.sessionBeginCount == 1 && widget._xscalOpenOnReleaseKey == 0,
+            "period release opens the xScal native session");
         MockXscal.setSessionInput("", "cancelled");
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         check(!widget._inputOpen && MockXscal.sessionEndCount == 1,
@@ -143,11 +161,9 @@ class XscalInputScenario {
         widget.stopPhysicalNavigation();
         widget.startPhysicalNavigation();
         check(widget._physicalOpenKey == 0xBC, "decimal VK token maps to comma");
-        MockXscal.setVirtualKey(0xBC, true);
-        widget.runPhysicalNavigationSafely();
+        tapKey(widget, 0xBC);
         check(widget._xscalSessionInput && MockXscal.sessionBeginCount == 2,
             "decimal VK token opens the xScal native session");
-        MockXscal.setVirtualKey(0xBC, false);
         MockXscal.setSessionInput("", "cancelled");
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         check(!widget._inputOpen && MockXscal.sessionEndCount == 2,
@@ -156,26 +172,31 @@ class XscalInputScenario {
         widget.stopPhysicalNavigation();
         widget.startPhysicalNavigation();
         MockXscal.sessionInputBusy = true;
-        var attemptsBefore = MockXscal.sessionBeginAttempts;
-        MockXscal.setVirtualKey(0xBE, true);
-        widget.runPhysicalNavigationSafely();
-        check(!widget._inputOpen && widget._xscalBeginAfterReleaseKey == 0xBE
+        attemptsBefore = MockXscal.sessionBeginAttempts;
+        tapKey(widget, 0xBE);
+        check(!widget._inputOpen && widget._xscalBeginAfterReleaseKey == 0
             && MockXscal.sessionBeginAttempts == attemptsBefore + 1,
-            "busy key-down arms one release retry");
+            "a busy provider refuses the release begin once without arming a retry");
+        widget.runPhysicalNavigationSafely();
+        check(MockXscal.sessionBeginAttempts == attemptsBefore + 1,
+            "idle polls cannot retry BeginInput");
         MockXscal.sessionInputBusy = false;
-        MockXscal.setVirtualKey(0xBE, false);
-        widget.runPhysicalNavigationSafely();
+        tapKey(widget, 0xBE);
         check(widget._xscalSessionInput && MockXscal.sessionBeginCount == 3
-            && MockXscal.sessionBeginAttempts == attemptsBefore + 2
-            && widget._xscalBeginAfterReleaseKey == 0,
-            "release retries BeginInput once and accepts the native session");
-        widget.runPhysicalNavigationSafely();
-        check(MockXscal.sessionBeginAttempts == attemptsBefore + 2,
-            "idle polls cannot retry BeginInput again");
+            && MockXscal.sessionBeginAttempts == attemptsBefore + 2,
+            "the next open-key tap begins the native session");
         MockXscal.setSessionInput("", "cancelled");
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         check(!widget._inputOpen && MockXscal.sessionEndCount == 3,
-            "release-probe session closes through xScal");
+            "second period session closes through xScal");
+        widget._cfg.xscalInputMode = "shared";
+        MockXscal.setVirtualKey(0xBE, true);
+        widget.runPhysicalNavigationSafely();
+        check(widget._inputOpen && !widget._xscalSessionInput && SharedHUDTools.hasActiveEditor()
+            && widget._xscalOpenOnReleaseKey == 0,
+            "the host editor still opens on key-down");
+        MockXscal.setVirtualKey(0xBE, false);
+        widget.runPhysicalNavigationSafely();
         widget.shutdown();
         flash.Lib.trace("XSCAL-SESSION-INPUT PASS xscal-period-native");
     }
@@ -196,11 +217,10 @@ class XscalInputScenario {
         check(!widget._inputOpen && MockXscal.sessionBeginCount == before,
             "old Insert and TeamChat actions cannot reopen chat");
         MockXscal.setVirtualKey(0x2D, false);
-        MockXscal.setVirtualKey(0x24, true);
         widget.runPhysicalNavigationSafely();
+        tapKey(widget, 0x24);
         check(widget._inputOpen && MockXscal.sessionBeginCount == before + 1,
             "Home opens the native editor");
-        MockXscal.setVirtualKey(0x24, false);
         MockXscal.setSessionInput("", "cancelled");
         widget.runXscalSessionInputSafely(widget._inputGeneration);
         MockXscal.setVirtualKey(0x23, true);

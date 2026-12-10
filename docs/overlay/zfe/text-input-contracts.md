@@ -13,7 +13,7 @@ source of truth. The chat relay transport is separate from keyboard capture; see
 | Provider | Open-key detection | Text editor | Gameplay-key ownership | When opening fails |
 | --- | --- | --- | --- | --- |
 | ZFE | Owner-scoped `hotkeys.v1` where supported, plus numeric `Input.*` polling for physical Insert; the legacy chat-key watcher is a compatibility route | Host `SharedHUDTools.TextEdit`, including when `zfe-input-v1` is advertised | HUDTools owns the balanced Fallout ControlMap text lock | Refuse the editor if HUDTools cannot open; do not start an unlocked native draft |
-| xScal 0.2.18, default `xscalInputMode=native` | Numeric `Input.RegisterKey` / `Input.IsKeyPressed` | Native `Input.BeginInput` / `PollInput` / `EndInput` session | xScal owns keyboard capture during its session | Native refusal: report unavailable; if the physical open key is held, retry once on release within two seconds. Unsupported session API: use the host editor. Malformed ownership or unconfirmed release: block reopening until reload |
+| xScal 0.2.18, default `xscalInputMode=native` | Numeric `Input.RegisterKey` / `Input.IsKeyPressed`; the session begins on the open key's **release** (2.10.156+) | Native `Input.BeginInput` / `PollInput` / `EndInput` session | xScal owns keyboard capture during its session | Native refusal: report unavailable; if the open key is still held (a HUD-action open), retry once on release within two seconds. Unsupported session API: use the host editor. Malformed ownership or unconfirmed release: block reopening until reload |
 | xScal with `xscalInputMode=shared` | Same numeric open-key polling | `SharedHUDTools.TextEdit` | HUDTools owns the ControlMap lock | Refuse entry if the host editor cannot open; controller text entry is unsupported |
 | Older xScal without the session API | Same numeric open-key polling | `SharedHUDTools.TextEdit` fallback | HUDTools owns the ControlMap lock | Refuse entry if the host editor cannot open; controller-mode physical typing on this fallback is best effort |
 
@@ -117,6 +117,26 @@ An isolated drawing failure disables the graphic for that edit and logs once;
 native typing and submission continue. Reopening starts a fresh render attempt.
 
 ## xScal: native text session
+
+### The session begins on the open key's release
+
+While a session is active, xScal's window subclass consumes every raw keyboard record
+(`WM_INPUT`), including key releases, until `EndInput`
+([`InputState::FilterKeyboardMessage`](https://github.com/DCHoaxer/xScal/blob/d29fb99/src/input/input_state.cpp#L805-L811)).
+Fallout reads the keyboard from those records. Up to 2.10.155 the physical open-key poll
+called `BeginInput` on the key-down edge, so the open key's release arrived inside the
+session and never reached the game. Fallout then treated Insert as held, and kept
+switching a controller player to keyboard and mouse (prompts flicker and the cursor
+moves) until alt-tab reset the keyboard. Enter and Escape did not clear it. Players
+reported this on 2026-12-06; turning the widget off in xScal removed it.
+
+Since 2.10.156 the key-down edge only arms the session (`_xscalOpenOnReleaseKey`), and
+`BeginInput` runs when the poll sees the key released. A key-up HUD action that opens
+input first is fine, because that key is already up. ZFE and `xscalInputMode=shared` use the
+HUDTools editor and still open on key-down. Other keys held across the session start
+(for example a movement key) still lose their release to xScal. Only an xScal change
+can fix that: pass through break codes for keys whose make code the session did not consume.
+
 
 The xScal `chatInterface` handles chat transport. Text capture uses the **separate generic
 callback** exposed through `__SFCodeObj.call` on the tested build. The adapter calls it with

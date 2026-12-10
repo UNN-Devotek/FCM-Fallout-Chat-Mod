@@ -36,6 +36,20 @@ fits the chat width.
 Requires the matching backend update. Older HUD versions do not receive guild
 messages. This is a test candidate; native game acceptance is pending.
 
+Controller switching after opening chat (xScal)
+-----------------------------------------------
+On xScal, pressing Insert to open chat could leave Fallout 76 switching between
+controller and keyboard/mouse prompts, with the mouse cursor jumping, until you
+alt-tabbed out and back. Closing chat with Enter or Escape did not fix it.
+
+xScal's text input hides every keyboard key from the game while chat is open.
+The chat used to start on the Insert key-down, so the game never saw Insert
+released and treated it as held. Chat now starts when you release Insert (or
+your configured openKey), so the game sees the full key press first. ZFE and
+xscalInputMode=shared are unchanged.
+
+This is a test candidate; native game acceptance is pending.
+
 FCM HUD 2.10.155 test candidate
 ===============================
 

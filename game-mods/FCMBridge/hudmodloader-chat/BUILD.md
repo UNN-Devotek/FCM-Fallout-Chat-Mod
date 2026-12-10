@@ -38,6 +38,22 @@
   simulator suite (new `guild`, `guild-legacy` and `guild-system` scenarios on xScal and ZFE),
   `test_package.py`, `test_artifact_freshness.py`.
 
+## xScal open-key release fix 2.10.156 — 2026-12-10
+
+**Widget version:** 2.10.156. Local test candidate; native acceptance pending.
+
+- Player report (2026-12-06): on xScal, opening chat with Insert left Fallout switching between
+  controller and keyboard/mouse until alt-tab; disabling the widget in xScal removed it.
+- Cause: xScal's `Input.BeginInput` session consumes every raw keyboard record (`WM_INPUT`)
+  until `EndInput` (`InputState::FilterKeyboardMessage`, xScal `src/input/input_state.cpp`).
+  The physical open-key poll began the session on key-down, so the open key's release
+  never reached Fallout and the game kept it held.
+- The xScal native route now arms on the open key's key-down and calls `BeginInput` on its
+  key-up (`_xscalOpenOnReleaseKey`). ZFE and `xscalInputMode=shared` still open on key-down.
+- Gates: pure Haxe tests, the complete simulator suite (`xscal-period-native` and
+  `xscal-home-rebind` now assert no `BeginInput` while the key is held), `test_package.py`,
+  `test_artifact_freshness.py`.
+
 ## Private messages test candidate 2.10.155 — 2026-12-02
 
 **Widget version:** 2.10.155. Local test candidate; native acceptance pending.

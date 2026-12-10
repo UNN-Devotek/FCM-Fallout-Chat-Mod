@@ -520,6 +520,11 @@ class FCMChatWidget extends MovieClip {
     var _xscalBeginAfterReleaseKey:Int = 0;
     var _xscalBeginAfterReleaseAt:Int = 0;
     static inline var XSCAL_BEGIN_RELEASE_WINDOW_MS:Int = 2000;
+    // xScal's native session swallows every raw keyboard record until EndInput, including the
+    // open key's own release. Fallout then treats the key as held and keeps switching a
+    // controller player back to keyboard and mouse until alt-tab. The physical open key
+    // therefore arms the session on key-down and begins it on key-up.
+    var _xscalOpenOnReleaseKey:Int = 0;
     var _ownedHotkeyTimer:flash.utils.Timer = null;
     var _ownedHotkeys:Array<Dynamic> = [];
     var _ownedHotkeyCodes:Array<Int> = [];
@@ -5153,7 +5158,18 @@ class FCMChatWidget extends MovieClip {
                 if (openDown && !_inputOpen
                         && (_connected || !(_outboxIdentity.length == 0 || _needsLink))) {
                     zfeLog("info", "nativein", _api.provider + " physical openKey edge key=" + _physicalOpenKey);
-                    openInput();
+                    if (opensXscalSession()) {
+                        _xscalOpenOnReleaseKey = _physicalOpenKey;
+                        zfeLog("info", "input", "xScal session armed; begins on openKey release key="
+                            + _physicalOpenKey);
+                    } else openInput();
+                } else if (!openDown && _xscalOpenOnReleaseKey == _physicalOpenKey) {
+                    _xscalOpenOnReleaseKey = 0;
+                    if (!_inputOpen && (_connected || !(_outboxIdentity.length == 0 || _needsLink))) {
+                        zfeLog("info", "input", "xScal openKey released; beginning session key="
+                            + _physicalOpenKey);
+                        openInput();
+                    }
                 } else if (!openDown && _xscalBeginAfterReleaseKey == _physicalOpenKey) {
                     var elapsed:Int = flash.Lib.getTimer() - _xscalBeginAfterReleaseAt;
                     _xscalBeginAfterReleaseKey = 0;
@@ -5240,6 +5256,14 @@ class FCMChatWidget extends MovieClip {
         _physicalOpenKeyDown = false;
         _xscalBeginAfterReleaseKey = 0;
         _xscalBeginAfterReleaseAt = 0;
+        _xscalOpenOnReleaseKey = 0;
+    }
+
+    /** True when openInput() would select xScal's native session (see _xscalOpenOnReleaseKey). */
+    function opensXscalSession():Bool {
+        return _api != null && _api.provider == FcmNativeApi.XSCAL
+            && FcmInputRoute.preferred(_api.provider, _ownedInputUsable, _xscalSessionUsable,
+                _cfg.xscalInputMode) == FcmInputRoute.XSCAL_SESSION;
     }
 
     /** Open chat on a false->true edge of isChatKeyPressed. */
