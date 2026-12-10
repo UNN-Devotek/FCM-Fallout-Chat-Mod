@@ -203,12 +203,24 @@ class XscalInputScenario {
         MockXscal.sessionInputBusy = true;
         attemptsBefore = MockXscal.sessionBeginAttempts;
         tapKey(widget, 0xBE);
-        check(!widget._inputOpen && widget._xscalBeginAfterReleaseKey == 0
-            && MockXscal.sessionBeginAttempts == attemptsBefore + 1,
-            "a busy provider refuses the release begin once without arming a retry");
+        check(!widget._inputOpen && MockXscal.sessionBeginAttempts == attemptsBefore + 1,
+            "a busy provider refuses the release begin once");
         widget.runPhysicalNavigationSafely();
         check(MockXscal.sessionBeginAttempts == attemptsBefore + 1,
             "idle polls cannot retry BeginInput");
+        // A fast tap: the 16 ms watch settles before the 75 ms poll reads the release.
+        MockXscal.setVirtualKey(0xBE, true);
+        widget.runPhysicalNavigationSafely();
+        MockXscal.setVirtualKey(0xBE, false);
+        settle(widget);
+        check(!widget._inputOpen && !widget._physicalOpenKeyDown
+            && MockXscal.sessionBeginAttempts == attemptsBefore + 2,
+            "a fast busy tap makes one attempt and records the release");
+        widget.runPhysicalNavigationSafely();
+        settle(widget);
+        check(MockXscal.sessionBeginAttempts == attemptsBefore + 2,
+            "the next poll after a fast busy tap does not retry");
+        attemptsBefore++;
         MockXscal.sessionInputBusy = false;
         tapKey(widget, 0xBE);
         check(widget._xscalSessionInput && MockXscal.sessionBeginCount == 3
@@ -234,6 +246,19 @@ class XscalInputScenario {
         settle(widget);
         check(!widget._inputOpen && MockXscal.sessionBeginCount == beginsAfterNamed,
             "a fast close after a named open does not reopen on release");
+        // Rebinding or stopping navigation while armed stops the watch without opening.
+        MockXscal.setVirtualKey(0xBE, true);
+        widget.runPhysicalNavigationSafely();
+        check(widget._xscalOpenWatchTimer != null, "press arms before the rebind");
+        widget.stopPhysicalNavigation();
+        check(widget._xscalOpenWatchTimer == null && widget._xscalOpenOnReleaseKey == 0,
+            "stopping navigation disarms the release watch");
+        widget.startPhysicalNavigation();
+        MockXscal.setVirtualKey(0xBE, false);
+        widget.runPhysicalNavigationSafely();
+        settle(widget);
+        check(!widget._inputOpen && MockXscal.sessionBeginCount == beginsAfterNamed,
+            "a release after the rebind does not open chat");
         // A press inside a blocked HUD mode must not open chat when released back in the HUD.
         MockGameData.setHudMode("ContainerMode");
         MockXscal.setVirtualKey(0xBE, true);

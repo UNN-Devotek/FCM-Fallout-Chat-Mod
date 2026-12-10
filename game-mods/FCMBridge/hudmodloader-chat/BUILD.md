@@ -52,12 +52,16 @@
   key-up (`_xscalOpenOnReleaseKey`). A 16 ms watch begins the session once the key has read up
   on three consecutive ticks, so the release's `WM_INPUT` break code is pumped to Fallout first
   and the first typed character is not left to the 75 ms poll. Arming is skipped in blocked HUD
-  modes and under Pip-Boy ownership, and any `openInput` call disarms it. ZFE and
-  `xscalInputMode=shared` still open on key-down.
+  modes and under Pip-Boy ownership (and never falls through to a key-down `BeginInput`), and
+  any `openInput` call disarms it. A settled watch records the key as up for the 75 ms poll.
+  The diagnostic one-shot `BeginInput` retry after a refused key-down begin is removed: native
+  probes had shown refusal does not depend on key timing, and no key-down begin remains.
+  ZFE and `xscalInputMode=shared` still open on key-down.
 - Gates: pure Haxe tests, the complete simulator suite (`xscal-period-native` asserts no
   `BeginInput` while the key is held or before the release settles, a renewed press restarts
-  the settle, a named open plus quick close does not reopen, and a ContainerMode press does not
-  arm; `xscal-home-rebind` asserts a held Home does not begin), `test_package.py`,
+  the settle, a fast busy tap settling before the poll makes one attempt and no retry, a named
+  open plus quick close does not reopen, stopping navigation while armed disarms, and a
+  ContainerMode press does not arm; `xscal-home-rebind` asserts a held Home does not begin), `test_package.py`,
   `test_artifact_freshness.py`.
 
 ## Private messages test candidate 2.10.155 — 2026-12-02
