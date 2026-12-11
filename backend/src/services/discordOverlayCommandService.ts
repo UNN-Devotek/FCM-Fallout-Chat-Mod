@@ -52,7 +52,10 @@ const MODERATION_COMMAND = 'moderate';
 const SPECIAL_COMMANDS = new Set(['wiki', 'camp', 'minerva', 'nukecodes', 'serverstatus', 'help', 'appearance', 'events', 'giveaway', 'apply', 'keybinds', 'guild', 'c']);
 /** Guild data is members-only, so these answer privately wherever they run. */
 const PRIVATE_COMMAND_PREFIXES = ['/giveaway', '/guild', '/c '];
-const RESERVED_COMMAND_NAMES = new Set([COMMAND_NAME, MODERATION_COMMAND, 'report', ...SPECIAL_COMMANDS]);
+// Slash commands other services register on the same bot (cosmeticsCommandService,
+// chatNameCommandService). An event shortcut must never take their names.
+const OTHER_SERVICE_COMMANDS = ['cosmetics', 'name'];
+const RESERVED_COMMAND_NAMES = new Set([COMMAND_NAME, MODERATION_COMMAND, 'report', ...SPECIAL_COMMANDS, ...OTHER_SERVICE_COMMANDS]);
 
 type CommandContext = { channelId: string; channelName: string; parentChannelId: string | null; isLinked: boolean };
 type PrivateCommandResult = {
@@ -82,6 +85,22 @@ export function discordEventShortcutName(trigger: string): string | null {
   const name = trigger.startsWith('/') ? trigger.slice(1).toLowerCase() : '';
   if (!/^[a-z0-9_-]{1,32}$/.test(name) || RESERVED_COMMAND_NAMES.has(name)) return null;
   return name;
+}
+
+/**
+ * The configured event a Discord slash command is a shortcut for, or null. Every
+ * service on this bot sees every interaction, so a command that is not a
+ * configured event (for example `/cosmetics`) belongs to another service and must
+ * be left alone rather than answered as an unknown event.
+ */
+export function findEventShortcutCommand<T extends Pick<ChatCommand, 'trigger' | 'alias'>>(
+  commandName: string,
+  eventCommands: readonly T[],
+): T | null {
+  const shortcut = discordEventShortcutName(`/${commandName}`);
+  if (!shortcut) return null;
+  const trigger = `/${shortcut}`;
+  return eventCommands.find((command) => command.trigger === trigger || command.alias === trigger) ?? null;
 }
 
 /**
@@ -794,9 +813,10 @@ async function onInteraction(interaction: Interaction): Promise<void> {
     else if (interaction.commandName === 'report') await handleReportCommand(interaction);
     else if (interaction.commandName === COMMAND_NAME || SPECIAL_COMMANDS.has(interaction.commandName)) await handleOverlayCommand(interaction);
     else {
-      const shortcut = discordEventShortcutName(`/${interaction.commandName}`);
-      if (!shortcut) return;
-      await runEventCommand(interaction, `/${shortcut}`, (await getCommands()).filter((command) => command.actionType === 'announce'));
+      const eventCommands = (await getCommands()).filter((command) => command.actionType === 'announce');
+      // Not a configured event: another service owns this command, so do not reply.
+      if (!findEventShortcutCommand(interaction.commandName, eventCommands)) return;
+      await runEventCommand(interaction, `/${interaction.commandName.toLowerCase()}`, eventCommands);
     }
   } catch (err) {
     logger.error({ err, command: interaction.commandName }, '[discord-overlay-commands] interaction failed');
