@@ -14462,7 +14462,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14538,7 +14538,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14614,7 +14614,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14690,7 +14690,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14766,7 +14766,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14842,7 +14842,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14918,7 +14918,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -14994,7 +14994,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15070,7 +15070,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15146,7 +15146,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15222,7 +15222,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15298,7 +15298,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15374,7 +15374,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15450,7 +15450,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15526,7 +15526,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15602,7 +15602,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15678,7 +15678,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15754,7 +15754,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15830,7 +15830,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15906,7 +15906,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -15982,7 +15982,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16058,7 +16058,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16134,7 +16134,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16210,7 +16210,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16286,7 +16286,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16362,7 +16362,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16438,7 +16438,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16514,7 +16514,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16590,7 +16590,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16666,7 +16666,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16773,7 +16773,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16850,7 +16850,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -16926,7 +16926,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -17002,7 +17002,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -17018,7 +17018,7 @@
       },
       "family": "discord-sdk-mutation",
       "operationFingerprint": "a2ffba1b988f10f3d7a5d3dea1033caecb2f1db4fe8947013fe98c2ee47deef4",
-      "ownerFingerprint": "88285e0f2567b0f86b6917f5ef5b37c4feed8a8adf597e47738a710b01480e82",
+      "ownerFingerprint": "2c282e0d93fd197f107daa0672b9e03a9a5377ff18d1399a7cf6379b327cbcf7",
       "boundaries": [],
       "originalLine": 803,
       "sdkReference": "@discord:Interaction.reply",
@@ -17077,7 +17077,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34258,7 +34258,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34334,7 +34334,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34410,7 +34410,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34486,7 +34486,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34562,7 +34562,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34638,7 +34638,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34714,7 +34714,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -34790,7 +34790,7 @@
               "file": "backend/src/services/discordOverlayCommandService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+            "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
             "calls": []
           }
         ]
@@ -36944,7 +36944,7 @@
         "file": "backend/src/services/discordOverlayCommandService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "d8a097ad40d800e429ec14e767c2d4d30f11c47667b3be8584df59127aa1bbf1",
+      "fingerprint": "61b7ac93acfe38467a431bac00949cd1c9e06030c407a58102cf666a1b7844f6",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

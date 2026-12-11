@@ -85,7 +85,10 @@ in FCM history rather than merely as a Discord interaction response.
 Every enabled event announcement is also registered as its own Discord slash
 command (for example `/gu`, `/dc`, `/lits`, `/mj`, `/nw`, `/sbq`, and `/ss`).
 Those shortcuts run the exact same finalization path, so the Events channel,
-overlay, and HUD all receive the same announcement.
+overlay, and HUD all receive the same announcement. Every service on the bot sees
+every interaction, so the shortcut handler answers only a command that maps to a
+configured event; any other command (`/cosmetics`, `/name`) is left to the
+service that registered it, and those names can never become event shortcuts.
 
 First-class FCM slash commands can be invoked from any Discord channel where the
 bot can send messages; the invoking channel does not need an FCM relay mapping.
