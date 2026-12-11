@@ -8,8 +8,11 @@
 class PrivateMessageScenario {
     static function check(label:String, ok:Bool):Void { if (!ok) throw label; }
 
+    static var current:FCMChatWidget = null;
+
     static function pmRows(widget:FCMChatWidget):Array<Dynamic> {
-        return [for (record in widget._records) if (record.channel == "pm") record];
+        // Command feedback sent from the PM tab is a local notice on that tab, not a PM.
+        return [for (record in widget._records) if (record.channel == "pm" && record.messageId != "") record];
     }
 
     static function feedText(widget:FCMChatWidget):String {
@@ -39,8 +42,11 @@ class PrivateMessageScenario {
                 timer.stop();
                 check(label + " sent canonical command", MockXscal.lastPmBody == expectedBody);
                 check(label + " uses the General transport", MockXscal.lastPmChannel == "global");
+                // The delivered PM row legitimately carries the text (PM-tab replies send it as is);
+                // no other row, such as an optimistic public echo, may.
                 for (record in widget._records)
-                    check(label + " command is never echoed", record.body != expectedBody && record.body != text);
+                    check(label + " command is never echoed", record.channel == "pm"
+                        || (record.body != expectedBody && record.body != text));
                 next();
             } catch (error:Dynamic) {
                 timer.stop();
@@ -54,7 +60,7 @@ class PrivateMessageScenario {
         var timer = new haxe.Timer(200);
         timer.run = function():Void {
             try {
-                if (++attempts > 75) throw label + " timed out";
+                if (++attempts > 75) throw label + " timed out (pm rows=" + [for (r in pmRows(current)) r.user + ":" + r.body + ":" + r.messageId].join(" / ") + ")";
                 if (!ready()) return;
                 timer.stop();
                 next();
@@ -70,6 +76,7 @@ class PrivateMessageScenario {
     }
 
     static function run(widget:FCMChatWidget, provider:String, legacy:Bool):Void {
+        current = widget;
         var label = legacy ? "PM-LEGACY" : "PM";
         check("widget reports its version to the relay", MockXscal.lastClientVersion == FCMChatWidget.VERSION);
         check("relay gate matches this build", MockXscal.widgetReceivesPms() == !legacy);
@@ -169,7 +176,9 @@ class PrivateMessageScenario {
                             && reply.body == "plain text on the PM tab");
                         check("PM tab stays selected after replying", widget._chanIdx == 6);
                         widget.renderRecords();
-                        check("reply row shows on the PM tab", feedText(widget).indexOf("To Dana") >= 0);
+                        var replyFeed = feedText(widget);
+                        check("reply and its confirmation show on the PM tab", replyFeed.indexOf("To Dana") >= 0
+                            && replyFeed.indexOf("PM sent to Dana.") >= 0);
                         submit(widget, provider, "/p reply", "/p also a reply", "/re also a reply", "PM sent to Dana.",
                             function():Void {
                                 widget.cycleChannel();
