@@ -1,6 +1,6 @@
 /**
- * Private messages in the compiled widget: receiving into the PM tab with a General mirror
- * and unread count, `/w` and slash-stripped `re` sends, unknown-name feedback, tab
+ * Private messages in the compiled widget: receiving into the PM tab, shown on every other tab,
+ * unread count, `/w`, slash-stripped `re` and PM-tab replies, unknown-name feedback, tab
  * navigation, and a widget below the relay's PM gate (`pm-legacy`) receiving nothing.
  */
 @:access(FCMChatWidget)
@@ -110,6 +110,10 @@ class PrivateMessageScenario {
             var general = feedText(widget);
             check("incoming PM mirrored into General", general.indexOf("[PM]") >= 0
                 && general.indexOf("psst over here") >= 0);
+            widget.selectChannel(1);
+            widget.renderRecords();
+            check("incoming PM shows on Trading too", feedText(widget).indexOf("psst over here") >= 0);
+            widget.selectChannel(0);
             // Replaying the same PM (subscribe backfill overlap) does not duplicate it.
             MockXscal.enqueueIncomingPm("pm-live-1", "Bob", "psst over here", true);
 
@@ -138,7 +142,13 @@ class PrivateMessageScenario {
     static function finish(widget:FCMChatWidget, provider:String, sendsBefore:Int):Void {
         widget.renderRecords();
         var general = feedText(widget);
-        check("outgoing PMs stay off General", general.indexOf("To Carol") < 0 && general.indexOf("To Bob") < 0);
+        check("outgoing PMs show on General", general.indexOf("To Carol") >= 0 && general.indexOf("To Bob") >= 0);
+        widget.selectChannel(2);
+        widget.renderRecords();
+        var events = feedText(widget);
+        check("both PM directions show on Events", events.indexOf("To Carol") >= 0
+            && events.indexOf("psst over here") >= 0);
+        widget.selectChannel(0);
         widget.handleSubmittedText("p");
         check("bare p selects the PM tab", widget._chanIdx == 6);
         check("viewing the PM tab clears unread", widget._pmUnread == 0 && widget.channelTabLabel(6) == "PM");
@@ -147,23 +157,32 @@ class PrivateMessageScenario {
         check("PM tab shows both directions", pmFeed.indexOf("To Carol") >= 0 && pmFeed.indexOf("psst over here") >= 0
             && pmFeed.indexOf("older hello") >= 0);
         check("PM tab hides public chat", pmFeed.indexOf("Deterministic history row") < 0);
-        MockXscal.enqueueIncomingPm("pm-live-2", "Bob", "seen while viewing");
+        MockXscal.enqueueIncomingPm("pm-live-2", "Dana", "seen while viewing");
         waitFor(provider, "PM while viewing", function() return pmRows(widget).length == 6, function():Void {
             check("PM read while the tab is shown", widget._pmUnread == 0);
-            var notices = widget._records.length;
-            widget.handleSubmittedText("plain text on the PM tab");
-            check("plain PM-tab text stays local", MockXscal.ordinarySendCount == sendsBefore
-                && widget._records.length == notices + 1 && hasNotice(widget, "use /w <name> <message>"));
-            widget.handleSubmittedText("/p also local");
-            check("/p text stays local", MockXscal.ordinarySendCount == sendsBefore);
-            widget.cycleChannel();
-            check("next tab wraps from PM to General", widget._chanIdx == 0);
-            widget.cyclePrev();
-            check("previous tab wraps from General to PM", widget._chanIdx == 6);
-            widget.handleSubmittedText("g");
-            check("bare g leaves the PM tab", widget._chanIdx == 0);
-            check("no PM command was published", MockXscal.ordinarySendCount == sendsBefore);
-            flash.Lib.trace("PM PASS " + provider);
+            // Plain text on the PM tab replies to the latest PM conversation.
+            submit(widget, provider, "PM-tab reply", "plain text on the PM tab", "/re plain text on the PM tab",
+                "PM sent to Dana.", function():Void {
+                    waitFor(provider, "PM-tab reply row", function() return pmRows(widget).length == 7, function():Void {
+                        var reply = pmRows(widget)[6];
+                        check("PM-tab text reaches the latest partner", reply.user == "To Dana"
+                            && reply.body == "plain text on the PM tab");
+                        check("PM tab stays selected after replying", widget._chanIdx == 6);
+                        widget.renderRecords();
+                        check("reply row shows on the PM tab", feedText(widget).indexOf("To Dana") >= 0);
+                        submit(widget, provider, "/p reply", "/p also a reply", "/re also a reply", "PM sent to Dana.",
+                            function():Void {
+                                widget.cycleChannel();
+                                check("next tab wraps from PM to General", widget._chanIdx == 0);
+                                widget.cyclePrev();
+                                check("previous tab wraps from General to PM", widget._chanIdx == 6);
+                                widget.handleSubmittedText("g");
+                                check("bare g leaves the PM tab", widget._chanIdx == 0);
+                                check("no PM command was published", MockXscal.ordinarySendCount == sendsBefore);
+                                flash.Lib.trace("PM PASS " + provider);
+                            });
+                    });
+                });
         });
     }
 

@@ -181,8 +181,8 @@ class GuildSystemScenario {
             var row = widget._records[widget._records.length - 1];
             check("observed row stored for General", row.channel == FcmGuildChat.OBSERVED_SLUG
                 && row.guildTag == "EN" && row.user == "Eve" && row.body == "enclave meeting");
-            check("observed rows stay off the GUILD tab", FcmCommand.recordVisible("global", row.channel, false)
-                && !FcmCommand.recordVisible("guild", row.channel, false));
+            check("observed rows stay off the GUILD tab", FcmCommand.recordVisible("global", row.channel)
+                && !FcmCommand.recordVisible("guild", row.channel));
             check("observed rows are never guild unread", widget._guildUnread == unread
                 && widget._guildState == FcmGuildChat.STATE_MEMBER && widget._guildTag == "BOS");
             widget.handleSubmittedText("/guild mute EN");

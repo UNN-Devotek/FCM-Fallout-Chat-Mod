@@ -31,8 +31,8 @@ class FcmCommand {
             case "i", "inf", "infests": 3;
             case "r", "raid", "raids": 4;
             case "s", "server": 5;
-            // PM is a view of private messages; only a bare `p` selects it. A body after
-            // `/p` is never sent anywhere (see FcmPrivateMessage.TAB_SEND_HINT).
+            // PM is a view of private messages; a bare `p` selects it. A body after `/p`
+            // is a reply to the latest PM conversation (FcmPrivateMessage.replyCommand).
             case "p": 6;
             // GUILD is the player's guild chat; a bare `c` selects it. `/c <message>` is a
             // guild send handled before the channel parser (FcmGuildChat.command).
@@ -360,12 +360,20 @@ class FcmCommand {
     }
 
     /**
-     * Visibility for one stored record. PM rows live on the PM tab; an incoming PM is
-     * also mirrored into General so it is not missed. Outgoing PMs stay on the PM tab.
+     * Visibility for one stored record. PM rows, sent and received, show on every chat tab
+     * so a PM is never missed whichever channel is open; the PM tab holds only PMs.
      */
-    public static function recordVisible(active:String, channel:String, pmIncoming:Bool):Bool {
-        if (channel == "pm" && pmIncoming && active == "global") return true;
+    public static function recordVisible(active:String, channel:String):Bool {
+        if (channel == "pm") return isChatTab(active);
         return channelVisible(active, channel);
+    }
+
+    /** The HUD's selectable feed tabs; anything else fails closed. */
+    public static function isChatTab(active:String):Bool {
+        return switch (active) {
+            case "global", "trade", "events", "infests", "raids", "server", "pm", "guild": true;
+            default: false;
+        };
     }
 
     public static function isExternalInputAction(raw:String):Bool {

@@ -19,6 +19,12 @@ and full guild system with the xScal open-key release fix. The native xScal sess
 after the open key settles on release. Native game acceptance is pending. See the
 [text input contract](text-input-contracts.md#the-session-begins-on-the-open-keys-release).
 
+**HUD 2.10.158 PM-tab candidate (2026-12-11):** plain text typed on the PM tab (or `/p <text>`)
+is sent as `/re <text>`, a reply to the latest PM conversation; it was previously never sent.
+PM rows in both directions now show on every tab, not only received PMs in General. Widget-only;
+no relay change. See the
+[widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#private-messages).
+
 **HUD 2.10.156 guild-chat and main-tabs candidate (2026-12-09):** the widget now has the
 overlay's main tab row, FALLOUT 76 | GUILD | PM, with the channel sub-tabs shown only under
 FALLOUT 76. The GUILD tab shows the player's guild chat (`[TAG] Name` header, unread count,

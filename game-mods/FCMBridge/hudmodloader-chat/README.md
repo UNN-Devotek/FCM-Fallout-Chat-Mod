@@ -14,6 +14,9 @@ join/apply. `/guild <verb>` runs every guild action. Requires the matching backe
 release so Fallout has time to process the full key press. Native testing remains pending. See
 [Guild chat](#guild-chat) and [Guild system](#guild-system).
 
+**2.10.158 test candidate:** PM-tab text is sent as a reply to the latest PM (`/re`), and PMs in
+both directions show on every tab. See [Private messages](#private-messages).
+
 **2.10.155 test candidate:** private messages. `/w <name> <message>` (also `/pm`,
 `/msg`, `/whisper`) and `/re <message>` (`/reply`) send through the same governed PM
 service as the overlay, so HUD and overlay PMs are one history. Received and sent PMs
@@ -398,10 +401,13 @@ Delivery is a private `system` event with the FCMHUD/1 carrier keys `pm=in|out`,
 recent PMs are backfilled before HISTORY-DONE. The PM carrier is checked before every other
 system intercept, so PM text can never act as a control or link notice. PM rows are stored once
 on the local `pm` view (slug index 6, last tab) and rendered as `[PM] Name: text` (received) or
-`[PM] To Name: text` (sent), whole row in the whisper colour `#E38AFF`. Received PMs are also
-shown in General. The tab label shows a local unread count of live received PMs, e.g. `PM (2)`,
-cleared when the PM tab is shown; backfilled history never counts. Plain text or `/p <text>` on
-the PM tab is never sent. Pure logic lives in `FcmPrivateMessage.hx` and `FcmCommand.hx`
+`[PM] To Name: text` (sent), whole row in the whisper colour `#E38AFF`. Since 2.10.158 PM rows
+in both directions also show on every other tab (`FcmCommand.recordVisible`); before, only
+received PMs were mirrored, into General. The tab label shows a local unread count of live
+received PMs, e.g. `PM (2)`, cleared when the PM tab is shown; backfilled history never counts.
+Since 2.10.158 plain text on the PM tab, or `/p <text>` from any tab, is sent as
+`/re <text>` (`FcmPrivateMessage.replyCommand`), a reply to the latest conversation; before, it
+stayed local. Pure logic lives in `FcmPrivateMessage.hx` and `FcmCommand.hx`
 (`test-private-message.hxml`, `test-command.hxml`); Ruffle covers it with the `pm` and
 `pm-legacy` scenarios. Wire contract: [protocol spec](../../../docs/overlay/zfe/native-chat-relay/protocol-spec.md).
 Since 2.10.156, PM is a main tab rather than a channel tab (see below).

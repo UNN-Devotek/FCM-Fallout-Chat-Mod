@@ -1,5 +1,21 @@
 # FCMChatWidget build, install, and verification
 
+## PM-tab replies and PMs on every tab 2.10.158 — 2026-12-11
+
+**Widget version:** 2.10.158. Local test candidate; native acceptance pending.
+
+- Player report (2026-12-11, xScal): on the PM tab, Insert opened the editor but the message never
+  sent. Cause: PM-tab text was deliberately kept local with a `/w`/`/re` hint. Plain text on the
+  PM tab, or `/p <text>` from any tab, is now sent as `/re <text>` on the General transport
+  (`FcmPrivateMessage.replyCommand`), so it replies to the latest conversation, sent or received,
+  and the relay answers on `g=` as before. Empty text still shows the hint.
+- PM rows in both directions now show on every chat tab (`FcmCommand.recordVisible`); before,
+  only received PMs were mirrored, into General. The PM tab and its unread count are unchanged.
+- Widget-only; the relay already accepts `/re` from any channel.
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml` and `test-private-message.hxml` (all `test-*.hxml`), the complete simulator
+  suite (`pm` scenario extended on xScal and ZFE), `test_package.py`, `test_artifact_freshness.py`.
+
 ## Guild and PM tabs with xScal open-key release fix 2.10.157 — 2026-12-10
 
 **Widget version:** 2.10.157. Local test candidate; native acceptance pending.

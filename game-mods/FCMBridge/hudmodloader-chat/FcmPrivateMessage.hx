@@ -19,7 +19,7 @@ class FcmPrivateMessage {
     public static inline var MAX_UNREAD:Int = 99;
 
     public static inline var TAB_SEND_HINT:String =
-        "PMs are private: use /w <name> <message> or /re <message>.";
+        "Text on the PM tab replies to your latest PM. Use /w <name> <message> to start one.";
     public static inline var NOT_READY_NOTICE:String =
         "Private messages are not available yet. Wait for chat to finish connecting.";
 
@@ -50,6 +50,15 @@ class FcmPrivateMessage {
     /** The HISTORY-DONE marker of a relay that intercepts HUD PM commands. */
     public static function relaySupportsPrivateMessages(wire:String):Bool {
         return FcmConfig.hudTransportValue(wire, "pmc") == "1";
+    }
+
+    /**
+     * Plain text typed on the PM tab (or after `/p`) replies to the latest PM conversation,
+     * sent or received. The relay resolves the partner; "" for empty text.
+     */
+    public static function replyCommand(text:String):String {
+        var body = text == null ? "" : StringTools.trim(text);
+        return body.length > 0 ? "/re " + body : "";
     }
 
     /** Row user: incoming rows show the sender, outgoing rows "To <recipient>". */
