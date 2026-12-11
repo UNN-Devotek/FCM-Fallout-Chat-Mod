@@ -556,6 +556,20 @@ Old clients may still send `party:send`, `party:history`, `party:typing` and oth
 frames. The server answers every one with an `error` frame whose message is
 `Parties have been replaced by guilds.` and does nothing else.
 
+### Update notice for overlays released before guilds
+Overlay 1.4.4 and older have no GUILD tab, and their Parties tab hides itself once
+`/api/parties` returns 404. On WS connect the server reads the overlay's `X-Client-Version`
+header; for a plain release version below `MIN_OVERLAY_GUILDS_VERSION` (1.4.5) it sends one
+private `[Vault-Tec]` `chat:message` (`source: "bot"`, `isPrivate: true`) to General:
+`Parties have been replaced by Guilds. Update Fallout Chat Mod to the latest version to use
+Guilds: download it again from falloutchatmod.com or Nexus Mods.` Old overlays keep live rows
+when history loads, so the line stays in General. The website (no header) and QA builds
+(`1.4.4-qa.<stamp>`, cut from dev with guilds) never get it, and each backend instance sends it
+at most once per user every 6 hours so hide/show reconnects do not repeat it
+(`backend/src/services/overlayGuildsNotice.ts`). The first overlay release with guilds must be
+1.4.5 or later. Until the overlay version is bumped, a local unpackaged dev overlay (1.4.4)
+also gets the line.
+
 ### `guild:send` (C→S)
 Send a message to the sender's guild. The `/c <message>` chat command (any tab, overlay or HUD)
 takes the same path.

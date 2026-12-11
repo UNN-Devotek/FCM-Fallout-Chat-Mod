@@ -14,6 +14,10 @@ join/apply. `/guild <verb>` runs every guild action. Requires the matching backe
 release so Fallout has time to process the full key press. Native testing remains pending. See
 [Guild chat](#guild-chat) and [Guild system](#guild-system).
 
+**2.10.159 test candidate:** guild and PM rows show the supporter star, name colour and tag
+(PM rows also the guild tag) like public rows, and a successful guild send or PM no longer adds
+a "sent" notice. See [Private messages](#private-messages) and [Guild chat](#guild-chat).
+
 **2.10.158 test candidate:** PM-tab text is sent as a reply to the latest PM (`/re`), and PMs in
 both directions show on every tab. See [Private messages](#private-messages).
 
@@ -397,11 +401,13 @@ the native editor can eat the slash, bare `w`/`whisper` (with a name and text) a
 (with text) are accepted too; bare `pm`/`msg` stay ordinary chat. `/r` remains Raids.
 
 Delivery is a private `system` event with the FCMHUD/1 carrier keys `pm=in|out`, `pn=<peer>` and
-`ph=1` (history), sent only to PM-capable widgets (2.10.155+) of the two participants; up to 20
+`ph=1` (history), followed since 2.10.159 by the shown player's cosmetics in the public-row keys
+(`n`, `s`, `c`, `gt`, `gc`, `t`), sent only to PM-capable widgets (2.10.155+) of the two participants; up to 20
 recent PMs are backfilled before HISTORY-DONE. The PM carrier is checked before every other
 system intercept, so PM text can never act as a control or link notice. PM rows are stored once
 on the local `pm` view (slug index 6, last tab) and rendered as `[PM] Name: text` (received) or
-`[PM] To Name: text` (sent), whole row in the whisper colour `#E38AFF`. Since 2.10.158 PM rows
+`[PM] To Name: text` (sent), whole row in the whisper colour `#E38AFF` (since 2.10.159 a
+supporter's name keeps their name colour, with their star and tags before it). Since 2.10.158 PM rows
 in both directions also show on every other tab (`FcmCommand.recordVisible`); before, only
 received PMs were mirrored, into General. The tab label shows a local unread count of live
 received PMs, e.g. `PM (2)`, cleared when the PM tab is shown; backfilled history never counts.

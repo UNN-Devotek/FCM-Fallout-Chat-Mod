@@ -29,8 +29,8 @@ PRIVATE MESSAGES (HUD 2.10.155+)
   p                       open the PM main tab
 
 The name is the in-game name FCM shows in chat (exact, not case sensitive). If two
-players share it, send from the overlay instead. The reply ("PM sent to Name." or why
-it could not be sent) appears only on your HUD. Received PMs show as [PM] Name: text and
+players share it, send from the overlay instead. If a PM cannot be sent, the reason
+appears only on your HUD; a sent PM shows as its own row. Received PMs show as [PM] Name: text and
 your sent PMs as [PM] To Name: text, in the PM tab and in whichever tab you have open.
 The PM tab shows an unread count, e.g. PM (2), until you open it. Plain text typed on the
 PM tab (or /p <message>) replies to your latest PM, like /re. /r remains the Raids prefix.

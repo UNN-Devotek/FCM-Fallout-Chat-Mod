@@ -297,6 +297,12 @@ jest.mock('../src/services/guilds/guildObserverMutes', () => ({
 
 // HUD guild system: keep the real parser and view encoder; stub the guildService-backed
 // command runner and view builder so the relay wiring is tested on its own.
+// The real command path, wrapped so a test can script one `/c` outcome.
+jest.mock('../src/services/commandService', () => {
+  const actual = jest.requireActual('../src/services/commandService');
+  return { ...actual, tryHandleCommand: jest.fn((...args) => actual.tryHandleCommand(...args)) };
+});
+
 jest.mock('../src/services/relay/hudGuildCommands', () => {
   const actual = jest.requireActual('../src/services/relay/hudGuildCommands');
   return {
@@ -2680,8 +2686,8 @@ describe('relay WebSocket ops', () => {
       expect(pmModule().resolvePrivateMessageRecipient).toHaveBeenCalledWith('bob');
       expect(handlersModule().sendGovernedPrivateMessage).toHaveBeenCalledWith(
         expect.objectContaining({ id: accountId }), 'fcm-bob', 'meet at the vault');
-      expect(res).toMatchObject({ success: true, messageId: 'pm-1' });
-      expect(feedbackOf(res)).toBe('PM sent to Bob.');
+      // The "To Bob" row is the confirmation: success carries no notice.
+      expect(res).toMatchObject({ success: true, messageId: 'pm-1', targetUserId: 'FCMHUD/1' });
       // A PM never enters a community channel, Discord or any public broadcast.
       expect(ingest).not.toHaveBeenCalled();
       expect(redisMock.publish.mock.calls.some(([channel, msg]) => channel === 'chat:broadcast'
@@ -2712,7 +2718,7 @@ describe('relay WebSocket ops', () => {
       const res = await hudSend(token, '/reply on my way', 'raids');
       expect(handlersModule().sendGovernedPrivateMessage).toHaveBeenCalledWith(
         expect.any(Object), 'fcm-carol', 'on my way');
-      expect(feedbackOf(res)).toBe('PM sent to Name-fcm-carol.');
+      expect(res).toMatchObject({ success: true, messageId: 'pm-re', targetUserId: 'FCMHUD/1' });
     });
 
     test('service refusals and the shared PM rate limit come back as private feedback', async () => {
@@ -3036,6 +3042,55 @@ describe('relay WebSocket ops', () => {
       expect(stateEvents(sub.msgs)).toHaveLength(1);
       expect(sub.msgs.filter((msg) => msg.op === 'event').length).toBeLessThanOrEqual(128);
       sub.ws.close();
+    });
+
+    test('/c answers success with an empty carrier and failures on g=', async () => {
+      const { token } = await registerLinked('GuildChatter', GUILD_VERSION);
+      const { tryHandleCommand } = require('../src/services/commandService');
+      tryHandleCommand
+        .mockResolvedValueOnce({ handled: true, actionType: 'guild', messageId: 'gm-sent' })
+        .mockResolvedValueOnce({ handled: true, actionType: 'private', botMessage: 'You are not in a guild.' })
+        .mockResolvedValueOnce({ handled: false });
+      const sendC = async (body) => {
+        const { ws, msgs } = await conn();
+        const res = await waitForMsg(ws, msgs, () => send(ws, { op: 'send', token, channel: 'global', body }));
+        ws.close();
+        return res;
+      };
+      expect(await sendC('/c hello guild')).toEqual({ success: true, messageId: 'gm-sent', targetUserId: 'FCMHUD/1' });
+      expect(await sendC('/c hello guild')).toMatchObject({ success: true,
+        targetUserId: 'FCMHUD/1;g=You%20are%20not%20in%20a%20guild.' });
+      expect(await sendC('/c hello guild')).toMatchObject({ success: true,
+        targetUserId: 'FCMHUD/1;g=Guild%20chat%20is%20unavailable.' });
+    });
+
+    test('live guild and PM rows carry the shown player\'s cosmetics', async () => {
+      const { attachCosmeticsToHistory } = require('../src/services/cosmetics/cosmeticsService');
+      const sender = await registerLinked('CosmSender', GUILD_VERSION);
+      const member = await registerLinked('CosmMember', GUILD_VERSION);
+      const subs = { sender: await subscribe(sender.token), member: await subscribe(member.token) };
+      guildModule().notifyHudGuildMessage({ ...livePayload('gm-star', sender.accountId, 'shiny'),
+        nameColor: '#ff8800', badges: ['supporter'], starColor: '#00ccff', guildTag: 'VT' },
+      [sender.accountId, member.accountId]);
+      await waitFor(() => guildEvents(subs.member.msgs).length);
+      expect(guildEvents(subs.member.msgs)[0].event.targetUserId)
+        .toBe(`FCMHUD/1;m=gm-star;gm=in;gn=Name-${sender.accountId};n=%23ff8800;s=1;c=%2300ccff`);
+
+      attachCosmeticsToHistory.mockImplementation(async (payloads) => payloads.map((payload) =>
+        (payload.userId === sender.accountId ? Object.assign(payload, { badges: ['supporter'], guildTag: 'VT' }) : payload)));
+      try {
+        pmModule().notifyHudPrivateMessage({ id: 'pm-star', senderId: sender.accountId, recipientId: member.accountId,
+          content: 'psst', createdAt: '2026-12-09T10:00:00.000Z' });
+        await waitFor(() => pmEvents(subs.member.msgs).length && pmEvents(subs.sender.msgs).length);
+        // The recipient sees the sender's star; the sender's "To" row shows the recipient, who has none.
+        expect(pmEvents(subs.member.msgs)[0].event.targetUserId)
+          .toBe(`FCMHUD/1;m=pm-star;pm=in;pn=Name-${sender.accountId};s=1;gt=VT`);
+        expect(pmEvents(subs.sender.msgs)[0].event.targetUserId)
+          .toBe(`FCMHUD/1;m=pm-star;pm=out;pn=Name-${member.accountId}`);
+      } finally {
+        attachCosmeticsToHistory.mockImplementation(async (payloads) => payloads);
+        Object.values(subs).forEach(({ ws }) => ws.close());
+      }
     });
 
     test('/c is rate limited like guild:send on the website socket', async () => {

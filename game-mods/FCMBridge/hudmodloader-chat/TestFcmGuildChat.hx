@@ -28,6 +28,16 @@ class TestFcmGuildChat {
             check("not a guild carrier: " + wire, !FcmGuildChat.isGuildMessage(wire));
         check("a PM carrier is never a guild row", FcmGuildChat.direction("FCMHUD/1;m=x;pm=in;pn=Bob") == "");
         check("guild cosmetic keys are not guild-row keys", FcmGuildChat.direction("FCMHUD/1;m=x;gt=VT;gc=%23ffffff") == "");
+        // The relay appends the sender's cosmetics after the guild keys (no guild chip on own rows).
+        var styled = "FCMHUD/1;m=gm-3;gm=out;gn=Devotek;n=%23ff8800;s=1;c=%2300ccff;t=VIP";
+        check("styled guild row keeps its guild keys", FcmGuildChat.isGuildMessage(styled)
+            && FcmGuildChat.direction(styled) == "out" && FcmGuildChat.sender(styled) == "Devotek");
+        check("styled guild row cosmetics", FcmConfig.hudTransportNameColor(styled) == "#ff8800"
+            && FcmConfig.hudTransportHasStar(styled) && FcmConfig.hudTransportStarColor(styled) == "#00ccff"
+            && FcmConfig.hudTransportTag(styled) == "VIP" && FcmConfig.hudTransportGuildTag(styled) == "");
+        var observedStyled = "FCMHUD/1;m=gm-4;gm=obs;gn=Bob;gt=EN;n=%23ff8800;s=1";
+        check("observed row label survives cosmetics", FcmGuildChat.observedLabel(observedStyled) == "EN"
+            && FcmConfig.hudTransportHasStar(observedStyled));
 
         check("missing sender falls back", FcmGuildChat.sender("FCMHUD/1;m=x;gm=in") == "unknown");
         check("blank sender falls back", FcmGuildChat.sender("FCMHUD/1;m=x;gm=in;gn=%20%20") == "unknown");

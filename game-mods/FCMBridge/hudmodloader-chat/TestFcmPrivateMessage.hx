@@ -24,6 +24,16 @@ class TestFcmPrivateMessage {
                 "FCMHUD/1;m=x;pm=sideways;pn=Bob", "XFCMHUD/1;m=x;pm=in;pn=Bob", "FCMHUD/1;m=x;xpm=in"])
             check("not a PM carrier: " + wire, !FcmPrivateMessage.isPrivateMessage(wire));
         check("cosmetic keys are not PM keys", FcmPrivateMessage.direction("FCMHUD/1;m=x;n=%23ffffff;t=VIP") == "");
+        // The relay appends the shown player's cosmetics after the PM keys.
+        var styled = "FCMHUD/1;m=pm-3;pm=in;pn=Dana;n=%23ff8800;s=1;c=%2300ccff;gt=VT;gc=%23112233;t=VIP";
+        check("styled PM keeps its PM keys", FcmPrivateMessage.isPrivateMessage(styled)
+            && FcmPrivateMessage.peer(styled) == "Dana" && !FcmPrivateMessage.isHistory(styled));
+        check("styled PM name colour", FcmConfig.hudTransportNameColor(styled) == "#ff8800");
+        check("styled PM star", FcmConfig.hudTransportHasStar(styled) && FcmConfig.hudTransportStarColor(styled) == "#00ccff");
+        check("styled PM tags", FcmConfig.hudTransportTag(styled) == "VIP" && FcmConfig.hudTransportGuildTag(styled) == "VT"
+            && FcmConfig.hudTransportGuildColor(styled) == "#112233");
+        check("plain PM has no cosmetics", FcmConfig.hudTransportNameColor(incoming) == ""
+            && !FcmConfig.hudTransportHasStar(incoming) && FcmConfig.hudTransportTag(incoming) == "");
 
         check("missing peer name falls back", FcmPrivateMessage.peer("FCMHUD/1;m=x;pm=in") == "unknown");
         check("blank peer name falls back", FcmPrivateMessage.peer("FCMHUD/1;m=x;pm=in;pn=%20%20") == "unknown");

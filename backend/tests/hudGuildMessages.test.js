@@ -6,6 +6,10 @@
  */
 
 jest.mock('../src/config/prisma', () => ({ __esModule: true, default: prismaMock }));
+jest.mock('../src/services/cosmetics/cosmeticsService', () => ({
+  __esModule: true,
+  attachCosmeticsToHistory: jest.fn(async (payloads) => payloads),
+}));
 jest.mock('../src/services/blockService', () => ({
   __esModule: true,
   getBlockedIds: jest.fn(),
@@ -20,6 +24,9 @@ const prismaMock = {
 };
 
 const { getBlockedIds } = require('../src/services/blockService');
+const { attachCosmeticsToHistory } = require('../src/services/cosmetics/cosmeticsService');
+const SUPPORTER = { nameColor: '#ff8800', badges: ['supporter'], starColor: '#00ccff', tag: 'Raider; 1',
+  guildTag: 'VDU', guildColor: '#112233', effectId: 'fade' };
 const guild = require('../src/services/relay/hudGuildMessages');
 const pm = require('../src/services/relay/hudPrivateMessages');
 const capability = require('../src/services/relay/clientCapability');
@@ -71,6 +78,23 @@ describe('per-viewer guild event', () => {
     for (const key of keys.filter((k) => k !== 'm')) {
       expect(['n', 's', 'c', 'gt', 'gc', 't', 'u', 'h', 'g', 'q', 'pm', 'pn', 'ph']).not.toContain(key);
     }
+  });
+
+  test('appends the sender\'s cosmetics like a public row, minus the redundant guild chip', () => {
+    const decorated = guild.readHudGuildMessage({ id: 'gm-9', channelId: 'g-1', userId: 'a', username: 'Devotek',
+      content: 'test', source: 'guild', createdAt: '2026-12-09T00:00:00.000Z', ...SUPPORTER });
+    expect(decorated.cosmetics).toEqual({ nameColor: '#ff8800', supporterStar: true, starColor: '#00ccff',
+      tag: 'Raider; 1', guildTag: 'VDU', guildColor: '#112233' });
+    expect(guild.hudGuildMessageEvent(decorated, 'a', 5).targetUserId)
+      .toBe('FCMHUD/1;m=gm-9;gm=out;gn=Devotek;n=%23ff8800;s=1;c=%2300ccff;t=Raider%3B%201');
+    expect(guild.hudGuildMessageEvent(decorated, 'b', 6, true).targetUserId)
+      .toBe('FCMHUD/1;m=gm-9;gm=in;gn=Devotek;gh=1;n=%23ff8800;s=1;c=%2300ccff;t=Raider%3B%201');
+    // An observed row keeps `gt` as the guild label; the sender's chip never overrides it.
+    expect(guild.hudGuildObserverEvent(decorated, 'VDU', 7).targetUserId)
+      .toBe('FCMHUD/1;m=gm-9;gm=obs;gn=Devotek;gt=VDU;n=%23ff8800;s=1;c=%2300ccff;t=Raider%3B%201');
+    // A player without cosmetics keeps the original byte-identical carrier.
+    expect(guild.hudGuildMessageEvent(message, 'b', 8).targetUserId)
+      .toBe('FCMHUD/1;m=gm-1;gm=in;gn=Vault%20Dweller%3B76');
   });
 
   test('the membership marker names the guild, says there is none and counts pending items', () => {
@@ -146,6 +170,20 @@ describe('membership and backfill', () => {
     }));
     expect(rows.map((row) => row.id)).toEqual(['gm-1', 'gm-3']);
     expect(rows[0]).toMatchObject({ senderId: 'u-1', senderName: 'unknown', createdAt: '2026-12-09T01:00:00.000Z' });
+    expect(rows[0].cosmetics).toBeUndefined();
+  });
+
+  test('backfill rows carry each sender\'s current cosmetics', async () => {
+    prismaMock.guildMessage.findMany.mockResolvedValue([
+      { id: 'gm-5', userId: 'u-star', username: 'Star', content: 'hello', createdAt: new Date('2026-12-09T03:00:00Z') },
+      { id: 'gm-4', userId: 'u-plain', username: 'Plain', content: 'hi', createdAt: new Date('2026-12-09T02:00:00Z') },
+    ]);
+    attachCosmeticsToHistory.mockImplementationOnce(async (payloads) => payloads.map((payload) =>
+      (payload.userId === 'u-star' ? Object.assign(payload, SUPPORTER) : payload)));
+    const rows = await guild.recentGuildMessagesForHud('u-1', 'g-1');
+    expect(attachCosmeticsToHistory.mock.calls[0][0].map((payload) => payload.userId)).toEqual(['u-plain', 'u-star']);
+    expect(rows[0].cosmetics).toBeUndefined();
+    expect(rows[1].cosmetics).toMatchObject({ supporterStar: true, nameColor: '#ff8800' });
   });
 });
 
