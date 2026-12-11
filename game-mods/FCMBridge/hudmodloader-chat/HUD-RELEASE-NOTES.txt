@@ -1,3 +1,41 @@
+FCM HUD 2.10.156 test candidate
+===============================
+
+Guild chat, guild system and main tabs
+--------------------------------------
+The HUD now has the overlay's main tabs: FALLOUT 76 | GUILD | PM. The channel
+tabs (General, Trading, Events, Infests, Raids, Server) show only under
+FALLOUT 76. PM is now a main tab instead of the last channel tab.
+
+The new GUILD tab shows your guild's chat, one history with the overlay and
+website. Type c alone to open it. Plain text typed on GUILD is sent to your
+guild, and /c <message> sends to your guild from any tab. Guild messages also
+appear in General as [Guild], and GUILD shows an unread count until you open
+it. Page Up/Down go through the FALLOUT 76 channels, then GUILD's views, then
+PM.
+
+The GUILD tab also has the overlay's guild system. Its second row is CHAT |
+ROSTER | SETTINGS | DIRECTORY: ROSTER lists your members with who is online
+and, for Officers and the Guild Master, pending applications; SETTINGS shows
+the guild's description, recruitment, member cap, colour and message of the
+day; DIRECTORY lists your invites and guilds by activity with JOIN or APPLY.
+If you are not in a guild, c opens the DIRECTORY. Counts of waiting
+applications or invites show on the tab. Up/Down scroll a view.
+
+Every guild action works from the HUD with /guild: join, apply, accept,
+decline, withdraw, create, invite, kick, promote, demote, transfer, approve,
+deny, motd, desc, rename, tag, recruit, cap, color, leave, disband and claim.
+Type /guild help for the list. The emblem is still set in the overlay or on
+the website.
+
+Moderators also see other guilds' chat in General as [TAG] name. Type
+/guild mute <TAG> to hide one guild's chat there, /guild unmute <TAG> to show
+it again and /guild muted to list the muted guilds. The /guild help list now
+fits the chat width.
+
+Requires the matching backend update. Older HUD versions do not receive guild
+messages. This is a test candidate; native game acceptance is pending.
+
 FCM HUD 2.10.155 test candidate
 ===============================
 
@@ -12,7 +50,7 @@ accounts only, blocks, mutes, rate limits and the chat filter. A PM is never
 posted to a channel or Discord. The result ("PM sent to Name." or the reason it
 could not be sent) appears only on your HUD.
 
-Received PMs appear as [PM] Name: text in the new PM tab (the last tab) and in
+Received PMs appear as [PM] Name: text in the new PM tab and in
 General. Your sent PMs appear as [PM] To Name: text in the PM tab. The PM tab
 shows an unread count until you open it. Type p alone to select it. Plain text
 typed on the PM tab is not sent; use /w or /re. /r is still Raids.

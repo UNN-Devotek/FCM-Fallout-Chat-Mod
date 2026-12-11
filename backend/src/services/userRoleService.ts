@@ -24,21 +24,29 @@ const PROTECTED: ReadonlySet<EffectiveRole> = new Set(['moderator', 'admin', 'ow
  */
 export async function getEffectiveRole(userId: string): Promise<EffectiveRole> {
   try {
-    const u = await prisma.user.findUnique({ where: { id: userId }, select: { discordId: true } });
-    if (!u?.discordId) return 'user';
-
-    const cached = await getCachedRole(u.discordId);
-    if (cached) return normalizeRole(cached);
-
-    const admin = await prisma.adminUser.findUnique({
-      where: { discordId: u.discordId },
-      select: { role: true },
-    });
-    return admin?.role ? normalizeRole(admin.role) : 'user';
+    return await readEffectiveRole(userId);
   } catch (err) {
     logger.warn({ err, userId }, 'getEffectiveRole failed — defaulting to "user"');
     return 'user';
   }
+}
+
+/**
+ * The same lookup, but a database or Redis failure throws instead of reading as 'user'. For
+ * callers that take something away on a non-staff answer and must not do so on an outage.
+ */
+export async function readEffectiveRole(userId: string): Promise<EffectiveRole> {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { discordId: true } });
+  if (!u?.discordId) return 'user';
+
+  const cached = await getCachedRole(u.discordId);
+  if (cached) return normalizeRole(cached);
+
+  const admin = await prisma.adminUser.findUnique({
+    where: { discordId: u.discordId },
+    select: { role: true },
+  });
+  return admin?.role ? normalizeRole(admin.role) : 'user';
 }
 
 /** True if the target holds a protected role (moderator/admin/owner). */
@@ -63,5 +71,5 @@ function normalizeRole(s: string): EffectiveRole {
   return 'user';
 }
 
-export default { getEffectiveRole, isProtectedTarget, isPrivilegedRole };
-module.exports = { getEffectiveRole, isProtectedTarget, isPrivilegedRole };
+export default { getEffectiveRole, readEffectiveRole, isProtectedTarget, isPrivilegedRole };
+module.exports = { getEffectiveRole, readEffectiveRole, isProtectedTarget, isPrivilegedRole };

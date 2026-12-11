@@ -46,6 +46,8 @@ export const MIN_HUD_COSMETICS_TRANSPORT_VERSION = '2.10.16';
  * system row.
  */
 export const MIN_HUD_PRIVATE_MESSAGES_VERSION = '2.10.155';
+/** First widget with GUILD and PM main tabs that renders guild-chat events. */
+export const MIN_HUD_GUILD_MESSAGES_VERSION = '2.10.156';
 
 export interface ParsedVersion {
   major: number;
@@ -101,6 +103,11 @@ export function supportsHudCosmeticsTransport(clientVersion: unknown): boolean {
 /** True only for widgets that render private-message events in their own PM tab. */
 export function supportsHudPrivateMessages(clientVersion: unknown): boolean {
   return versionAtLeast(clientVersion, MIN_HUD_PRIVATE_MESSAGES_VERSION);
+}
+
+/** True only for widgets that render guild-chat events in their own GUILD tab. */
+export function supportsHudGuildMessages(clientVersion: unknown): boolean {
+  return versionAtLeast(clientVersion, MIN_HUD_GUILD_MESSAGES_VERSION);
 }
 
 // ── Per-connection registry ───────────────────────────────────────────────────
@@ -186,12 +193,26 @@ export function tokenSupportsHudPrivateMessages(token: unknown): boolean {
   return supportsHudPrivateMessages(entry.version);
 }
 
+/** True only when a token negotiated a widget that renders guild-chat events. */
+export function tokenSupportsHudGuildMessages(token: unknown): boolean {
+  if (typeof token !== 'string' || !token) return false;
+  const entry = tokenVersions.get(tokenKey(token));
+  if (!entry || entry.expiresAt <= Date.now()) {
+    if (entry) tokenVersions.delete(tokenKey(token));
+    return false;
+  }
+  return supportsHudGuildMessages(entry.version);
+}
+
 export default {
   MIN_COSMETICS_VERSION,
   MIN_HUD_COSMETICS_TRANSPORT_VERSION,
   MIN_HUD_PRIVATE_MESSAGES_VERSION,
   supportsHudPrivateMessages,
   tokenSupportsHudPrivateMessages,
+  MIN_HUD_GUILD_MESSAGES_VERSION,
+  supportsHudGuildMessages,
+  tokenSupportsHudGuildMessages,
   parseClientVersion,
   compareVersions,
   versionAtLeast,
@@ -210,6 +231,9 @@ module.exports = {
   MIN_HUD_PRIVATE_MESSAGES_VERSION,
   supportsHudPrivateMessages,
   tokenSupportsHudPrivateMessages,
+  MIN_HUD_GUILD_MESSAGES_VERSION,
+  supportsHudGuildMessages,
+  tokenSupportsHudGuildMessages,
   parseClientVersion,
   compareVersions,
   versionAtLeast,

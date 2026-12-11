@@ -607,6 +607,32 @@ Key guarantees:
 
 The role stored on the `ClientEntry` is resolved at connect-time via `getEffectiveRole()` (Redis-cached) and defaults to `'user'` on any resolution failure.
 
+#### In-game HUD delivery (widget 2.10.156+)
+
+The in-game HUD sends guild chat as `/c <message>` through the native relay, which uses the same
+guild chat service (`sendGuildMessage`) as `guild:send`, so the HUD and the overlay share one guild
+history. After a guild message is stored and broadcast, the server notifies the native relay on the
+same instance; a guild `chat:broadcast` envelope from another instance is delivered the same way.
+The relay sends a private `system` event to the guild-capable native subscribers (widget
+`clientVersion` 2.10.156 or later) of current members only, skipping members who blocked the
+sender; older widgets receive nothing. Each event carries the message id as `messageId`, a fresh
+`relaySeq` cursor and the FCMHUD/1 carrier keys `gm=in|out` (or `gm=obs` with `gt=<guild tag>`
+for a staff subscriber outside the guild), `gn=<sender name>` and `gh=1` for
+backfilled rows. Subscribe and static resync first send a membership marker, then replay up to 12
+recent guild messages. Staff who are not members receive live rows as observed events
+(`gm=obs`), filtered by their `/guild mute` list. Wire details:
+[native relay protocol](../overlay/zfe/native-chat-relay/protocol-spec.md#guild-chat-widget-v210156).
+
+The rest of the guild system reaches the HUD as `/guild <verb> ...` relay commands (directory,
+roster, settings, join/apply/invite/accept, rank and membership actions, MOTD and other settings)
+that call the same `guildService` functions as the REST routes below, so permissions and
+validation are identical; banned accounts are refused before any of them (the REST routes refuse
+them in `requireClientAuth`, Discord's `/guild` in `runHudGuildCommand`). Every guild state frame below also refreshes the affected players' HUD
+membership marker (with its pending count): `notifyUsers` hands the user ids to the native relay
+on its own instance, and the `chat:broadcast` `scope: "users"` envelope of a `guild:*` frame does
+the same on other instances. The relay answers views with private `FCMGUILDVIEW/1;` events
+([guild system](../overlay/zfe/native-chat-relay/protocol-spec.md#guild-system-widget-v210156)).
+
 ### `guild:history` (C→S request)
 ```json
 { "type": "guild:history", "payload": { "before": "<ISO timestamp, optional>", "limit": 50 } }

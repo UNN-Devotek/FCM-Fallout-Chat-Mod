@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   normalizeGuildTagInput, validateGuildTag, validateGuildName, clampGuildMemberCap, guildErrorMessage,
   guildPermissions, canKickGuildMember, guildMemberActions, sortGuildRoster, filterGuildDirectory,
-  guildDirectoryAction, resolveGuildCommand, composeNameRow, normalizeGuildSummary, normalizeGuildMe,
+  guildDirectoryAction, resolveGuildCommand, resolveGuildTextCommand, findGuildByRef, slashGuildText, composeNameRow, normalizeGuildSummary, normalizeGuildMe,
   normalizeGuildDirectory, normalizeGuildMembers, normalizeReviewApplications, normalizeGuildInvite,
   normalizeInviteCandidates, guildInviteSearchPath,
   guildIdentityFromPayload, nextGuildTagChangeAt, guildSubTabs, resolveGuildView, guildSendFrame,
@@ -290,5 +290,38 @@ describe('web settings migration (parties -> guilds)', () => {
     expect(once).toEqual({ themeId: 'amber', mutedGuildIds: ['g1'] });
     expect(migrateLegacyPartySettings(once)).toEqual(once);
     expect(migrateLegacyPartySettings({}).mutedGuildIds).toEqual([]);
+  });
+});
+
+describe('/guild in the overlay', () => {
+  it('opens Guild views locally and keeps directory search text', () => {
+    expect(resolveGuildTextCommand('/guild roster', { isMod: false })).toEqual({ kind: 'view', view: 'roster', query: '' });
+    expect(resolveGuildTextCommand('.GUILD info', { isMod: false })).toEqual({ kind: 'view', view: 'settings', query: '' });
+    expect(resolveGuildTextCommand('/guild find vault tec', { isMod: false })).toEqual({ kind: 'view', view: 'directory', query: 'vault tec' });
+  });
+
+  it('turns mute verbs into a local mute only for moderators; the rest runs on the server', () => {
+    expect(resolveGuildTextCommand('/guild mute VT', { isMod: true })).toEqual({ kind: 'mute', muted: true, ref: 'VT' });
+    expect(resolveGuildTextCommand('/guild unmute "Vault Tec"', { isMod: true })).toEqual({ kind: 'mute', muted: false, ref: 'Vault Tec' });
+    expect(resolveGuildTextCommand('/guild mute VT', { isMod: false })).toEqual({ kind: 'server' });
+    expect(resolveGuildTextCommand('/guild join VT', { isMod: false })).toEqual({ kind: 'server' });
+    expect(resolveGuildTextCommand('/guild', { isMod: false })).toEqual({ kind: 'server' });
+    expect(resolveGuildTextCommand('/guilds', { isMod: false })).toBeNull();
+    expect(resolveGuildTextCommand('/c hi', { isMod: false })).toBeNull();
+  });
+
+  it('sends the .guild alias in its /guild wire form', () => {
+    expect(slashGuildText('.guild leave confirm')).toBe('/guild leave confirm');
+    expect(slashGuildText('  .GUILD mute VT ')).toBe('/guild mute VT');
+    expect(slashGuildText('/guild roster')).toBe('/guild roster');
+    expect(slashGuildText('.guilds')).toBe('.guilds');
+  });
+
+  it('finds a guild by tag first, then by exact name', () => {
+    const guilds = [{ tag: 'VT', name: 'Brotherhood' }, { tag: 'BOS', name: 'vt' }, { tag: null, name: 'Raiders' }];
+    expect(findGuildByRef(guilds, 'vt')).toBe(guilds[0]);
+    expect(findGuildByRef(guilds, 'raiders')).toBe(guilds[2]);
+    expect(findGuildByRef(guilds, 'nobody')).toBeNull();
+    expect(findGuildByRef(guilds, '  ')).toBeNull();
   });
 });

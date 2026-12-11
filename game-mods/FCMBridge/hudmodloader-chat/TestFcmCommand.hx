@@ -88,7 +88,18 @@ class TestFcmCommand {
             check("not a PM command: " + text, FcmCommand.privateMessageCommand(text) == "");
         check("HUD help lists /w", hudHelpText().indexOf("/w <name> <message>") >= 0);
         check("HUD help lists /re", hudHelpText().indexOf("/re <message>") >= 0);
-        check("HUD help lists PM tab key", hudHelpText().indexOf("p = PM") >= 0);
+        check("HUD help lists GUILD and PM tab keys", hudHelpText().indexOf("c / p alone") >= 0);
+        check("HUD help lists /c", hudHelpText().indexOf("/c <message>") >= 0);
+        var guildTab = FcmCommand.channelSubmission("c");
+        check("bare c selects the GUILD tab", guildTab.handled && guildTab.channelIndex == 7 && guildTab.selectTab);
+        check("prose starting with c is ordinary", !FcmCommand.channelSubmission("c u later").handled);
+        check("GUILD tab shows guild rows", FcmCommand.recordVisible("guild", "guild", false));
+        check("General mirrors guild rows", FcmCommand.recordVisible("global", "guild", false)
+            && FcmCommand.recordVisible("global", "guild", true));
+        check("GUILD tab excludes public and PM rows", !FcmCommand.recordVisible("guild", "global", false)
+            && !FcmCommand.recordVisible("guild", "pm", true) && !FcmCommand.recordVisible("guild", "server", false));
+        check("other channels never show guild rows", !FcmCommand.recordVisible("trade", "guild", false)
+            && !FcmCommand.recordVisible("pm", "guild", false) && !FcmCommand.recordVisible("server", "guild", false));
         check("PipBoy releases shared editor", FcmCommand.externalInputClosePath(true, false, "pipboy") == "shared");
         check("PipBoy releases native editor", FcmCommand.externalInputClosePath(true, true, "PipBoy") == "native");
         check("PipBoy menu blocks input", FcmRoster.hasPipboy({menuStackA: [{menuName: "PipboyMenu"}]}));

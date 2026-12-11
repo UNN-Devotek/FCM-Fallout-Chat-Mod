@@ -26,7 +26,7 @@ PRIVATE MESSAGES (HUD 2.10.155+)
   /w <name> <message>     private message an FCM player (/pm, /msg, /whisper also work)
   /w "Two Words" <message> use quotes for a name with spaces
   /re <message>           reply to your last PM partner, sent or received (/reply)
-  p                       select the PM tab (the last tab)
+  p                       open the PM main tab
 
 The name is the in-game name FCM shows in chat (exact, not case sensitive). If two
 players share it, send from the overlay instead. The reply ("PM sent to Name." or why
@@ -34,6 +34,38 @@ it could not be sent) appears only on your HUD. Received PMs show as [PM] Name: 
 the PM tab and also in General; your sent PMs show as [PM] To Name: text in the PM tab
 only. The PM tab shows an unread count, e.g. PM (2), until you open it. Plain text typed
 on the PM tab is never sent; use /w or /re. /r remains the Raids prefix.
+
+MAIN TABS AND GUILD CHAT (HUD 2.10.156+)
+----------------------------------------
+The top row has three main tabs like the overlay: FALLOUT 76 | GUILD | PM. The channel
+tabs above (General, Trading, ...) appear only under FALLOUT 76.
+
+  g / t / e / i / r / s   select that FALLOUT 76 channel
+  c                       open the GUILD tab (guild chat, or the directory
+                          when you are in no guild)
+  p                       open the PM tab
+  /c <message>            send to your guild from any tab
+  plain text on GUILD     sent to your guild
+  /guild roster           open ROSTER (also /guild settings, /guild directory,
+                          /guild find <text>)
+  /guild help             list every guild command
+  Up / Down               scroll an open ROSTER, SETTINGS or DIRECTORY view
+
+Under GUILD the second row is CHAT | ROSTER | SETTINGS | DIRECTORY (DIRECTORY only when
+you are in no guild), with a count of waiting applications or invites. Page Up / Page
+Down go through the FALLOUT 76 channels, then GUILD's views, then PM. Guild messages
+show in the GUILD tab with an unread count until you open it, and also in General as
+[Guild]. Guild actions use /guild: join <TAG>, apply <TAG> [message], accept <TAG>,
+decline <TAG>, withdraw <TAG>, create <TAG> <name>, invite <name>, kick <name>,
+promote <name>, demote <name>, transfer <name>, approve <name>, deny <name>,
+motd <text|clear>, desc <text|clear>, rename <name>, tag <TAG>, recruit open|apply|invite,
+cap <n>, color <colour>, leave, disband and claim. Leave, disband, claim, kick and
+transfer need a trailing confirm. Channel commands such as /giveaway need a FALLOUT 76
+channel; type g first.
+
+Moderators see other guilds' chat in General as [TAG] name. /guild mute <TAG> hides one
+guild there, /guild unmute <TAG> shows it again and /guild muted lists them. The same
+/guild commands work in the overlay, on the website and through Discord's /guild.
 
 PROVIDER KEYBIND CONTRACT
 -------------------------

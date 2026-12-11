@@ -15,9 +15,11 @@ import {
   rememberTokenClientVersion,
   supportsCosmetics,
   supportsHudCosmeticsTransport,
+  supportsHudGuildMessages,
   supportsHudPrivateMessages,
   tokenSupportsCosmetics,
   tokenSupportsHudCosmeticsTransport,
+  tokenSupportsHudGuildMessages,
   tokenSupportsHudPrivateMessages,
 } from './clientCapability';
 
@@ -128,8 +130,30 @@ export async function tokenSupportsHudPrivateMessagesDurable(
   }
 }
 
+/** Resolve the HUD guild-chat capability; fails closed like the other gates. */
+export async function tokenSupportsHudGuildMessagesDurable(
+  token: unknown,
+  redisFactory: RedisFactory = getRedisClient,
+): Promise<boolean> {
+  if (typeof token !== 'string' || !token) return false;
+  if (tokenSupportsHudGuildMessages(token)) return true;
+
+  try {
+    const redis = await redisFactory();
+    const raw = await redis.get(tokenCapabilityKey(token));
+    if (typeof raw !== 'string' || !raw.trim()) return false;
+
+    rememberTokenClientVersion(token, raw);
+    return supportsHudGuildMessages(raw);
+  } catch (err) {
+    logger.warn({ err }, '[relay] durable HUD guild-message capability read failed');
+    return false;
+  }
+}
+
 export default {
   tokenCapabilityKey,
+  tokenSupportsHudGuildMessagesDurable,
   tokenSupportsHudPrivateMessagesDurable,
   rememberTokenClientVersionDurable,
   tokenSupportsCosmeticsDurable,

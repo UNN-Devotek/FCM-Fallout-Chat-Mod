@@ -1,5 +1,43 @@
 # FCMChatWidget build, install, and verification
 
+## Guild chat, guild system and main tabs test candidate 2.10.156 — 2026-12-09
+
+**Widget version:** 2.10.156. Local test candidate; native acceptance pending.
+
+- Overlay-style main tab row FALLOUT 76 | GUILD | PM, outlined active tab; channel sub-tabs
+  appear only under FALLOUT 76. PM moved from a channel tab to a main tab.
+- New GUILD tab (slug index 7): guild rows in `#5FD3A5`, `[TAG] Name` header, unread count,
+  General mirror. Plain text on GUILD and `/c <message>` anywhere go through the relay's guild
+  command path; bare `c` opens GUILD.
+- The relay sends guild rows (carrier keys `gm`, `gn`, `gh`) and the membership marker
+  (`gs`, `gst`, `gsn`, pending count `gp`) only to widgets at 2.10.156+, within a 25-row
+  private snapshot budget.
+- Guild system: GUILD sub-tabs CHAT / ROSTER / SETTINGS / DIRECTORY (DIRECTORY alone without a
+  guild) with pending badges; relay-rendered `FCMGUILDVIEW/1;` views reassembled by
+  `FcmGuildViewAssembler.hx`; `/guild <verb>` actions (join, apply, invite, accept, kick,
+  promote, demote, transfer, approve, deny, MOTD and other settings, leave, disband, claim);
+  local `/guild help`; Up/Down scroll an open view. `/guild` is never sent before a marker.
+- `/guild help` lines are at most 40 characters so none wraps mid-command; moderators get an
+  extra MODERATORS section (`/guild mute|unmute <TAG>`, `/guild muted`).
+- Staff HUDs outside a guild receive observed guild rows (`gm=obs`, label `gt`) for that
+  guild's live messages. They are stored on the `guildobs` slug, shown only in General as
+  `[TAG] sender`, never counted as unread and never change membership. `/guild mute <TAG>`
+  stops them for that moderator (server-side list `guild:observer-mutes:<userId>`).
+- Simulator mock: approving an applicant now removes them from the pending list, and the
+  `guild-system` scenario also covers the help width, moderator section, observed rows and mute.
+- Review fixes: each relay view and each snapshot is assembled separately
+  (`FcmGuildViewAssembler`), so two views, or two snapshots of one view, whose parts arrive
+  interleaved all complete, and an older snapshot never replaces a newer one; an unchanged marker
+  (someone else kicked, promoted or changed the MOTD) refreshes an open view, throttled to three
+  seconds, with a change inside the window deferred to its end rather than dropped
+  (`FcmGuildChat.refreshDelay`); once a marker has
+  arrived a guild row no longer sets membership (`FcmGuildChat.stateAfterRow`), so a row sent just
+  before a kick cannot undo it. Covered by `test-guild-chat.hxml` and the `guild-system` scenario.
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml`, `test-private-message.hxml` and `test-guild-chat.hxml`, the complete
+  simulator suite (new `guild`, `guild-legacy` and `guild-system` scenarios on xScal and ZFE),
+  `test_package.py`, `test_artifact_freshness.py`.
+
 ## Private messages test candidate 2.10.155 — 2026-12-02
 
 **Widget version:** 2.10.155. Local test candidate; native acceptance pending.

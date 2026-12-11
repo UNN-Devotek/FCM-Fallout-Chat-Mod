@@ -30,8 +30,8 @@ export const HUD_KEYBIND_ROWS: HudKeybindRow[] = [
   { key: 'Escape', config: 'native game input', description: 'Cancel typing and close the input.' },
   { key: 'Arrow Up / Down', config: 'scrollUpKey=Up / scrollDownKey=Down', description: 'Scroll the HUD feed up or down. Arrow/Cursor/Dpad aliases match the defaults; change either setting to rebind it. Ignored until Insert opens a typing session.' },
   { key: 'Optional newest key', config: 'scrollBottomKey= (unset)', description: 'Jump to the newest HUD messages after you opt in with Home, End, F12, or a forwarded HUD action. The packaged default is unbound.' },
-  { key: 'Page Down', config: 'channelNextKey=NextPage', description: 'Switch to the next channel.' },
-  { key: 'Page Up', config: 'channelPrevKey=PrevPage', description: 'Switch to the previous channel.' },
+  { key: 'Page Down', config: 'channelNextKey=NextPage', description: 'Switch to the next stop: Fallout 76 channels, then GUILD CHAT, ROSTER, SETTINGS and DIRECTORY, then PM (same order as the overlay).' },
+  { key: 'Page Up', config: 'channelPrevKey=PrevPage', description: 'Switch to the previous stop in the same order.' },
   { key: 'Delete', config: 'hideKey=DELETE', description: 'Hide the HUD while the editor is closed. Leave the value blank to unbind it.' },
   { key: '/hide', config: 'slash command', description: 'Hide the HUD feed. Press Insert to restore it.' },
   { key: 'F11', config: 'HUDModLoader menu', description: 'Open or close the HUDModLoader menu.' },
@@ -148,6 +148,32 @@ export default function HudKeybindGuide({ variant = 'dashboard' }: HudKeybindGui
         <code style={codeStyle}>/r</code> stays the Raids prefix. Received PMs appear in the PM tab
         and in General; type <code style={codeStyle}>p</code> to open the PM tab. These are the same
         conversations as overlay and website PMs, and they are never relayed to Discord or a public feed.
+      </p>
+
+      <p style={sectionStyle}>GUILD CHAT AND MAIN TABS</p>
+      <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
+        In HUD 2.10.156 and newer, the top row has the overlay&apos;s main tabs: FALLOUT 76, GUILD and PM.
+        The channel tabs show only under FALLOUT 76. Type <code style={codeStyle}>c</code> to open the
+        GUILD tab; plain text typed there goes to your guild, and{' '}
+        <code style={codeStyle}>/c &lt;message&gt;</code> sends to your guild from any tab. Guild messages
+        also appear in General.
+      </p>
+      <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
+        Under GUILD the second row is CHAT, ROSTER, SETTINGS and DIRECTORY, like the overlay. ROSTER
+        shows who is online and pending applications, SETTINGS the message of the day and recruitment,
+        and DIRECTORY your invites and guilds to join. If you are not in a guild,{' '}
+        <code style={codeStyle}>c</code> opens the DIRECTORY. Every guild action works with{' '}
+        <code style={codeStyle}>/guild</code>, for example{' '}
+        <code style={codeStyle}>/guild join &lt;TAG&gt;</code>,{' '}
+        <code style={codeStyle}>/guild invite &lt;name&gt;</code> or{' '}
+        <code style={codeStyle}>/guild motd &lt;text&gt;</code>; type{' '}
+        <code style={codeStyle}>/guild help</code> for the full list. Up and Down scroll an open view.
+      </p>
+      <p style={{ fontSize: isPublic ? '12px' : '11px', color: muted, margin: '0 0 8px', lineHeight: '1.7' }}>
+        Moderators see other guilds&apos; chat in General, marked with the guild tag. Type{' '}
+        <code style={codeStyle}>/guild mute &lt;TAG&gt;</code> to hide one guild,{' '}
+        <code style={codeStyle}>/guild unmute &lt;TAG&gt;</code> to show it again and{' '}
+        <code style={codeStyle}>/guild muted</code> to list your muted guilds.
       </p>
 
       <p style={sectionStyle}>INSERT OPENS CHAT AND THE DLSS MENU?</p>

@@ -21,6 +21,7 @@ import { findProhibitedPhrase } from '../autoModService';
 import { buildAvatarUrl } from '../avatarService';
 import { getBlockedIds } from '../blockService';
 import { refreshCosmeticsFor } from '../cosmetics/cosmeticsService';
+import { notifyHudGuildStatus } from '../relay/hudGuildMessages';
 import {
   BASE_RESERVED_GUILD_TAGS,
   DAY_MS,
@@ -127,6 +128,8 @@ export function displayNameOf(user: NameRow | null | undefined): string {
 export function notifyUsers(userIds: string[], payload: { type: string; payload: Record<string, unknown> }): void {
   const ids = [...new Set(userIds.filter(Boolean))];
   if (ids.length === 0) return;
+  // In-game HUDs on this instance refresh their guild marker (other instances use the broadcast).
+  notifyHudGuildStatus(ids, payload.type);
   const broadcastToUsers = handlers().broadcastToUsers;
   if (typeof broadcastToUsers !== 'function') return;
   broadcastToUsers(payload, ids).catch((err: unknown) => {

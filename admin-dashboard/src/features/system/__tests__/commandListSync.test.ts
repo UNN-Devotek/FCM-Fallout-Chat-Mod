@@ -21,6 +21,7 @@ import { BUILTIN_COMMANDS } from '../HelpContent';
 import {
   CHANNEL_CMDS,
   GUILD_CMDS,
+  GUILD_MOD_CMDS,
   FO76_CMDS,
   GIVEAWAY_CMDS,
   UTILITY_CMDS,
@@ -145,5 +146,14 @@ describe('command list drift guards', () => {
     expect(HUD_KEYBIND_ROWS.find(row => row.key === 'Arrow Up / Down')?.description).toMatch(/ignored until Insert/i);
     expect(HUD_KEYBIND_ROWS.find(row => row.key === 'Optional newest key')?.description).toMatch(/packaged default is unbound/i);
     expect(HUD_CHANNEL_COMMANDS).toEqual(['/g', '/t', '/e', '/i', '/r', '/s']);
+  });
+
+  it('documents the shared /guild command set and the moderator mutes on every list', () => {
+    for (const trigger of ['/guild', '/guild mute']) {
+      expect(BUILTIN_COMMANDS.some(c => c.trigger === trigger), `${trigger} missing from HelpContent`).toBe(true);
+      expect(BUILTIN_FORMS.some(c => c.trigger === trigger), `${trigger} missing from overlay autocomplete`).toBe(true);
+    }
+    expect(GUILD_CMDS.map(c => c.trigger)).toEqual(expect.arrayContaining(['/c', '/guild', '/guild roster', '/guild join']));
+    expect(GUILD_MOD_CMDS.map(c => c.trigger)).toEqual(['/guild mute', '/guild unmute', '/guild muted']);
   });
 });

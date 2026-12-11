@@ -95,6 +95,7 @@ describe('sendGuildMessage', () => {
 describe('/c command routing', () => {
   let tryHandleCommand;
   let mockSend;
+  let mockGuildText;
 
   beforeEach(() => {
     jest.resetModules();
@@ -111,6 +112,8 @@ describe('/c command routing', () => {
       listActive: jest.fn().mockResolvedValue([]), listRecent: jest.fn().mockResolvedValue([]), GiveawayError: class GiveawayError extends Error {},
     }));
     jest.doMock('../src/services/guilds/guildChatService', () => ({ __esModule: true, sendGuildMessage: mockSend }));
+    mockGuildText = jest.fn();
+    jest.doMock('../src/services/relay/hudGuildCommands', () => ({ __esModule: true, runGuildTextCommand: mockGuildText }));
     ({ tryHandleCommand } = require('../src/services/commandService'));
   });
 
@@ -131,5 +134,12 @@ describe('/c command routing', () => {
     mockSend.mockResolvedValue({ ok: false, reason: 'not_member', message: 'You are not in a guild.' });
     const result = await tryHandleCommand('/c hello', 'user-1', 'Wanderer', 'chan-1', 'General');
     expect(result).toEqual({ handled: true, actionType: 'private', botMessage: 'You are not in a guild.', targetChannelId: 'chan-1' });
+  });
+
+  test('/guild runs the shared HUD guild command set and answers privately', async () => {
+    mockGuildText.mockResolvedValue('[VT] Vault Tec is muted in your General feed.');
+    const result = await tryHandleCommand('/guild mute VT', 'user-1', 'Wanderer', 'chan-1', 'General');
+    expect(mockGuildText).toHaveBeenCalledWith('user-1', '/guild mute VT');
+    expect(result).toEqual({ handled: true, actionType: 'private', botMessage: '[VT] Vault Tec is muted in your General feed.', targetChannelId: 'chan-1' });
   });
 });

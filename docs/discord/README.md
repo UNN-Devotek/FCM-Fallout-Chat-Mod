@@ -63,9 +63,18 @@ text-only, so it cannot render images or an overlay inside the picker itself.
 searches linked FCM, Discord, and Steam identities before filing a player report.
 
 `/help` is an ephemeral copy of the complete overlay command reference, including
-all built-in and enabled dynamic commands that apply in Discord. The guild `/c` shortcut is
-listed only while guilds are enabled; from Discord it posts to the caller's guild chat and
-confirms privately (guild chat is never bridged). The response is one Discord embed when it
+all built-in and enabled dynamic commands that apply in Discord. Guild commands have their own
+first-class slash commands, and every answer is ephemeral:
+
+- `/c message:` posts to the caller's guild chat and confirms privately (guild chat is never bridged).
+- `/guild command:` runs the shared guild command set (`runGuildTextCommand`, the same verbs as the
+  HUD's `/guild`): `roster`, `settings` and `directory` (or `find <text>`) answer with the view as
+  text; `join`, `apply`, `invite`, `approve`, `kick`, `leave confirm` and the rest answer with the
+  action's result. Without an option it lists the commands, with a MODERATORS section for staff
+  (`mute`, `unmute`, `muted`).
+  Actions spend the same per-account budgets as the HUD (create 4, join/leave 8, other changes 15
+  per minute; `guildActionRateLimit.ts`).
+- `/fcm command:"/guild ..."` and `/fcm command:"/c ..."` are private as well. The response is one Discord embed when it
 fits (with private continuation embeds only if future command growth requires them).
 `/appearance` explains
 the private `/name` and `/cosmetics` controls. `/events` without an option lists
@@ -92,7 +101,8 @@ commands retain their compact response text and source hyperlink (for example,
 Minerva's “More info at …” link).
 
 `/keybinds` posts the default Electron-overlay and optional HUD-mod controls as
-a public embed. `/giveaway` replies privately in the invoking Discord channel;
+a public embed, including the shared channel cycle (Fallout 76 channels, Guild chat, Roster,
+Settings, Directory, then PM) and the guild commands. `/giveaway` replies privately in the invoking Discord channel;
 the public card and result appear in the mapped Events channel and the FCM
 Events history, including the optional HUD feed.
 
@@ -101,7 +111,7 @@ Events history, including the optional HUD feed.
 Set `DISCORD_BOT_COMMANDS_CHANNEL_ID` to designate a Discord channel as the
 bot-command entry point. On startup, and after each human message in that
 channel, the bot removes its previous help card and posts a fresh compact embed
-that directs users to `/help` and `/events`. User messages are retained. The bot
+that directs users to `/help` and `/events` and lists the guild commands (`/c`, `/guild`). User messages are retained. The bot
 needs **Read Message History** and **Manage Messages** there. Leave the setting
 blank to disable the sticky help card.
 

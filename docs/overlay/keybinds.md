@@ -11,8 +11,8 @@ The Electron overlay uses **global shortcuts** (Electron `globalShortcut`) regis
 | `Insert` | `focus` | **Focus-to-chat**: shows the overlay if hidden **or in tray** (clears `userHidden`), re-asserts always-on-top, expands if collapsed, focuses the chat input. On Windows, uses `app.focus({ steal: true })` to bypass the foreground-lock so the user can type immediately without Alt-Tabbing. |
 | `Delete` | `toggle` | **Hide/show**: hides to tray and sets `userHidden = true`. If the overlay was accepting keyboard input, requests return to the running game before hiding. Press again to restore for reading without taking game focus; outside gameplay, restores as an active standalone window. `Insert` remains the focus-to-chat action. |
 | `End` | `clickThrough` | Toggle click-through: interactive mode ↔ pass-through (mouse events fall to the game behind). |
-| `PageDown` | `nextChannel` | Advance to the next sub-channel tab (renderer-driven via `overlay:command`). |
-| `PageUp` | `prevChannel` | Go to the previous sub-channel tab (renderer-driven). |
+| `PageDown` | `nextChannel` | Advance through one cycle, the same order as the HUD: the visible Fallout 76 sub-channels, then the Guild views (chat, roster, settings, directory; only the directory without a guild), then PM, wrapping around (renderer-driven via `overlay:command`; `channelNavigation.ts`). |
+| `PageUp` | `prevChannel` | Go backward through the same cycle (renderer-driven). |
 | `Home` | `settings` | Open the Settings panel (renderer-driven). |
 | _(unbound)_ | `guildChat` | Open the **Guild** tab: your guild's chat when you are in one, otherwise the guild directory (renderer-driven via `overlay:command` `guild:open`). Unbound by default; bind it in Settings. |
 | `/` | `goFo76` | Jump to the Fallout 76 (General) main tab (renderer-driven). |
@@ -193,8 +193,8 @@ steps in the selected provider's `INSTALL.txt` and the ZIP root `README.txt`.
 | Default | Action / config key | Behavior |
 |---------|---------------------|----------|
 | `Insert` | `openKey` (native ZFE key) | **Open / restore.** On ZFE, opens the native chat input and restores a hidden panel through `isChatKeyPressed`; use a supported alternative such as `DELETE` if Insert conflicts, and keep native/widget values aligned. `PAGE_DOWN` conflicts with the default next-channel key. On xScal, the same `openKey` value is mapped through `Input.RegisterKey`/`Input.IsKeyPressed`; see the provider note below. |
-| `Page Down` | `channelNextKey` = `NextPage` | Advance to the next channel. Physical `PageDown` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
-| `Page Up` | `channelPrevKey` = `PrevPage` | Go to the previous channel. Physical `PageUp` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
+| `Page Down` | `channelNextKey` = `NextPage` | Advance to the next stop: the Fallout 76 channels, then GUILD CHAT, ROSTER, SETTINGS and DIRECTORY (DIRECTORY alone without a guild), then PM, the same order as the overlay. Physical `PageDown` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
+| `Page Up` | `channelPrevKey` = `PrevPage` | Go to the previous stop in the same order. Physical `PageUp` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
 | `Arrow Up` / `Arrow Down` | `scrollUpKey=Up` / `scrollDownKey=Down` | After `Insert` opens the typing session, scroll the active feed one line. Arrow/Cursor/Dpad aliases match the default action. Before then they remain game controls. |
 | (optional) newest key | `scrollBottomKey` | Return the feed to the newest message. **Default is UNSET**; choose `Home`, `End`, `F12`, or a forwarded action to enable it. Before `Insert`, the key remains a game control. |
 | `/hide` + `F11` | (`/hide` slash command; F11 HUDModLoader menu) | Hide the panel. Feed keeps running in the background; restore with the open key (`Insert`). |

@@ -964,7 +964,7 @@ async function start(onStatusChange?: (status: string) => void): Promise<void> {
     // bridged feed channel AND it carries image/GIF attachments or media embeds,
     // delete it from Discord (mirrors the over-length delete pattern). If the
     // message had text alongside the media, keep the text; if it was media-only,
-    // DM the author that images/GIFs are party-only.
+    // DM the author that images/GIFs are guild-chat-only.
     // ONLY act in the bridged feed channel (msg.channelId == env.DISCORD_CHANNEL_ID
     // or channels that map to a relay target). Wrapped in try/catch so a missing
     // Manage Messages perm never crashes the handler.
@@ -992,7 +992,7 @@ async function start(onStatusChange?: (status: string) => void): Promise<void> {
         try {
           await msg.author.send(
             'Your message in the in-game chat channel contained an image or GIF and was not posted. ' +
-            'Images and GIFs are only available in party chats, not the main channels.',
+            'Images and GIFs are only available in guild chat, not the main channels.',
           );
         } catch (dmErr) {
           logger.warn({ dmErr, userId: msg.author.id }, 'Feed-channel trim: DM to author failed (DMs likely closed)');
