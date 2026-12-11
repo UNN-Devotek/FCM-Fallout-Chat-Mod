@@ -31,12 +31,11 @@
 import prisma from '../../config/prisma';
 import { getBlockedIds } from '../blockService';
 import { GUILD_INVITE_EXPIRY_DAYS, canManageRecruits, type GuildRank } from '../guilds/guildPolicy';
-import { attachCosmeticsToHistory } from '../cosmetics/cosmeticsService';
 import {
   HUD_COSMETICS_TRANSPORT_PREFIX, encodeHudCarrierText, relayHudCosmeticFields, relayHudCosmetics,
   type RelayHudCosmetics,
 } from './relayCosmetics';
-import { HUD_PM_EVENT } from './hudPrivateMessages';
+import { HUD_PM_EVENT, hudCosmeticsForUsers } from './hudPrivateMessages';
 
 /** Recent guild rows replayed to a capable widget at subscribe time and on static resync. */
 export const HUD_GUILD_BACKFILL_LIMIT = 12;
@@ -226,9 +225,9 @@ export async function recentGuildMessagesForHud(
   ]);
   const kept = rows.reverse().filter(row => !blocked.has(row.userId));
   // Current cosmetics, resolved once per sender (history follows a player's latest look).
-  const decorated = await attachCosmeticsToHistory(kept.map(row => ({ userId: row.userId } as Record<string, unknown>)));
-  return kept.map((row, index) => {
-    const cosmetics = relayHudCosmetics(decorated[index]);
+  const looks = await hudCosmeticsForUsers(kept.map(row => row.userId));
+  return kept.map(row => {
+    const cosmetics = looks.get(row.userId) ?? {};
     return {
       id: row.id, guildId, senderId: row.userId, senderName: row.username || 'unknown',
       content: row.content, createdAt: row.createdAt.toISOString(),

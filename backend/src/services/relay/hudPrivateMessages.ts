@@ -22,7 +22,6 @@
 import prisma from '../../config/prisma';
 import { getBlockedIds, getBlockerIds } from '../blockService';
 import { DISPLAY_NAME_SELECT, resolveUserDisplayName } from '../../utils/userDisplayName';
-import { attachCosmeticsToHistory } from '../cosmetics/cosmeticsService';
 import {
   HUD_COSMETICS_TRANSPORT_PREFIX, encodeHudCarrierText, relayHudCosmeticFields, relayHudCosmetics,
   type RelayHudCosmetics,
@@ -161,6 +160,9 @@ export async function hudCosmeticsForUsers(userIds: string[]): Promise<Map<strin
   const ids = [...new Set(userIds.filter(id => typeof id === 'string' && id.length > 0))];
   const result = new Map<string, RelayHudCosmetics>();
   try {
+    // Loaded on first use: cosmeticsService pulls in the supporter/Redis graph, which modules
+    // that only build guild/PM carriers (and their isolated runtime fixtures) must not load.
+    const { attachCosmeticsToHistory } = require('../cosmetics/cosmeticsService') as typeof import('../cosmetics/cosmeticsService');
     const decorated = await attachCosmeticsToHistory(ids.map(userId => ({ userId } as Record<string, unknown>)));
     decorated.forEach((source, index) => result.set(ids[index], relayHudCosmetics(source)));
   } catch { /* a PM still delivers without cosmetics */ }
