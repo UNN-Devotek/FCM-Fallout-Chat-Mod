@@ -40,6 +40,12 @@ class TestFcmPrivateMessage {
         check("PM read while viewing the PM tab", FcmPrivateMessage.nextUnread(0, true, false, true) == 0);
         check("unread count is capped", FcmPrivateMessage.nextUnread(99, true, false, false) == 99);
 
+        check("PM-tab text becomes a reply", FcmPrivateMessage.replyCommand("  hey there ") == "/re hey there");
+        check("empty PM-tab text sends nothing", FcmPrivateMessage.replyCommand("   ") == ""
+            && FcmPrivateMessage.replyCommand(null) == "");
+        check("reply command is a relay PM command",
+            FcmCommand.privateMessageCommand(FcmPrivateMessage.replyCommand("hi")) == "/re hi");
+
         check("tab label without unread", FcmPrivateMessage.tabLabel(0) == "PM");
         check("tab label with unread", FcmPrivateMessage.tabLabel(3) == "PM (3)");
         check("tab label caps unread", FcmPrivateMessage.tabLabel(99) == "PM (99+)");

@@ -1,5 +1,25 @@
-FCM HUD 2.10.157 test candidate
+FCM HUD 2.10.158 test candidate
 ===============================
+
+PM tab fixes
+------------
+Typing on the PM tab now sends: plain text there (or /p <message> from any
+tab) is a reply to your latest PM conversation, sent or received, the same as
+/re <message>. Before, PM-tab text was never sent. Use /w <name> <message> to
+start a conversation with someone new.
+
+PMs, sent and received, now show in whichever tab you have open (General,
+Trading, Events, Infests, Raids, Server or GUILD chat), not only in General.
+The PM tab still collects them all and keeps its unread count.
+
+GUILD views fix
+---------------
+The GUILD tab's ROSTER, SETTINGS and DIRECTORY views could fail to appear in
+game: the widget hit a script error (TypeError #1006) while putting together a
+view sent in several parts. Fixed.
+
+FCM HUD 2.10.157
+================
 
 This build combines the GUILD and PM main tabs and guild system from 2.10.156
 with the xScal open-key release fix. Native game acceptance is pending.
@@ -67,10 +87,11 @@ accounts only, blocks, mutes, rate limits and the chat filter. A PM is never
 posted to a channel or Discord. The result ("PM sent to Name." or the reason it
 could not be sent) appears only on your HUD.
 
-Received PMs appear as [PM] Name: text in the new PM tab and in
-General. Your sent PMs appear as [PM] To Name: text in the PM tab. The PM tab
+Received PMs appear as [PM] Name: text and your sent PMs as [PM] To Name: text,
+in the PM tab and in whichever tab you have open (since 2.10.158). The PM tab
 shows an unread count until you open it. Type p alone to select it. Plain text
-typed on the PM tab is not sent; use /w or /re. /r is still Raids.
+typed on the PM tab replies to your latest PM (since 2.10.158). /r is still
+Raids.
 
 Requires the matching backend update. Older HUD versions do not receive PMs.
 This is a test candidate; native game acceptance is pending.

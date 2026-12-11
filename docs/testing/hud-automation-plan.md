@@ -377,12 +377,13 @@ widget's once-a-minute `perf` log line and an in-game MangoHud capture cover tha
 The provider-paired `pm` scenario (2.10.155) drives private messages through the production
 submit and event paths against `MockXscal.pmMode`, which mirrors the relay: `/w` and `/re` answer
 on `g=` and deliver `pm=out` events, `Nobody76` is an unknown name, and PM events are gated on the
-`clientVersion` the widget reports at connect. It checks a received PM in the PM tab and mirrored
-into General, the unread label (live received PMs only, never history, cleared by viewing the tab),
-deduplication of a replayed PM id, a PM body that looks like a link notice staying a PM row, `/w`
-and slash-stripped `re` to the last partner with `[PM] To Name` rows that stay off General,
-unknown-name feedback with no row, no echo or public send of any command, plain and `/p` text on
-the PM tab staying local, and Page Up/Down wrap plus bare `p`/`g` selection with the new last tab.
+`clientVersion` the widget reports at connect. It checks a received PM in the PM tab and shown on
+General and Trading, the unread label (live received PMs only, never history, cleared by viewing
+the tab), deduplication of a replayed PM id, a PM body that looks like a link notice staying a PM
+row, `/w` and slash-stripped `re` to the last partner with `[PM] To Name` rows that also show on
+General and Events, unknown-name feedback with no row, no echo or public send of any command,
+plain PM-tab text and `/p <text>` sent as `/re` to the latest partner (2.10.158) with the PM tab
+still selected, and Page Up/Down wrap plus bare `p`/`g` selection with the new last tab.
 `pm-legacy` raises the simulated relay gate above this build: no PM event arrives, the unread label
 stays `PM`, the link gate is untouched and `/w` still gets private feedback. A real pre-2.10.155
 SWF cannot run in the harness; the relay-side gate (no PM events below 2.10.155) is covered by the

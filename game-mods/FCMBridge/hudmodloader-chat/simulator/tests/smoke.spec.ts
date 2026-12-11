@@ -61,7 +61,7 @@ for (const provider of ['xscal', 'zfe']) {
     await expect(page.locator('#log')).not.toContainText('GIVEAWAY FAIL');
   });
 
-  test(`private messages: PM tab, General mirror, unread, /w, /re and unknown-name feedback (${provider})`, async ({ page }) => {
+  test(`private messages: PM tab, shown on every tab, unread, /w, /re, PM-tab replies and unknown-name feedback (${provider})`, async ({ page }) => {
     test.setTimeout(75_000);
     await page.goto(`/?mode=harness&provider=${provider}&scenario=pm`);
     await expect(page.locator('#log')).toContainText(/PM (PASS|FAIL)/, { timeout: 65_000 });

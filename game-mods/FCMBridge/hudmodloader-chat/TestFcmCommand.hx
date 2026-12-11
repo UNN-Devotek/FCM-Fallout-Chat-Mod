@@ -50,21 +50,20 @@ class TestFcmCommand {
             check("General excludes non-feed channel " + channel, !FcmCommand.channelVisible("global", channel));
             check("invalid tabs fail closed " + channel, !FcmCommand.channelVisible(channel, channel));
         }
-        // Private messages: their own tab, incoming rows mirrored into General only.
+        // Private messages: their own tab, and every PM row also shows on whichever tab is open.
         check("PM tab shows PM rows", FcmCommand.channelVisible("pm", "pm"));
         check("PM tab excludes public rows", !FcmCommand.channelVisible("pm", "global")
             && !FcmCommand.channelVisible("pm", "server"));
-        check("General excludes outgoing PM rows", !FcmCommand.recordVisible("global", "pm", false));
-        check("General mirrors incoming PM rows", FcmCommand.recordVisible("global", "pm", true));
-        check("Trading never shows PMs", !FcmCommand.recordVisible("trade", "pm", true));
-        check("PM tab shows both directions", FcmCommand.recordVisible("pm", "pm", true)
-            && FcmCommand.recordVisible("pm", "pm", false));
-        check("public visibility unchanged by PM flag", FcmCommand.recordVisible("global", "trade", false)
-            && !FcmCommand.recordVisible("trade", "global", true));
+        for (active in ["global", "trade", "events", "infests", "raids", "server", "pm", "guild"])
+            check("PM rows show on the " + active + " tab", FcmCommand.recordVisible(active, "pm"));
+        for (active in ["system", "party", "unknown", "", null])
+            check("PM rows fail closed on invalid tab " + active, !FcmCommand.recordVisible(active, "pm"));
+        check("public visibility unchanged", FcmCommand.recordVisible("global", "trade")
+            && !FcmCommand.recordVisible("trade", "global") && !FcmCommand.recordVisible("pm", "global"));
         var pmTab = FcmCommand.channelSubmission("p");
         check("bare p selects the PM tab", pmTab.handled && pmTab.channelIndex == 6 && pmTab.selectTab);
         var pmBody = FcmCommand.channelSubmission("/p hello");
-        check("/p with text is held for the PM hint", pmBody.handled && pmBody.channelIndex == 6
+        check("/p with text is a PM-tab reply body", pmBody.handled && pmBody.channelIndex == 6
             && pmBody.body == "hello" && !pmBody.selectTab);
         check("prose starting with p is ordinary", !FcmCommand.channelSubmission("p hello").handled);
         check("/w send", FcmCommand.privateMessageCommand("/w Bob hi there") == "/w Bob hi there");
@@ -93,13 +92,12 @@ class TestFcmCommand {
         var guildTab = FcmCommand.channelSubmission("c");
         check("bare c selects the GUILD tab", guildTab.handled && guildTab.channelIndex == 7 && guildTab.selectTab);
         check("prose starting with c is ordinary", !FcmCommand.channelSubmission("c u later").handled);
-        check("GUILD tab shows guild rows", FcmCommand.recordVisible("guild", "guild", false));
-        check("General mirrors guild rows", FcmCommand.recordVisible("global", "guild", false)
-            && FcmCommand.recordVisible("global", "guild", true));
-        check("GUILD tab excludes public and PM rows", !FcmCommand.recordVisible("guild", "global", false)
-            && !FcmCommand.recordVisible("guild", "pm", true) && !FcmCommand.recordVisible("guild", "server", false));
-        check("other channels never show guild rows", !FcmCommand.recordVisible("trade", "guild", false)
-            && !FcmCommand.recordVisible("pm", "guild", false) && !FcmCommand.recordVisible("server", "guild", false));
+        check("GUILD tab shows guild rows", FcmCommand.recordVisible("guild", "guild"));
+        check("General mirrors guild rows", FcmCommand.recordVisible("global", "guild"));
+        check("GUILD tab excludes public rows", !FcmCommand.recordVisible("guild", "global")
+            && !FcmCommand.recordVisible("guild", "server"));
+        check("other channels never show guild rows", !FcmCommand.recordVisible("trade", "guild")
+            && !FcmCommand.recordVisible("pm", "guild") && !FcmCommand.recordVisible("server", "guild"));
         check("PipBoy releases shared editor", FcmCommand.externalInputClosePath(true, false, "pipboy") == "shared");
         check("PipBoy releases native editor", FcmCommand.externalInputClosePath(true, true, "PipBoy") == "native");
         check("PipBoy menu blocks input", FcmRoster.hasPipboy({menuStackA: [{menuName: "PipboyMenu"}]}));

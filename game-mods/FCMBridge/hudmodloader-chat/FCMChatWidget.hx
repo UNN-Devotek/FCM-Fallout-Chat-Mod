@@ -92,7 +92,7 @@ class FCMChatWidget extends MovieClip {
     // 2.10.0 is the first build that reports clientVersion to the relay. The relay
     // treats "no version reported" as "oldest possible client" and gates any new wire
     // field on this, so the version bump IS the capability signal.
-    static inline var VERSION:String  = "2.10.157";
+    static inline var VERSION:String  = "2.10.158";
     static inline var SETTINGS_PATH:String = "settings.ini";
     // This is a top-level ZFE command, not a relay operation. ZFE owns the DPAPI/local auth file
     // and must clear it; the SWF is not allowed to write arbitrary files from the HUD domain.
@@ -150,7 +150,8 @@ class FCMChatWidget extends MovieClip {
     // ── Channel tables ────────────────────────────────────────────────────────
     // Slugs match AllowedChannels in Data/ZFE/TextChat/fragments/FCMChatWidget.ini.
     // "server" (index 5) is the world-session channel — not directly selectable.
-    // "pm" (index 6) is the local private-message view; nothing is ever sent to it.
+    // "pm" (index 6) is the private-message view; text typed there is sent as `/re <message>`
+    // on General, and PM rows also show on every other tab.
     // "guild" (index 7) is the player's guild chat; it is sent as `/c <message>` on General.
     // Indices 0-5 sit under the FALLOUT 76 main tab; GUILD and PM are main tabs of their own.
     static var CHAN_SLUGS:Array<String> = ["global", "trade", "events", "infests", "raids", "server", "pm", "guild"];
@@ -3773,10 +3774,6 @@ class FCMChatWidget extends MovieClip {
         var channelCommand = FcmCommand.channelSubmission(s);
         if (channelCommand.handled) {
             destinationIndex = channelCommand.channelIndex;
-            if (CHAN_SLUGS[destinationIndex] == FcmPrivateMessage.SLUG && channelCommand.body.length > 0) {
-                showPrivateMessageHint();
-                return; // `/p text` is never published; PMs need a recipient.
-            }
             if (destinationIndex == 5 && !_serverSessionReady) {
                 setLogText(_serverSessionError.length > 0
                     ? ("Server chat is unavailable: " + _serverSessionError)
@@ -3790,11 +3787,6 @@ class FCMChatWidget extends MovieClip {
             }
             s = channelCommand.body;
         }
-        if (CHAN_SLUGS[destinationIndex] == FcmPrivateMessage.SLUG) {
-            showPrivateMessageHint();
-            return; // Plain text on the PM tab stays local; it is never sent to a public channel.
-        }
-
         var emojiCommand = FcmEmojiCommand.resolve(s);
         if (emojiCommand.handled) {
             if (emojiCommand.error.length > 0) {
@@ -3802,6 +3794,14 @@ class FCMChatWidget extends MovieClip {
                 return;
             }
             s = emojiCommand.body;
+        }
+        if (CHAN_SLUGS[destinationIndex] == FcmPrivateMessage.SLUG) {
+            // Plain text on the PM tab (or `/p text`) replies to the latest PM conversation as
+            // a relay command on the General transport; it is never sent to a public channel.
+            var replyCommand = FcmPrivateMessage.replyCommand(s);
+            if (replyCommand.length == 0) showPrivateMessageHint();
+            else sendMessage(replyCommand, 0);
+            return;
         }
         if (destinationIndex == GUILD_IDX) {
             // Plain text on the GUILD tab goes to the guild, never to a public channel.
@@ -6162,7 +6162,7 @@ class FCMChatWidget extends MovieClip {
         var unread:Int = FcmPrivateMessage.nextUnread(_pmUnread, incoming,
             FcmPrivateMessage.isHistory(wire), active == FcmPrivateMessage.SLUG);
         if (unread != _pmUnread) { _pmUnread = unread; renderMainTabs(); }
-        if (_bScrolling && FcmCommand.recordVisible(active, FcmPrivateMessage.SLUG, incoming)) _newWhileScrolled++;
+        if (_bScrolling && FcmCommand.recordVisible(active, FcmPrivateMessage.SLUG)) _newWhileScrolled++;
         return true;
     }
 
@@ -6189,7 +6189,7 @@ class FCMChatWidget extends MovieClip {
         var unread:Int = FcmGuildChat.nextUnread(_guildUnread, incoming,
             FcmGuildChat.isHistory(wire), active == FcmGuildChat.SLUG);
         if (unread != _guildUnread) { _guildUnread = unread; renderMainTabs(); }
-        if (_bScrolling && FcmCommand.recordVisible(active, FcmGuildChat.SLUG, false)) _newWhileScrolled++;
+        if (_bScrolling && FcmCommand.recordVisible(active, FcmGuildChat.SLUG)) _newWhileScrolled++;
         return true;
     }
 
@@ -6211,7 +6211,7 @@ class FCMChatWidget extends MovieClip {
             guildTag: tag,
         });
         while (_records.length > _cfg.maxMessages) _records.shift();
-        if (_bScrolling && FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], FcmGuildChat.OBSERVED_SLUG, false)) _newWhileScrolled++;
+        if (_bScrolling && FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], FcmGuildChat.OBSERVED_SLUG)) _newWhileScrolled++;
         return true;
     }
 
@@ -7637,7 +7637,7 @@ class FCMChatWidget extends MovieClip {
         var visibleRecords:Array<ChatRecord> = [];
         for (rec in _records) {
             var activeChannel:String = CHAN_SLUGS[_chanIdx];
-            if (FcmCommand.recordVisible(activeChannel, rec.channel, rec.pmIncoming == true)
+            if (FcmCommand.recordVisible(activeChannel, rec.channel)
                     && FcmFeedPlan.replayVisibleInFeed(activeChannel, rec.channel,
                         rec.serverReplay, rec.createdAt, oldestStaticAt)) visibleRecords.push(rec);
         }
@@ -7822,7 +7822,7 @@ class FCMChatWidget extends MovieClip {
             var fallback = new StringBuf();
             for (rec in _records) {
                 if ((!_connected && _outboxIdentity.length == 0) || _needsLink) break;
-                if (!FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], rec.channel, rec.pmIncoming == true)) continue;
+                if (!FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], rec.channel)) continue;
                 fallback.add("[" + FcmConfig.chanLabel(rec.channel, _canModerate) + "] " + rec.user + ": " + rec.body + "\n");
             }
             _logTf.text = !_connected && _outboxIdentity.length == 0 ? "connecting..."
