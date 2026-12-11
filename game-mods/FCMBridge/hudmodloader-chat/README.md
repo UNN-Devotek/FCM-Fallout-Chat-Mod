@@ -3,14 +3,16 @@
 FCMChatWidget is the optional HUDModLoader chat widget for Fallout 76. It uses ZFE or xScal's
 native chat bridge and FCM's `/relay`. It is independent of the desktop overlay.
 
-**Current 2.10.156 test candidate:** guild chat, the guild system and overlay-style main tabs.
+**Current 2.10.157 test candidate:** guild chat, the guild system, GUILD and PM main tabs,
+and the xScal open-key release fix.
 The top row is now FALLOUT 76 | GUILD | PM; the channel tabs (General, Trading, ...) show only
 under FALLOUT 76. GUILD has CHAT / ROSTER / SETTINGS / DIRECTORY sub-tabs: guild chat (plain
 text typed there, or `/c <message>` anywhere, goes to the guild), the roster with online
 members and applications, the guild's settings and MOTD, and the directory with invites and
 join/apply. `/guild <verb>` runs every guild action. Requires the matching backend (relay gate
-2.10.156). See [Guild chat](#guild-chat) and [Guild system](#guild-system). Native testing
-remains pending.
+2.10.156). On the xScal native input route, chat starts after the open key settles on
+release so Fallout has time to process the full key press. Native testing remains pending. See
+[Guild chat](#guild-chat) and [Guild system](#guild-system).
 
 **2.10.155 test candidate:** private messages. `/w <name> <message>` (also `/pm`,
 `/msg`, `/whisper`) and `/re <message>` (`/reply`) send through the same governed PM

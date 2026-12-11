@@ -13,7 +13,7 @@ source of truth. The chat relay transport is separate from keyboard capture; see
 | Provider | Open-key detection | Text editor | Gameplay-key ownership | When opening fails |
 | --- | --- | --- | --- | --- |
 | ZFE | Owner-scoped `hotkeys.v1` where supported, plus numeric `Input.*` polling for physical Insert; the legacy chat-key watcher is a compatibility route | Host `SharedHUDTools.TextEdit`, including when `zfe-input-v1` is advertised | HUDTools owns the balanced Fallout ControlMap text lock | Refuse the editor if HUDTools cannot open; do not start an unlocked native draft |
-| xScal 0.2.18, default `xscalInputMode=native` | Numeric `Input.RegisterKey` / `Input.IsKeyPressed` | Native `Input.BeginInput` / `PollInput` / `EndInput` session | xScal owns keyboard capture during its session | Native refusal: report unavailable; if the physical open key is held, retry once on release within two seconds. Unsupported session API: use the host editor. Malformed ownership or unconfirmed release: block reopening until reload |
+| xScal 0.2.18, default `xscalInputMode=native` | Numeric `Input.RegisterKey` / `Input.IsKeyPressed`; the session begins on the open key's **release** (2.10.157+) | Native `Input.BeginInput` / `PollInput` / `EndInput` session | xScal owns keyboard capture during its session | Native refusal: report unavailable; the player retries with the next press (no automatic retry). Unsupported session API: use the host editor. Malformed ownership or unconfirmed release: block reopening until reload |
 | xScal with `xscalInputMode=shared` | Same numeric open-key polling | `SharedHUDTools.TextEdit` | HUDTools owns the ControlMap lock | Refuse entry if the host editor cannot open; controller text entry is unsupported |
 | Older xScal without the session API | Same numeric open-key polling | `SharedHUDTools.TextEdit` fallback | HUDTools owns the ControlMap lock | Refuse entry if the host editor cannot open; controller-mode physical typing on this fallback is best effort |
 
@@ -118,6 +118,39 @@ native typing and submission continue. Reopening starts a fresh render attempt.
 
 ## xScal: native text session
 
+### The session begins on the open key's release
+
+While a session is active, xScal's window subclass consumes every raw keyboard record
+(`WM_INPUT`), including key releases, until `EndInput`
+([`InputState::FilterKeyboardMessage`](https://github.com/DCHoaxer/xScal/blob/d29fb99/src/input/input_state.cpp#L805-L811)).
+Fallout reads the keyboard from those records. Up to 2.10.155 the physical open-key poll
+called `BeginInput` on the key-down edge, so the open key's release arrived inside the
+session and never reached the game. Fallout then treated Insert as held, and kept
+switching a controller player to keyboard and mouse (prompts flicker and the cursor
+moves) until alt-tab reset the keyboard. Enter and Escape did not clear it. Players
+reported this on 2026-12-06; turning the widget off in xScal removed it.
+
+Since 2.10.157 the key-down edge only arms the session (`_xscalOpenOnReleaseKey`).
+On this route a key-down never calls `BeginInput`. A press in a blocked HUD mode such as
+`ContainerMode` or under Pip-Boy ownership neither arms nor opens, so it cannot open chat when
+the key is released back in the HUD; an unconfirmed prior release only logs the block. While armed, a 16 ms watch
+(`watchXscalOpenRelease`) reads the key and calls `BeginInput` only after it has read up on
+three consecutive ticks (`XSCAL_OPEN_SETTLE_READS`). `Input.IsKeyPressed` reads
+`GetAsyncKeyState`, which reports the release before Fallout's window thread has pumped the
+key's `WM_INPUT` break code, and xScal runs the Scaleform callback on a different thread from
+that window; the settle lets the break code reach the game first. The watch also keeps the
+delay after release to a couple of frames, so the first typed character is not left to the
+75 ms navigation poll. A renewed press restarts the count. When the watch settles it also
+records the key as up, so a press again before the next 75 ms poll is still a new edge. Any `openInput` call, such as a
+key-up HUD action that opens first, disarms the watch, so a quick close cannot be followed by
+a second open from the same press. ZFE and `xscalInputMode=shared` use the HUDTools editor and
+still open on key-down. Other keys held across the session start
+(for example a movement key) still lose their release to xScal. The settle reduces but
+cannot strictly guarantee the open key's own break code is pumped first if Fallout's window
+thread stalls for several frames. Only an xScal change removes both: pass through raw break
+codes for keys whose make code the session did not consume.
+
+
 The xScal `chatInterface` handles chat transport. Text capture uses the **separate generic
 callback** exposed through `__SFCodeObj.call` on the tested build. The adapter calls it with
 these exact argument shapes, not ZFE-style JSON payload strings:
@@ -154,12 +187,11 @@ window, failure to install its window subclass, a changed previously selected
 window, or failure to produce the initial session snapshot. The reply
 does not identify which condition occurred. Do not open a competing HUDTools
 editor; the player may retry. FCM now shows a visible unavailable message.
-For the physical open-key path, the diagnostic BA2 also makes one bounded
-`BeginInput` attempt after that key's release if the first attempt returned
-`input_unavailable` while it was held. It logs the phase, elapsed time, and
-acceptance without recording typed text. This tests whether the native refusal
-depends on key dispatch timing; repeated idle polls do not retry. Modal
-ownership, an expired two-second window, or a provider change skips the probe.
+Earlier diagnostic builds made one bounded `BeginInput` retry after the open key's
+release when the key-down attempt was refused; native release probes at 78 ms and 80 ms
+returned the same refusal, so refusal does not depend on key dispatch timing. Since 2.10.157
+the session only begins after the release settles, so that retry was removed: a refusal shows
+the unavailable message and the next press tries again. Idle polls never retry.
 A `null` or Boolean `false` begin reply
 means the session API is unsupported, so FCM disables that route and uses HUDTools. Other
 malformed begin replies make ownership uncertain and block reopening until reload. This

@@ -1,5 +1,34 @@
 # FCMChatWidget build, install, and verification
 
+## Guild and PM tabs with xScal open-key release fix 2.10.157 — 2026-12-10
+
+**Widget version:** 2.10.157. Local test candidate; native acceptance pending.
+
+This build combines the GUILD and PM main tabs and full guild system from 2.10.156 (#718)
+with the xScal open-key release fix.
+
+- Player report (2026-12-06): on xScal, opening chat with Insert left Fallout switching between
+  controller and keyboard/mouse until alt-tab; disabling the widget in xScal removed it.
+- Cause: xScal's `Input.BeginInput` session consumes every raw keyboard record (`WM_INPUT`)
+  until `EndInput` (`InputState::FilterKeyboardMessage`, xScal `src/input/input_state.cpp`).
+  The physical open-key poll began the session on key-down, so the open key's release
+  never reached Fallout and the game kept it held.
+- The xScal native route now arms on the open key's key-down and calls `BeginInput` after its
+  key-up (`_xscalOpenOnReleaseKey`). A 16 ms watch begins the session once the key has read up
+  on three consecutive ticks, so the release's `WM_INPUT` break code is pumped to Fallout first
+  and the first typed character is not left to the 75 ms poll. Arming is skipped in blocked HUD
+  modes and under Pip-Boy ownership (and never falls through to a key-down `BeginInput`), and
+  any `openInput` call disarms it. A settled watch records the key as up for the 75 ms poll.
+  The diagnostic one-shot `BeginInput` retry after a refused key-down begin is removed: native
+  probes had shown refusal does not depend on key timing, and no key-down begin remains.
+  ZFE and `xscalInputMode=shared` still open on key-down.
+- Gates: pure Haxe tests, the complete simulator suite (`xscal-period-native` asserts no
+  `BeginInput` while the key is held or before the release settles, a renewed press restarts
+  the settle, a fast busy tap settling before the poll makes one attempt and no retry, a named
+  open plus quick close does not reopen, stopping navigation while armed disarms, and a
+  ContainerMode press does not arm; `xscal-home-rebind` asserts a held Home does not begin), `test_package.py`,
+  `test_artifact_freshness.py`.
+
 ## Guild chat, guild system and main tabs test candidate 2.10.156 — 2026-12-09
 
 **Widget version:** 2.10.156. Local test candidate; native acceptance pending.

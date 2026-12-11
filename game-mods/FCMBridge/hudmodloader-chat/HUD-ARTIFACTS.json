@@ -1,14 +1,14 @@
 {
   "artifacts": {
-    "FCMChatWidget.ba2": "4eefd5d02d547ce28b7865202b44cc68789dc1faa5220330ed9043932688be1d",
-    "FCMChatWidget.swf": "f4f10081a4eec2629bc919df9e479830d34c33bea67dedd6b01925caf28e0de7"
+    "FCMChatWidget.ba2": "ef6f675eecc1671e5f60ee0b7d98635d5ea0ada851a344c563d3597522918767",
+    "FCMChatWidget.swf": "fac4ac5faab7e326ca12e027ed017edddd3e15c1f6b436dd9d530a7c61d0fdb1"
   },
   "format": 1,
   "sources": {
     "FcmAuthFlow.hx": "dcfa605765f45a404ef3c139fd253e5ddadd491ff2f46751707a28f5901fc729",
     "FcmNativeApi.hx": "1bb137aebf8b5f596f6390fa8e615ce3a731cd4b2bf95befb8272496cf0b96fe",
     "FcmRuntimeError.hx": "4341725ac91f54c0329c312e7e947ae6dd7480db3a478c968f61c1de724fbef6",
-    "hudmodloader-chat/FCMChatWidget.hx": "b679e15a5c75a0ac0bf03a2be357b30d91d916cf5423442112c1cc00b1006f49",
+    "hudmodloader-chat/FCMChatWidget.hx": "f1404bc3c479cebfb9747e4d3882da578eb7bc96feb2d30b2430408a29ffc000",
     "hudmodloader-chat/FcmBrowser.hx": "e0ff11e37ccfc85a01019be369d6d8cea30388b239690c2fa865d93eefd02430",
     "hudmodloader-chat/FcmCommand.hx": "74dcae019b4f725edf59aff69e3f48cf11c3255e4179325cce8088dc223239ef",
     "hudmodloader-chat/FcmConfig.hx": "f57d72da60cb48eb62e1733a9a6594a5ed48228a23ebbf6ec1e3b119d9860c06",
