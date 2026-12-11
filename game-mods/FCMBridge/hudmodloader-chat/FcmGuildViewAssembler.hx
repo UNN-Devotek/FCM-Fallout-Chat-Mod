@@ -43,7 +43,7 @@ class FcmGuildViewAssembler {
         var entry:PendingGuildView = null;
         for (candidate in entries) if (candidate.snapshot == part.snapshot) entry = candidate;
         if (entry != null && entry.parts.length != part.count) {
-            entries.remove(entry);
+            removeEntry(entries, entry);
             entry = null;
         }
         if (entry == null) {
@@ -55,17 +55,26 @@ class FcmGuildViewAssembler {
         if (entry.parts[part.index] == null) entry.received++;
         entry.parts[part.index] = part.rows;
         if (entry.received < entry.parts.length) return null;
-        entries.remove(entry);
+        removeEntry(entries, entry);
         retire(part.view, entry.snapshot);
         for (older in entries.copy()) {
             if (older.order < entry.order) {
-                entries.remove(older);
+                removeEntry(entries, older);
                 retire(part.view, older.snapshot);
             }
         }
         var rows:Array<GuildViewRow> = [];
         for (chunk in entry.parts) for (row in chunk) rows.push(row);
         return rows;
+    }
+
+    /**
+     * Array.remove compiles to Flash 19 removeAt at this SWF target, which Fallout's GFx lacks
+     * (TypeError #1006 in game, so a multi-part view never completed). Splice instead.
+     */
+    static function removeEntry(entries:Array<PendingGuildView>, entry:PendingGuildView):Void {
+        var index = entries.indexOf(entry);
+        if (index >= 0) entries.splice(index, 1);
     }
 
     function retire(view:Int, snapshot:String):Void {

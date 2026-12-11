@@ -7,6 +7,7 @@
  */
 @:access(FCMChatWidget)
 @:access(MockXscal)
+@:access(FcmGuildViewAssembler)
 class GuildSystemScenario {
     static function check(label:String, ok:Bool):Void { if (!ok) throw label; }
     static var current:FCMChatWidget = null;
@@ -54,8 +55,27 @@ class GuildSystemScenario {
                 && record.body.indexOf("FCMGUILDVIEW") < 0);
     }
 
+    /**
+     * Fallout's GFx lacks Flash 19 Array.removeAt, which Haxe's Array.remove calls. Ruffle has it,
+     * so replace remove on the assembler's pending array and require that completing a
+     * multi-part view never calls it.
+     */
+    static function assemblerAvoidsRemoveAt():Void {
+        var assembler = new FcmGuildViewAssembler();
+        var row = {kind: "text", text: "Member1"};
+        check("first part waits", assembler.accept({view: 1, snapshot: "s1", index: 0, count: 2, rows: [row]}) == null);
+        var unavailableCalls = 0;
+        untyped assembler.pending.get(1)["remove"] = function(_:Dynamic):Bool {
+            unavailableCalls++;
+            throw "removeAt is unavailable in GFx";
+        };
+        var rows = assembler.accept({view: 1, snapshot: "s1", index: 1, count: 2, rows: [row]});
+        check("multi-part view completes without removeAt", rows != null && rows.length == 2 && unavailableCalls == 0);
+    }
+
     static function run(widget:FCMChatWidget, provider:String):Void {
         current = widget;
+        assemblerAvoidsRemoveAt();
         var publicBefore = MockXscal.ordinarySendCount;
         MockXscal.enqueueGuildState(true, "VT", "Vault Tec", 2);
         waitFor(provider, "member marker with pending", function() return widget._guildPending == 2, function():Void {

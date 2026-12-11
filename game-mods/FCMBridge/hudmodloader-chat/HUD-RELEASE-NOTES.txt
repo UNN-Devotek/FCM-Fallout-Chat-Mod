@@ -12,6 +12,12 @@ PMs, sent and received, now show in whichever tab you have open (General,
 Trading, Events, Infests, Raids, Server or GUILD chat), not only in General.
 The PM tab still collects them all and keeps its unread count.
 
+GUILD views fix
+---------------
+The GUILD tab's ROSTER, SETTINGS and DIRECTORY views could fail to appear in
+game: the widget hit a script error (TypeError #1006) while putting together a
+view sent in several parts. Fixed.
+
 FCM HUD 2.10.157
 ================
 

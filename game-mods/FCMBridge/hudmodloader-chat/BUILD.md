@@ -1,6 +1,6 @@
 # FCMChatWidget build, install, and verification
 
-## PM-tab replies and PMs on every tab 2.10.158 — 2026-12-11
+## PM-tab replies, PMs on every tab and GUILD view fix 2.10.158 — 2026-12-11
 
 **Widget version:** 2.10.158. Local test candidate; native acceptance pending.
 
@@ -12,6 +12,11 @@
 - PM rows in both directions now show on every chat tab (`FcmCommand.recordVisible`); before,
   only received PMs were mirrored, into General. The PM tab and its unread count are unchanged.
 - Widget-only; the relay already accepts `/re` from any channel.
+- GUILD views fix: the 2.10.157 game log showed `isolated timer exception phase=render error=TypeError:
+  Error #1006` right after a guild view request. `FcmGuildViewAssembler` used `Array.remove`, which
+  compiles to Flash 19 `removeAt`; Fallout's GFx lacks it, so a multi-part view never completed. It
+  now splices by index. The `guild-system` scenario replaces `remove` on the assembler's pending
+  array and fails if completing a view calls it (verified to fail against the old code).
 - Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
   `test-command.hxml` and `test-private-message.hxml` (all `test-*.hxml`), the complete simulator
   suite (`pm` scenario extended on xScal and ZFE), `test_package.py`, `test_artifact_freshness.py`.

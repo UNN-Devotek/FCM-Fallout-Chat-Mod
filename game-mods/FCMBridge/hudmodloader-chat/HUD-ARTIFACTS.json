@@ -1,7 +1,7 @@
 {
   "artifacts": {
-    "FCMChatWidget.ba2": "ee24c230d56e8d81772c232c24b2cbac73a693c1dd78643d913311b6747bd152",
-    "FCMChatWidget.swf": "2170d83d819e2f7d9631bbbbfff5b4ef3d0b5ab8aac842e7ed8ee46bb4ef814a"
+    "FCMChatWidget.ba2": "a540d30a30efa45cce592a4b8c491d95480dbd5887ce0fd6741f747ca5a189e2",
+    "FCMChatWidget.swf": "a803d5cfc45cdbcc0ca292645aae0c9c13026817b2ee33f7b9e79e7421eb2df2"
   },
   "format": 1,
   "sources": {
@@ -24,7 +24,7 @@
     "hudmodloader-chat/FcmFeedPlan.hx": "211847747642ebea01f8410ede224158d37b70b5f0aeff8676be9961588de930",
     "hudmodloader-chat/FcmFeedText.hx": "5927500d84c40eacfe7a0c603864647842898f74867bcf20e8fe1c5e95bbabda",
     "hudmodloader-chat/FcmGuildChat.hx": "4840464453864b5eb7bc779246135a823ddf13f5684223bc4ed0cf80d6281288",
-    "hudmodloader-chat/FcmGuildViewAssembler.hx": "7fa5d16dd43c14f73167b636bfb18fe43d202504fc93d9e106ecf691e4da2b01",
+    "hudmodloader-chat/FcmGuildViewAssembler.hx": "a9461f62fd3aec407aba007f911d6a800448825b13aaa075cfa4267d274f5d68",
     "hudmodloader-chat/FcmHistory.hx": "f3a904d7cffa7936929a0c509cbca373ff0f8b8fec50a352ebb9567c8a54a702",
     "hudmodloader-chat/FcmHudLayout.hx": "497e18a0114d7b78dfe2b460e020d2b5c28e021c65d3a7e7ef7831a1baea5ec6",
     "hudmodloader-chat/FcmHudRosterReader.hx": "e9ae989020559cd9d8e5bf607e0929bf86ad3672fc6c6b8e912f4f602fa337c6",
