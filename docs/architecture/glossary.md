@@ -54,7 +54,8 @@ directory, never rosters or chat. See [docs/product/guilds.md](../product/guilds
 ## party (retired)
 
 The ephemeral chat rooms that guilds replaced. The `party*` tables remain empty until a later
-release drops them; `party:*` socket frames get a "Parties have been replaced by guilds." error.
+release drops them; `party:*` socket frames get a "Parties have been replaced by guilds." error,
+and overlays older than 1.4.5 get a one-time "please update" line in General on connect.
 
 ---
 

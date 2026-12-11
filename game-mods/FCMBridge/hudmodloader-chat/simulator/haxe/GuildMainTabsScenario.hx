@@ -44,9 +44,14 @@ class GuildMainTabsScenario {
         timer.run = function():Void {
             try {
                 if (++attempts > 75) throw label + " timed out (last=" + MockXscal.lastGuildBody + ")";
+                // Success has no notice: the relay's own guild row for the send is the confirmation
+                // (a relay below the guild gate delivers no row, so only the answer is awaited).
+                var sentText = StringTools.trim(expectedBody.substr(2));
                 if (MockXscal.guildCommandCount != commandsBefore + 1 || widget._outbox.entries.length > 0
-                        || !hasNotice(widget, "Sent to your guild.")) return;
+                        || (MockXscal.widgetReceivesGuild()
+                            && [for (r in guildRows(widget)) if (r.body == sentText) r].length == 0)) return;
                 timer.stop();
+                check(label + " shows no sent notice", !hasNotice(widget, "Sent to your guild"));
                 check(label + " sent canonical command", MockXscal.lastGuildBody == expectedBody);
                 check(label + " uses the General transport", MockXscal.lastGuildChannel == "global");
                 check(label + " is never a public send", MockXscal.ordinarySendCount == publicBefore);
@@ -133,10 +138,15 @@ class GuildMainTabsScenario {
                 check("bare g returns to FALLOUT 76 / General", widget._chanIdx == 0
                     && subTabs(widget).indexOf("GENERAL") == 0);
                 MockXscal.enqueueIncomingGuild("gm-history-1", "Ada", "older guild hello", true);
-                MockXscal.enqueueIncomingGuild("gm-live-1", "Bob", "rally at the camp");
+                MockXscal.enqueueIncomingGuild("gm-live-1", "Bob", "rally at the camp", false,
+                    MockXscal.SUPPORTER_COSMETICS);
                 waitFor(provider, "incoming guild rows", function() return guildRows(widget).length == 2, function():Void {
                     var rows = guildRows(widget);
                     check("guild row user is the sender", rows[1].user == "Bob" && rows[1].messageId == "gm-live-1");
+                    check("guild row carries the sender's supporter look", rows[1].supporterStar == true
+                        && rows[1].starColor == "#00ccff" && rows[1].color == "#ff8800" && rows[1].tag == "VIP");
+                    check("plain sender has no supporter look", rows[0].supporterStar == false && rows[0].color == ""
+                        && rows[0].tag == "");
                     check("history row is stored", rows[0].user == "Ada" && rows[0].body == "older guild hello");
                     check("unread counts live incoming rows only", widget._guildUnread == 1
                         && mainTabs(widget).indexOf("GUILD (1)") > 0);
@@ -150,6 +160,10 @@ class GuildMainTabsScenario {
                         waitFor(provider, "outgoing /c row", function() return guildRows(widget).length == 3, function():Void {
                             var own = guildRows(widget)[2];
                             check("outgoing row is the player's", own.user == "Simulator76" && own.body == "on my way");
+                            check("own guild row shows the player's supporter look", own.supporterStar == true
+                                && own.color == "#ff8800" && own.tag == "VIP");
+                            widget.renderRecords();
+                            check("supporter tag renders on the guild row", feedText(widget).indexOf("VIP") >= 0);
                             check("own row is not unread", widget._guildUnread == 1);
                             check("General keeps its tab after /c", widget._chanIdx == 0);
                             onGuildTab(widget, provider);

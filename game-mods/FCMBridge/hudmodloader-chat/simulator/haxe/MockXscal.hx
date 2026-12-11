@@ -146,13 +146,19 @@ class MockXscal {
     }
 
     /** One relay guild row as the real relay builds it (private system carrier). */
+    /**
+     * Supporter cosmetics the relay appends to a guild/PM carrier (same keys as public rows).
+     * The simulated player has them, so their own guild rows carry them too.
+     */
+    public static inline var SUPPORTER_COSMETICS:String = ";n=%23ff8800;s=1;c=%2300ccff;t=VIP";
+
     static function guildEvent(id:Int, messageId:String, direction:String, sender:String, body:String,
-            history:Bool):Dynamic {
+            history:Bool, cosmetics:String = ""):Dynamic {
         return {kind:"chat.message", id:id, messageId:messageId, channel:"system",
             senderUserId:"system", senderDisplayName:"FCM", body:body,
             createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
             targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";gm=" + direction
-                + ";gn=" + StringTools.urlEncode(sender) + (history ? ";gh=1" : "")};
+                + ";gn=" + StringTools.urlEncode(sender) + (history ? ";gh=1" : "") + cosmetics};
     }
 
     /** The relay's membership marker; dropped for widgets below the guild gate. */
@@ -330,31 +336,31 @@ class MockXscal {
 
     /** Deliver a guild row from another member; the relay gate drops it for older widgets. */
     public static function enqueueIncomingGuild(messageId:String, from:String, body:String,
-            history:Bool = false):Void {
+            history:Bool = false, cosmetics:String = ""):Void {
         if (scenarioEvents == null) scenarioEvents = [];
         if (!widgetReceivesGuild()) return;
         guildEventsDelivered++;
-        scenarioEvents.push(guildEvent(scenarioEvents.length + 1, messageId, "in", from, body, history));
+        scenarioEvents.push(guildEvent(scenarioEvents.length + 1, messageId, "in", from, body, history, cosmetics));
     }
 
     /** One relay PM event as the real relay builds it (private system carrier). */
     static function pmEvent(id:Int, messageId:String, direction:String, peer:String, body:String,
-            history:Bool):Dynamic {
+            history:Bool, cosmetics:String = ""):Dynamic {
         return {kind:"chat.message", id:id, messageId:messageId, channel:"system",
             senderUserId:"system", senderDisplayName:"FCM", body:body,
             createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
             targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";pm=" + direction
-                + ";pn=" + StringTools.urlEncode(peer) + (history ? ";ph=1" : "")};
+                + ";pn=" + StringTools.urlEncode(peer) + (history ? ";ph=1" : "") + cosmetics};
     }
 
     /** Deliver a PM from another player; the relay gate drops it for older widgets. */
     public static function enqueueIncomingPm(messageId:String, from:String, body:String,
-            history:Bool = false):Void {
+            history:Bool = false, cosmetics:String = ""):Void {
         if (scenarioEvents == null) scenarioEvents = [];
         pmPartner = from;
         if (!widgetReceivesPms()) return;
         pmEventsDelivered++;
-        scenarioEvents.push(pmEvent(scenarioEvents.length + 1, messageId, "in", from, body, history));
+        scenarioEvents.push(pmEvent(scenarioEvents.length + 1, messageId, "in", from, body, history, cosmetics));
     }
 
     public static function enqueueServerHistory(room:String):Void {
@@ -495,20 +501,21 @@ class MockXscal {
                         ? "FCMHUD/1;g=" + StringTools.urlEncode(guildFeedback) : "FCMHUD/1"});
             }
             if (guildMode && FcmGuildChat.command(body) == body) {
-                // Mirror the relay: send through guild chat, answer on g=, deliver the outgoing row.
+                // Mirror the relay: send through guild chat, deliver the outgoing row with the sender's
+                // cosmetics and answer success with an empty carrier (no notice).
                 lastGuildBody = body;
                 lastGuildChannel = channel;
                 guildCommandCount++;
                 if (widgetReceivesGuild()) {
                     guildEventsDelivered++;
                     scenarioEvents.push(guildEvent(scenarioEvents.length + 1, "gm-" + messageId, "out",
-                        "Simulator76", StringTools.trim(body.substr(2)), false));
+                        "Simulator76", StringTools.trim(body.substr(2)), false, SUPPORTER_COSMETICS));
                 }
-                return response({success:true, messageId:"gm-" + messageId,
-                    targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode("Sent to your guild.")});
+                return response({success:true, messageId:"gm-" + messageId, targetUserId:"FCMHUD/1"});
             }
             if (pmMode && FcmCommand.privateMessageCommand(body) == body) {
-                // Mirror the relay: resolve the name, answer on g=, deliver the outgoing row.
+                // Mirror the relay: resolve the name, deliver the outgoing row; only a refusal is
+                // answered on g= (a sent PM's row is its confirmation).
                 lastPmBody = body;
                 lastPmChannel = channel;
                 pmCommandCount++;
@@ -529,7 +536,6 @@ class MockXscal {
                 }
                 if (peer.length > 0) {
                     pmPartner = peer;
-                    feedback = "PM sent to " + peer + ".";
                     if (widgetReceivesPms()) {
                         pmEventsDelivered++;
                         scenarioEvents.push(pmEvent(scenarioEvents.length + 1, "pm-" + messageId, "out",
@@ -537,7 +543,7 @@ class MockXscal {
                     }
                 }
                 return response({success:true, messageId:peer.length > 0 ? "pm-" + messageId : messageId,
-                    targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode(feedback)});
+                    targetUserId:feedback.length > 0 ? "FCMHUD/1;g=" + StringTools.urlEncode(feedback) : "FCMHUD/1"});
             }
             if (eventMode && FcmEventCommands.command(body).length > 0) {
                 lastEventBody = body;

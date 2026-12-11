@@ -107,6 +107,25 @@ export function relayHudCosmeticTransport(
   if (stableMessageId && stableMessageId.length <= 128) {
     fields.push(`m=${encodeURIComponent(stableMessageId)}`);
   }
+  fields.push(...relayHudCosmeticFields(cosmetics));
+  return fields.length > 0
+    ? `${HUD_COSMETICS_TRANSPORT_PREFIX}${fields.join(';')}`
+    : '';
+}
+
+/**
+ * The validated cosmetic carrier fields (`n`, `s`, `c`, `gt`, `gc`, `t`, `u`) without the
+ * prefix or message ID. Private guild/PM carriers append these after their own keys so the
+ * HUD renders the shown name's star, colours and tags exactly like a public row. Pass
+ * `includeGuild: false` where `gt` already means something else (observed guild rows) or the
+ * chip is redundant (rows on the viewer's own GUILD tab).
+ */
+export function relayHudCosmeticFields(
+  cosmetics: RelayHudCosmetics,
+  options: { includeGuild?: boolean; includeLink?: boolean } = {},
+): string[] {
+  const { includeGuild = true, includeLink = true } = options;
+  const fields: string[] = [];
   if (cosmetics.nameColor && HEX_COLOR.test(cosmetics.nameColor)) fields.push(`n=${encodeURIComponent(cosmetics.nameColor)}`);
   if (cosmetics.supporterStar) fields.push('s=1');
   if (cosmetics.starColor && HEX_COLOR.test(cosmetics.starColor)) {
@@ -114,7 +133,7 @@ export function relayHudCosmeticTransport(
   }
   // Guild chip. `g=` is already the private command-feedback key in send ACKs, so the
   // guild uses two-letter keys that every deployed widget ignores (exact key match).
-  if (typeof cosmetics.guildTag === 'string' && GUILD_TAG.test(cosmetics.guildTag)) {
+  if (includeGuild && typeof cosmetics.guildTag === 'string' && GUILD_TAG.test(cosmetics.guildTag)) {
     fields.push(`gt=${encodeURIComponent(cosmetics.guildTag)}`);
     if (cosmetics.guildColor && HEX_COLOR.test(cosmetics.guildColor)) {
       fields.push(`gc=${encodeURIComponent(cosmetics.guildColor)}`);
@@ -123,12 +142,10 @@ export function relayHudCosmeticTransport(
   if (typeof cosmetics.tag === 'string' && cosmetics.tag.trim()) {
     fields.push(`t=${encodeURIComponent(cosmetics.tag)}`);
   }
-  if (cosmetics.linkUrl && /^https?:\/\//i.test(cosmetics.linkUrl) && cosmetics.linkUrl.length <= 1_024) {
+  if (includeLink && cosmetics.linkUrl && /^https?:\/\//i.test(cosmetics.linkUrl) && cosmetics.linkUrl.length <= 1_024) {
     fields.push(`u=${encodeURIComponent(cosmetics.linkUrl)}`);
   }
-  return fields.length > 0
-    ? `${HUD_COSMETICS_TRANSPORT_PREFIX}${fields.join(';')}`
-    : '';
+  return fields;
 }
 
 /**

@@ -19,6 +19,12 @@ and full guild system with the xScal open-key release fix. The native xScal sess
 after the open key settles on release. Native game acceptance is pending. See the
 [text input contract](text-input-contracts.md#the-session-begins-on-the-open-keys-release).
 
+**HUD 2.10.159 candidate (2026-12-11):** guild and PM rows carry the shown player's supporter
+cosmetics (star, star colour, name colour, tag; PM rows also the guild tag) in the public-row
+carrier keys, and the relay no longer answers a successful `/c`, `/w` or `/re` with a "sent"
+notice. Needs the matching relay. See the
+[widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#guild-chat).
+
 **HUD 2.10.158 PM-tab candidate (2026-12-11):** plain text typed on the PM tab (or `/p <text>`)
 is sent as `/re <text>`, a reply to the latest PM conversation; it was previously never sent.
 PM rows in both directions now show on every tab, not only received PMs in General. Widget-only;

@@ -9,6 +9,10 @@ const path = require('node:path');
 const { loader } = require('./setup/runtime-publication-prerequisites.cjs');
 
 jest.mock('../src/config/prisma', () => ({ __esModule: true, default: prismaMock }));
+jest.mock('../src/services/cosmetics/cosmeticsService', () => ({
+  __esModule: true,
+  attachCosmeticsToHistory: jest.fn(async (payloads) => payloads),
+}));
 jest.mock('../src/services/blockService', () => ({
   __esModule: true,
   getBlockedIds: jest.fn(),
@@ -74,6 +78,29 @@ describe('per-viewer PM event', () => {
     }
     expect(pm.privateMessagePeer(message, 'a')).toBe('b');
     expect(pm.privateMessagePeer(message, 'b')).toBe('a');
+  });
+
+  test('appends the shown peer\'s cosmetics, guild chip included, like a public row', () => {
+    const cosmetics = { nameColor: '#ff8800', supporterStar: true, starColor: '#00ccff', tag: 'Raider',
+      guildTag: 'VDU', guildColor: '#112233', linkUrl: 'https://example.com' };
+    expect(pm.hudPrivateMessageEvent(message, 'b', 'Devotek', 9, false, cosmetics).targetUserId)
+      .toBe('FCMHUD/1;m=pm-1;pm=in;pn=Devotek;n=%23ff8800;s=1;c=%2300ccff;gt=VDU;gc=%23112233;t=Raider');
+    expect(pm.hudPrivateMessageEvent(message, 'a', 'Dana', 10, true, { supporterStar: true }).targetUserId)
+      .toBe('FCMHUD/1;m=pm-1;pm=out;pn=Dana;ph=1;s=1');
+    expect(pm.hudPrivateMessageEvent(message, 'a', 'Dana', 11, false, {}).targetUserId)
+      .toBe('FCMHUD/1;m=pm-1;pm=out;pn=Dana');
+  });
+
+  test('resolves each user\'s cosmetics once and never throws', async () => {
+    const { attachCosmeticsToHistory } = require('../src/services/cosmetics/cosmeticsService');
+    attachCosmeticsToHistory.mockImplementationOnce(async (payloads) => payloads.map((payload) =>
+      (payload.userId === 'u-star' ? Object.assign(payload, { badges: ['supporter'], nameColor: '#ff8800' }) : payload)));
+    const map = await pm.hudCosmeticsForUsers(['u-star', 'u-plain', 'u-star', '']);
+    expect(attachCosmeticsToHistory.mock.calls[0][0].map((payload) => payload.userId)).toEqual(['u-star', 'u-plain']);
+    expect(map.get('u-star')).toEqual({ supporterStar: true, nameColor: '#ff8800' });
+    expect(map.get('u-plain')).toEqual({});
+    attachCosmeticsToHistory.mockRejectedValueOnce(new Error('redis down'));
+    expect((await pm.hudCosmeticsForUsers(['u-star'])).size).toBe(0);
   });
 
   test('rejects malformed or self-addressed websocket payloads', () => {

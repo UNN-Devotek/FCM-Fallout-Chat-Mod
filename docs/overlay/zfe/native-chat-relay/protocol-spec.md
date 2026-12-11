@@ -672,10 +672,11 @@ sent or received. The send uses the same governed private-message service as the
 (`pm:send`): linked users only, no self-PM, blocked pairs receive the generic `Message unavailable.`,
 mutes, rate limits, automod and the 255-character limit apply. HUD and overlay PMs are one history.
 
-The send response is always private feedback on the `g=` key, for example
-`FCMHUD/1;g=PM%20sent%20to%20Bob.`, `No FCM player named X.`, `More than one FCM player is named X.
-Use the overlay to message them.`, `No one to reply to yet.` or a usage line. A successful send's
-`messageId` is the PM id. The relay rate limit returns `rate_limited`.
+A successful send answers with a bare `FCMHUD/1` carrier (no notice; the delivered `pm=out` row
+confirms it) and the PM id as `messageId`. A refusal is private feedback on the `g=` key, for example
+`No FCM player named X.`, `More than one FCM player is named X. Use the overlay to message them.`,
+`No one to reply to yet.`, a service error or a usage line. Relays before 2026-12-11 also answered
+success with `PM sent to <name>.` on `g=`. The relay rate limit returns `rate_limited`.
 
 Delivery is a private event on the proven `system` channel:
 
@@ -694,7 +695,11 @@ Delivery is a private event on the proven `system` channel:
 ```
 
 `pm` is the direction from the receiving player's side, `pn` the other participant's chat name and
-`ph=1` marks a backfilled row. Each event has a fresh relay cursor from `relaySeq` and the PM id as
+`ph=1` marks a backfilled row. The other participant (the player named on the row) has their
+current supporter cosmetics appended with the public-row keys: `n` name colour, `s=1` star, `c` star
+colour, `gt`/`gc` guild tag and colour, `t` custom tag (no `u`), for example
+`FCMHUD/1;m=pm_8f2c;pm=in;pn=Vault%20Dweller;n=%23ff8800;s=1;t=VIP`. Widgets before 2.10.159 ignore
+them. Each event has a fresh relay cursor from `relaySeq` and the PM id as
 its stable `messageId`. Events go only to the open native subscribers of the sender and recipient
 whose widget reported `clientVersion` 2.10.155 or later (`MIN_HUD_PRIVATE_MESSAGES_VERSION`; the
 durable token capability is checked at subscribe). Older widgets receive nothing: they would read any
@@ -712,8 +717,10 @@ directly or produced by the widget from plain text typed on its GUILD tab. The r
 command path routes `/c` to the same guild chat service as the overlay and website (membership,
 mutes, automod and length limits apply) after the link, mute, ban and kick checks, so the text
 never reaches a public channel, Discord or a public feed. The relay rate limit applies to `/c`
-and returns `rate_limited`. The answer is private feedback on `g=`, for example
-`FCMHUD/1;g=Sent%20to%20your%20guild.` or the not-in-a-guild error.
+and returns `rate_limited`. A delivered message is answered with a bare `FCMHUD/1` (no notice; the
+`gm=out` row confirms it) and the guild message id; a refusal, such as the not-in-a-guild error, is
+private feedback on `g=`. Relays before 2026-12-11 also answered success with
+`FCMHUD/1;g=Sent%20to%20your%20guild.`.
 
 Guild rows are private events on the `system` channel, sent only to open native subscribers of
 current guild members whose widget reported `clientVersion` 2.10.156 or later
@@ -735,7 +742,9 @@ guild-capable widget is always PM-capable). A member who blocked the sender rece
 ```
 
 `gm` is `out` for the receiving player's own rows and `in` otherwise, `gn` is the sender's chat
-name and `gh=1` marks a backfilled row. Guild messages sent from the overlay or website reach the
+name and `gh=1` marks a backfilled row. The sender's current supporter cosmetics follow with the
+public-row keys `n`, `s`, `c` and `t` (no guild chip: the row is always the viewer's guild; no `u`).
+Staff observer rows (`gm=obs`) append the same keys after `gt`, which there stays the guild label. Guild messages sent from the overlay or website reach the
 HUD the same way, on this instance directly and on other instances through the `chat:broadcast`
 guild envelope. Guild payloads carry no `relaySeq`, so they never enter the public HUD feed.
 

@@ -383,7 +383,8 @@ the tab), deduplication of a replayed PM id, a PM body that looks like a link no
 row, `/w` and slash-stripped `re` to the last partner with `[PM] To Name` rows that also show on
 General and Events, unknown-name feedback with no row, no echo or public send of any command,
 plain PM-tab text and `/p <text>` sent as `/re` to the latest partner (2.10.158) with the PM tab
-still selected, and Page Up/Down wrap plus bare `p`/`g` selection with the new last tab.
+still selected, a supporter's PM row carrying star, name colour, tag and guild tag with the tags
+rendered, no "PM sent" notice after a successful send (2.10.159), and Page Up/Down wrap plus bare `p`/`g` selection with the new last tab.
 `pm-legacy` raises the simulated relay gate above this build: no PM event arrives, the unread label
 stays `PM`, the link gate is untouched and `/w` still gets private feedback. A real pre-2.10.155
 SWF cannot run in the harness; the relay-side gate (no PM events below 2.10.155) is covered by the
@@ -391,8 +392,8 @@ backend `relayHandler.test.js` HUD private message tests. GFx rendering of the w
 real native input of `/w` remain in-game acceptance.
 
 The provider-paired `guild` scenario (2.10.156) drives guild chat and the main tab row against
-`MockXscal.guildMode`, which mirrors the relay: `/c` answers `Sent to your guild.` on `g=` and
-delivers a `gm=out` row, and the membership marker and guild rows are gated on the reported
+`MockXscal.guildMode`, which mirrors the relay: `/c` answers with a bare `FCMHUD/1` (no notice,
+since 2.10.159) and delivers a `gm=out` row carrying the player's supporter cosmetics, and the membership marker and guild rows are gated on the reported
 `clientVersion`. It checks the FALLOUT 76 | GUILD | PM main row with the outline shape and a
 channel row without GUILD or PM; GUILD staying out of next/previous until a marker arrives; the
 `gs=0` path (bare `c` opens GUILD on DIRECTORY with `NOT IN A GUILD   DIRECTORY`, the directory is

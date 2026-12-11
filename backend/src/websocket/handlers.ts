@@ -63,6 +63,8 @@ import { getMembership, touchGuildActivity } from '../services/guilds/guildServi
 /** Reply to retired party frames from old clients. */
 export const PARTIES_REPLACED_MESSAGE = 'Parties have been replaced by guilds.';
 import { evaluateBuildGate } from '../services/buildLock';
+import { OVERLAY_GUILDS_UPDATE_NOTICE, claimOverlayGuildsNotice } from '../services/overlayGuildsNotice';
+import { UUID_GLOBAL } from '../services/relay/channelMap';
 import { getActiveQaVersion } from '../services/activeQaVersion';
 import env from '../config/environment';
 import { INSTANCE_ID } from '../config/instanceIdentity';
@@ -1846,6 +1848,12 @@ async function handleAdmittedConnection(ws: WebSocket, req: IncomingMessage): Pr
     }
   } catch (err) {
     logger.warn({ err, userId: user.id }, '[app:update-available] connect-time send failed (non-fatal)');
+  }
+
+  // Overlays released before guilds (1.4.4 and older) lost their Parties tab and have no
+  // GUILD tab: tell them to update with one private line in General (overlayGuildsNotice.ts).
+  if (ws.readyState === WebSocket.OPEN && claimOverlayGuildsNotice(user.id, req.headers['x-client-version'])) {
+    sendBotMsg(ws, OVERLAY_GUILDS_UPDATE_NOTICE, UUID_GLOBAL, true);
   }
 
   // Golden-build lock (dev-only): reject a stale QA build. No-op in prod, where

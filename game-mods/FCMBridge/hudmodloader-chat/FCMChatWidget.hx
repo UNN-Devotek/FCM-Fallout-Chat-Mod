@@ -92,7 +92,7 @@ class FCMChatWidget extends MovieClip {
     // 2.10.0 is the first build that reports clientVersion to the relay. The relay
     // treats "no version reported" as "oldest possible client" and gates any new wire
     // field on this, so the version bump IS the capability signal.
-    static inline var VERSION:String  = "2.10.158";
+    static inline var VERSION:String  = "2.10.159";
     static inline var SETTINGS_PATH:String = "settings.ini";
     // This is a top-level ZFE command, not a relay operation. ZFE owns the DPAPI/local auth file
     // and must clear it; the SWF is not allowed to write arbitrary files from the HUD domain.
@@ -6149,13 +6149,18 @@ class FCMChatWidget extends MovieClip {
         if (body.length == 0 || !markSeenEvent(FcmPrivateMessage.SLUG, evId, messageId)) return false;
         var direction:String = FcmPrivateMessage.direction(wire);
         var incoming:Bool = direction == "in";
+        // The relay appends the shown player's cosmetics with the same keys as a public row.
+        var starColor:String = FcmConfig.hudTransportStarColor(wire);
+        var guildTag:String = FcmConfig.hudTransportGuildTag(wire);
         _records.push({
-            color: "", channel: FcmPrivateMessage.SLUG,
+            color: FcmConfig.hudTransportNameColor(wire), channel: FcmPrivateMessage.SLUG,
             user: FcmPrivateMessage.rowUser(direction, FcmPrivateMessage.peer(wire)),
-            tag: "", supporterStar: false, starColor: "", body: body, messageId: messageId,
+            tag: FcmConfig.hudTransportTag(wire),
+            supporterStar: FcmConfig.supporterStarPresent(FcmConfig.hudTransportHasStar(wire), starColor),
+            starColor: starColor, body: body, messageId: messageId,
             senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
             createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
-            pmIncoming: incoming,
+            pmIncoming: incoming, guildTag: guildTag, guildColor: FcmConfig.hudTransportGuildColor(wire),
         });
         while (_records.length > _cfg.maxMessages) _records.shift();
         var active:String = CHAN_SLUGS[_chanIdx];
@@ -6174,9 +6179,13 @@ class FCMChatWidget extends MovieClip {
         var messageId:String = FcmConfig.hudTransportMessageId(wire);
         if (body.length == 0 || !markSeenEvent(FcmGuildChat.SLUG, evId, messageId)) return false;
         var incoming:Bool = FcmGuildChat.direction(wire) == "in";
+        // The sender's cosmetics ride the same keys as a public row (no guild chip: own guild).
+        var starColor:String = FcmConfig.hudTransportStarColor(wire);
         _records.push({
-            color: "", channel: FcmGuildChat.SLUG, user: FcmGuildChat.sender(wire),
-            tag: "", supporterStar: false, starColor: "", body: body, messageId: messageId,
+            color: FcmConfig.hudTransportNameColor(wire), channel: FcmGuildChat.SLUG, user: FcmGuildChat.sender(wire),
+            tag: FcmConfig.hudTransportTag(wire),
+            supporterStar: FcmConfig.supporterStarPresent(FcmConfig.hudTransportHasStar(wire), starColor),
+            starColor: starColor, body: body, messageId: messageId,
             senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
             createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
         });
@@ -6203,9 +6212,13 @@ class FCMChatWidget extends MovieClip {
         var label:String = FcmGuildChat.observedLabel(wire);
         var tag:String = FcmConfig.validGuildTag(label);
         var sender:String = FcmGuildChat.sender(wire);
+        var starColor:String = FcmConfig.hudTransportStarColor(wire);
         _records.push({
-            color: "", channel: FcmGuildChat.OBSERVED_SLUG, user: tag.length > 0 ? sender : "[" + label + "] " + sender,
-            tag: "", supporterStar: false, starColor: "", body: body, messageId: messageId,
+            color: FcmConfig.hudTransportNameColor(wire), channel: FcmGuildChat.OBSERVED_SLUG,
+            user: tag.length > 0 ? sender : "[" + label + "] " + sender,
+            tag: FcmConfig.hudTransportTag(wire),
+            supporterStar: FcmConfig.supporterStarPresent(FcmConfig.hudTransportHasStar(wire), starColor),
+            starColor: starColor, body: body, messageId: messageId,
             senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
             createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
             guildTag: tag,
@@ -7212,9 +7225,13 @@ class FCMChatWidget extends MovieClip {
         formatFeedRange(contentTf, runs.nameEnd, runs.statusStart, FONT_BODY, _cfg.textColor);
         formatFeedRange(contentTf, runs.statusStart, contentTf.length, FONT_BODY, _cfg.promptColor);
         if (rec.channel == FcmPrivateMessage.SLUG) {
-            // Whisper rows: the name and message share the PM colour, not only the [PM] tag.
-            formatFeedRange(contentTf, runs.channelEnd, runs.statusStart, FONT_BODY, _cfg.chanColorPm);
-            formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD, _cfg.chanColorPm);
+            // Whisper rows: the message shares the PM colour, not only the [PM] tag. The name keeps
+            // a supporter's own name colour (like their public rows), else the PM colour; the
+            // guild chip keeps its guild colour.
+            formatFeedRange(contentTf, runs.tagEnd, runs.statusStart, FONT_BODY, _cfg.chanColorPm);
+            formatFeedRange(contentTf, runs.guildEnd, runs.tagEnd, FONT_BOLD, _cfg.chanColorPm);
+            formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD,
+                FcmConfig.parseHexColor(rec.color, _cfg.chanColorPm));
         }
         var contentHeight:Float = Math.max(contentTf.height, measuredFeedHeight(contentTf));
         var lineHeight:Float = measuredFeedLineHeight(contentTf);

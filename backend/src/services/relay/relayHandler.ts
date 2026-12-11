@@ -57,6 +57,7 @@ import {
   chatDisplayNames,
   hudPmFeedback,
   hudPrivateMessageEvent,
+  hudCosmeticsForUsers,
   hudPrivateMessageFeedbackTarget,
   isHudPrivateMessageEvent,
   lastPrivateMessagePartner,
@@ -677,11 +678,15 @@ async function pushHudPrivateMessageLocal(pm: HudPrivateMessage): Promise<void> 
     && (sub.linkedUserId === pm.senderId || sub.linkedUserId === pm.recipientId));
   if (targets.length === 0) return;
   return runRequiredPublicationPrerequisite('relay-private-message:local-delivery', async () => {
-    const names = await chatDisplayNames([pm.senderId, pm.recipientId]);
+    const [names, cosmetics] = await Promise.all([
+      chatDisplayNames([pm.senderId, pm.recipientId]),
+      hudCosmeticsForUsers([pm.senderId, pm.recipientId]),
+    ]);
     const cursor = await nextRelaySeq();
     for (const sub of targets) {
       const viewer = sub.linkedUserId!;
-      const event = hudPrivateMessageEvent(pm, viewer, names.get(privateMessagePeer(pm, viewer)) ?? 'unknown', cursor);
+      const peer = privateMessagePeer(pm, viewer);
+      const event = hudPrivateMessageEvent(pm, viewer, names.get(peer) ?? 'unknown', cursor, false, cosmetics.get(peer));
       if (!sendSubscriberFrame(sub, JSON.stringify({ op: 'event', cursor, event }), cursor)) subscribers.delete(sub);
     }
   });
@@ -863,11 +868,13 @@ async function hudGuildBackfill(accountId: string): Promise<PendingLiveFrame[]> 
 async function hudPrivateMessageBackfill(accountId: string, limit = HUD_PM_BACKFILL_LIMIT): Promise<PendingLiveFrame[]> {
   const messages = await recentPrivateMessagesForHud(accountId, limit);
   if (messages.length === 0) return [];
-  const names = await chatDisplayNames(messages.map(pm => privateMessagePeer(pm, accountId)));
+  const peers = messages.map(pm => privateMessagePeer(pm, accountId));
+  const [names, cosmetics] = await Promise.all([chatDisplayNames(peers), hudCosmeticsForUsers(peers)]);
   const frames: PendingLiveFrame[] = [];
   for (const pm of messages) {
     const cursor = await nextRelaySeq();
-    const event = hudPrivateMessageEvent(pm, accountId, names.get(privateMessagePeer(pm, accountId)) ?? 'unknown', cursor, true);
+    const peer = privateMessagePeer(pm, accountId);
+    const event = hudPrivateMessageEvent(pm, accountId, names.get(peer) ?? 'unknown', cursor, true, cosmetics.get(peer));
     frames.push({ cursor, frame: JSON.stringify({ op: 'event', cursor, event }) });
   }
   return frames;
@@ -1084,9 +1091,10 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       const guildMessages = guildAccount && guildMembership
         ? await recentGuildMessagesForHud(guildAccount, guildMembership.guildId) : [];
       const guildRows = guildAccount ? guildMessages.length + 1 : 0;
-      const pmNames = privateMessages.length > 0
-        ? await chatDisplayNames(privateMessages.map(pm => privateMessagePeer(pm, pmAccount!)))
-        : new Map<string, string>();
+      const pmPeers = privateMessages.map(pm => privateMessagePeer(pm, pmAccount!));
+      const [pmNames, pmCosmetics] = privateMessages.length > 0
+        ? await Promise.all([chatDisplayNames(pmPeers), hudCosmeticsForUsers(pmPeers)])
+        : [new Map<string, string>(), new Map<string, RelayHudCosmetics>()];
       // Replay identity is distinct from persisted message identity. Reserve a contiguous
       // delivery range only after reading the snapshot; pending live frames are merged below.
       // Original messageId/createdAt and SQL/Redis history cursors remain unchanged.
@@ -1103,7 +1111,8 @@ function replayHistoryToUser(userId: string, worldId: string | null, requestId =
       });
       // PM rows sit between the static rows and the terminal marker; they are private events.
       const pmReplay = privateMessages.map((pm, index) => hudPrivateMessageEvent(pm, pmAccount!,
-        pmNames.get(privateMessagePeer(pm, pmAccount!)) ?? 'unknown', end - guildRows - privateMessages.length + index, true));
+        pmNames.get(pmPeers[index]) ?? 'unknown', end - guildRows - privateMessages.length + index, true,
+        pmCosmetics.get(pmPeers[index])));
       const guildReplay = guildAccount
         ? [hudGuildStateEvent(guildStatus ?? { membership: null, pending: 0 }, end - guildRows),
           ...guildMessages.map((message, index) => hudGuildMessageEvent(message, guildAccount, end - guildRows + 1 + index, true))]
@@ -1877,12 +1886,15 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
     }
     const guildCommand = await tryHandleCommand(body.trim(), identity.linkedUserId!, identity.fo76Name,
       slugToChannelId(slug) ?? '', slug, null, 0, null);
-    const guildFeedback = guildCommand.handled && guildCommand.actionType === 'guild' ? 'Sent to your guild.'
+    // A delivered row is its own confirmation (it arrives as a guild event), so success carries
+    // no notice; only a refusal or failure is reported on g=.
+    const sent = guildCommand.handled && guildCommand.actionType === 'guild';
+    const guildFeedback = sent ? ''
       : guildCommand.handled && guildCommand.actionType === 'private' ? guildCommand.botMessage : 'Guild chat is unavailable.';
     await reply({
       success: true,
-      messageId: guildCommand.handled && guildCommand.actionType === 'guild' ? guildCommand.messageId : uuidv4(),
-      targetUserId: `FCMHUD/1;g=${encodeHudCarrierText(guildFeedback, 180)}`,
+      messageId: sent ? guildCommand.messageId : uuidv4(),
+      targetUserId: guildFeedback ? `FCMHUD/1;g=${encodeHudCarrierText(guildFeedback, 180)}` : 'FCMHUD/1',
     });
     return;
   }
@@ -1902,23 +1914,21 @@ async function handleSend(ws: WebSocket, frame: Record<string, unknown>): Promis
       return;
     }
     let recipientId: string;
-    let recipientName: string;
     if (privateCommand.kind === 'send') {
       const recipient = await resolvePrivateMessageRecipient(privateCommand.name);
       if (recipient.kind === 'none') { await feedback(hudPmFeedback.noMatch(privateCommand.name)); return; }
       if (recipient.kind === 'many') { await feedback(hudPmFeedback.ambiguous(privateCommand.name)); return; }
       recipientId = recipient.userId;
-      recipientName = recipient.name;
     } else {
       const partner = await lastPrivateMessagePartner(identity.linkedUserId!);
       if (!partner) { await feedback(hudPmFeedback.noReplyTarget); return; }
       recipientId = partner;
-      recipientName = (await chatDisplayNames([partner])).get(partner) ?? 'unknown';
     }
     const result = await handlers.sendGovernedPrivateMessage(
       { id: identity.linkedUserId!, username: identity.fo76Name, discordId: user?.discordId ?? null },
       recipientId, privateCommand.content);
-    if (result.ok) await feedback(hudPmFeedback.sent(recipientName), result.message.id);
+    // The sent PM arrives as its own "To <name>" row, so success carries no notice.
+    if (result.ok) await reply({ success: true, messageId: result.message.id, targetUserId: 'FCMHUD/1' });
     else await feedback(result.error);
     return;
   }

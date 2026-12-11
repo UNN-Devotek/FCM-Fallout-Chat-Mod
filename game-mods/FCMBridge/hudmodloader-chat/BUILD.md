@@ -1,5 +1,23 @@
 # FCMChatWidget build, install, and verification
 
+## Supporter look on GUILD and PM rows, no sent notices 2.10.159 — 2026-12-11
+
+**Widget version:** 2.10.159. Local test candidate; native acceptance pending.
+
+- Player report (2026-12-11, GUILD tab): a guild row showed no supporter star/colour, and each send
+  added `[Vault-Tec]: Sent to your guild.`. The relay now appends the shown player's cosmetics to
+  the guild (`gm=`) and PM (`pm=`) carriers with the public-row keys `n`, `s`, `c`, `t` (PM rows
+  also `gt`/`gc`); `acceptGuildMessage`, `acceptPrivateMessage` and `acceptObservedGuildMessage`
+  read them with the existing `FcmConfig.hudTransport*` helpers. Guild rows omit the guild chip
+  (always the viewer's guild); observed rows keep `gt` as the guild label. PM rows keep the whisper
+  colour for the message, but a supporter's name keeps their name colour.
+- The relay answers a successful `/c`, `/w` or `/re` with a bare `FCMHUD/1` (no `g=`), so no
+  success notice is added; refusals still arrive on `g=`. Older widgets are unaffected (they ignore
+  the extra keys and simply stop seeing the notice).
+- Simulator: the mock relay mirrors both changes; the `guild-main-tabs` and `pm` scenarios assert
+  the row cosmetics, the rendered tag and that no sent notice appears. Pure Haxe:
+  `test-private-message.hxml` and `test-guild-chat.hxml` cover the styled carriers.
+
 ## PM-tab replies, PMs on every tab and GUILD view fix 2.10.158 — 2026-12-11
 
 **Widget version:** 2.10.158. Local test candidate; native acceptance pending.

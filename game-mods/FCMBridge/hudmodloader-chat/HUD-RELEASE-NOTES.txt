@@ -1,5 +1,21 @@
-FCM HUD 2.10.158 test candidate
+FCM HUD 2.10.159 test candidate
 ===============================
+
+Supporter look on GUILD and PM rows
+-----------------------------------
+Guild chat and private messages now show the same supporter look as public
+chat: the star (in its colour), name colour and custom tag. On a PM row this
+is the look of the player named on the row; a PM row also shows that
+player's guild tag. Needs the matching server update.
+
+No more "sent" notices
+----------------------
+Sending to your guild or sending a PM no longer adds a "[Vault-Tec]: Sent to
+your guild." or "PM sent to <name>." line. Your message's own row confirms it.
+Errors (not in a guild, unknown name and so on) still show.
+
+FCM HUD 2.10.158
+================
 
 PM tab fixes
 ------------
