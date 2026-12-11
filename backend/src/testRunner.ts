@@ -11,6 +11,7 @@ import { readdirSync } from 'node:fs';
 import { run } from 'node:test';
 import { spec } from 'node:test/reporters';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const root = path.join(process.cwd(), 'src');
 const files = (readdirSync(root, { recursive: true }) as string[])
@@ -22,10 +23,13 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-// Run each TypeScript suite in a child process. forceExit is deliberate: unit
-// fixtures can open Redis/Prisma handles through default dependencies, and a
-// completed test run must not hang waiting for those test-only handles.
-const tests = run({ files, isolation: 'process', execArgv: ['--import', 'tsx'], forceExit: true });
+// Run each TypeScript suite in a child process. Unit fixtures can open
+// Redis/Prisma handles through default dependencies, so each child preloads
+// testChildExit.ts, which exits once every test in the file has run. forceExit
+// is not used: on Node 22 it can end a child between suites, and the file then
+// reports only some of its tests.
+const childExit = pathToFileURL(path.join(__dirname, 'testChildExit.ts')).href;
+const tests = run({ files, isolation: 'process', execArgv: ['--import', 'tsx', '--import', childExit] });
 let finalSummary = false;
 let failed = false;
 const completedFiles = new Set<string>();

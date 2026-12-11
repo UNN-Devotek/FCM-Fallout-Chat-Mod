@@ -25,3 +25,12 @@ test('the actual runner finishes a successful test despite its test-only open ti
  const result=runFixture("import test from 'node:test';test('gate fixture success',()=>{setInterval(()=>{},1000);});");
  expect(result.error).toBeUndefined();expect(result.stdout).toMatch(/pass 1/);expect(result.stdout).toMatch(/fail 0/);expect(result.status).toBe(0);
 });
+test('the actual runner still fails a reported assertion when an open handle keeps the child alive',()=>{
+ const result=runFixture("import test from 'node:test';import assert from 'node:assert/strict';test('gate fixture open-handle failure',()=>{setInterval(()=>{},1000);assert.equal(1,2);});");
+ expect(result.error).toBeUndefined();expect(result.stdout).toMatch(/fail 1/);expect(result.status).not.toBe(0);
+});
+test('the actual runner reports every test of a multi-suite file while an open handle keeps its child alive',()=>{
+ const source="import {describe,test} from 'node:test';setInterval(()=>{},1000);"+Array.from({length:6},(_,suite)=>`describe('suite ${suite}',()=>{${Array.from({length:8},(_,index)=>`test('case ${suite}.${index}',async()=>{await new Promise(resolve=>setTimeout(resolve,2));});`).join('')}});`).join('');
+ const result=runFixture(source);
+ expect(result.error).toBeUndefined();expect(result.stdout).toMatch(/tests 48/);expect(result.stdout).toMatch(/pass 48/);expect(result.status).toBe(0);
+});

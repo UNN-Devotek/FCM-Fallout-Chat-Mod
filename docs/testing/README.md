@@ -132,6 +132,13 @@ aliases, and a parallel build graph that drifts from the real build.
 backend is consolidated onto one runner, CI must run **both** or the wiki TS units go unexecuted. See
 [ci-cd-pipeline.md](ci-cd-pipeline.md).
 
+The runner fails unless every suite file reports its own summary. It does not use node:test's
+`forceExit`: on Node 22 that can end a child between suites, so a file (most often
+`cosmetics/__tests__/presets.test.ts`) reported only some of its tests and the run failed. Each child
+instead preloads `src/testChildExit.ts`, which, after every test in the file has run, invokes
+node:test's exit handler to report the summary and then exits, so Redis/Prisma handles opened by
+fixtures cannot keep a finished child alive.
+
 **Don't clobber `test` in the dashboard.** `admin-dashboard`'s `test` script is already Playwright.
 Add a **new** `test:unit = vitest run`; the Vitest config must `test.exclude` the `./tests`
 (Playwright) directory so the runners don't collide.

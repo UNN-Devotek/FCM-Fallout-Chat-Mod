@@ -37336,7 +37336,7 @@
         "file": "backend/src/testRunner.ts",
         "owner": "<module>"
       },
-      "fingerprint": "6e4c662dc46ce90c325b47502b8c555fec8df0ee16013cb44e7c1bb02ef90599",
+      "fingerprint": "0d8f91017f5bd3f58711598b3616b7b00b3386c7418bc83b6b817ca956b0a4d8",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {
