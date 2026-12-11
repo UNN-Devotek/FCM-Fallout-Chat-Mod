@@ -13,7 +13,7 @@ source of truth. The chat relay transport is separate from keyboard capture; see
 | Provider | Open-key detection | Text editor | Gameplay-key ownership | When opening fails |
 | --- | --- | --- | --- | --- |
 | ZFE | Owner-scoped `hotkeys.v1` where supported, plus numeric `Input.*` polling for physical Insert; the legacy chat-key watcher is a compatibility route | Host `SharedHUDTools.TextEdit`, including when `zfe-input-v1` is advertised | HUDTools owns the balanced Fallout ControlMap text lock | Refuse the editor if HUDTools cannot open; do not start an unlocked native draft |
-| xScal 0.2.18, default `xscalInputMode=native` | Numeric `Input.RegisterKey` / `Input.IsKeyPressed`; the session begins on the open key's **release** (2.10.156+) | Native `Input.BeginInput` / `PollInput` / `EndInput` session | xScal owns keyboard capture during its session | Native refusal: report unavailable; the player retries with the next press (no automatic retry). Unsupported session API: use the host editor. Malformed ownership or unconfirmed release: block reopening until reload |
+| xScal 0.2.18, default `xscalInputMode=native` | Numeric `Input.RegisterKey` / `Input.IsKeyPressed`; the session begins on the open key's **release** (2.10.157+) | Native `Input.BeginInput` / `PollInput` / `EndInput` session | xScal owns keyboard capture during its session | Native refusal: report unavailable; the player retries with the next press (no automatic retry). Unsupported session API: use the host editor. Malformed ownership or unconfirmed release: block reopening until reload |
 | xScal with `xscalInputMode=shared` | Same numeric open-key polling | `SharedHUDTools.TextEdit` | HUDTools owns the ControlMap lock | Refuse entry if the host editor cannot open; controller text entry is unsupported |
 | Older xScal without the session API | Same numeric open-key polling | `SharedHUDTools.TextEdit` fallback | HUDTools owns the ControlMap lock | Refuse entry if the host editor cannot open; controller-mode physical typing on this fallback is best effort |
 
@@ -130,7 +130,7 @@ switching a controller player to keyboard and mouse (prompts flicker and the cur
 moves) until alt-tab reset the keyboard. Enter and Escape did not clear it. Players
 reported this on 2026-12-06; turning the widget off in xScal removed it.
 
-Since 2.10.156 the key-down edge only arms the session (`_xscalOpenOnReleaseKey`).
+Since 2.10.157 the key-down edge only arms the session (`_xscalOpenOnReleaseKey`).
 On this route a key-down never calls `BeginInput`. A press in a blocked HUD mode such as
 `ContainerMode` or under Pip-Boy ownership neither arms nor opens, so it cannot open chat when
 the key is released back in the HUD; an unconfirmed prior release only logs the block. While armed, a 16 ms watch
@@ -189,7 +189,7 @@ does not identify which condition occurred. Do not open a competing HUDTools
 editor; the player may retry. FCM now shows a visible unavailable message.
 Earlier diagnostic builds made one bounded `BeginInput` retry after the open key's
 release when the key-down attempt was refused; native release probes at 78 ms and 80 ms
-returned the same refusal, so refusal does not depend on key dispatch timing. Since 2.10.156
+returned the same refusal, so refusal does not depend on key dispatch timing. Since 2.10.157
 the session only begins after the release settles, so that retry was removed: a refusal shows
 the unavailable message and the next press tries again. Idle polls never retry.
 A `null` or Boolean `false` begin reply

@@ -14,6 +14,11 @@ its upstream default. The 0.4.31 files are backed up in `xscal-backup-0.4.31/` i
 game folder. The HUD under test is 2.10.154 (installed 2026-11-20). In-game acceptance on
 0.5.38 is pending.
 
+**HUD 2.10.157 candidate (2026-12-10)** combines the 2.10.156 guild and PM main tabs
+and full guild system with the xScal open-key release fix. The native xScal session starts
+after the open key settles on release. Native game acceptance is pending. See the
+[text input contract](text-input-contracts.md#the-session-begins-on-the-open-keys-release).
+
 **HUD 2.10.156 guild-chat and main-tabs candidate (2026-12-09):** the widget now has the
 overlay's main tab row, FALLOUT 76 | GUILD | PM, with the channel sub-tabs shown only under
 FALLOUT 76. The GUILD tab shows the player's guild chat (`[TAG] Name` header, unread count,

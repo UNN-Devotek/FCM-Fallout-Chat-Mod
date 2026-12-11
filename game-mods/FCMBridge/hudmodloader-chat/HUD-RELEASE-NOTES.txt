@@ -1,5 +1,8 @@
-FCM HUD 2.10.156 test candidate
+FCM HUD 2.10.157 test candidate
 ===============================
+
+This build combines the GUILD and PM main tabs and guild system from 2.10.156
+with the xScal open-key release fix. Native game acceptance is pending.
 
 Guild chat, guild system and main tabs
 --------------------------------------
@@ -34,7 +37,7 @@ it again and /guild muted to list the muted guilds. The /guild help list now
 fits the chat width.
 
 Requires the matching backend update. Older HUD versions do not receive guild
-messages. This is a test candidate; native game acceptance is pending.
+messages.
 
 Controller switching after opening chat (xScal)
 -----------------------------------------------
@@ -49,8 +52,6 @@ release Insert (or your configured openKey), so the game sees the full key
 press first. Pressing the open key inside a container or the Pip-Boy no longer
 opens chat when you release it back in the HUD. ZFE and xscalInputMode=shared
 are unchanged.
-
-This is a test candidate; native game acceptance is pending.
 
 FCM HUD 2.10.155 test candidate
 ===============================
