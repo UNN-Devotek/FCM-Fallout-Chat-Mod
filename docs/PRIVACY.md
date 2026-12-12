@@ -1,7 +1,7 @@
 # Fallout Chat Mod — Privacy Policy
 
-**Effective date:** 2026-08-06
-**Version:** 1.0
+**Effective date:** 2026-12-11
+**Version:** 1.1
 
 This policy explains what the Fallout Chat Mod service (the **Service**) collects, why,
 how long it is kept, and how to have it deleted. It covers the desktop overlay, the
@@ -49,15 +49,17 @@ or hide the overlay. See `docs/TERMS.md` §1.1.
 If you customise your chat appearance, the Service stores your chosen colour, effect,
 and tag. Your optional free chat name is stored separately with your account.
 
-### 1.4 Supporter subscriptions
+### 1.4 Supporter status
 
-If you subscribe, the Service stores **only** your Discord ID, the tier, and whether the
-subscription is currently active.
+If you hold Supporter status, the Service stores **only** your Discord ID, the tier, and
+whether the status is currently active. Supporter status is granted manually by the
+Developer through a Discord role.
 
-**The Service never receives, stores, or processes your payment details.** Subscriptions
-are handled entirely by Discord, which acts as merchant of record. Card numbers, billing
-addresses, and tax information are held by Discord and its payment processor, never by
-the Developer. See §3.
+**The Service never receives, stores, or processes your payment details.** Supporter
+subscriptions previously sold through Discord's server subscription system were handled
+entirely by Discord as merchant of record; card numbers, billing addresses, and tax
+information for them are held by Discord and its payment processor, never by the
+Developer. See §3.
 
 ### 1.5 Operational data
 
@@ -74,10 +76,10 @@ security, abuse prevention, and debugging.
 | Showing you the right name and appearance in chat | Identity, cosmetic settings |
 | Moderating the community | Messages, moderation records, reports |
 | Preventing abuse and securing the service | Operational logs, install token |
-| Delivering supporter cosmetics you paid for | Discord ID, tier, subscription status |
+| Delivering supporter cosmetics | Discord ID, tier, Supporter status |
 
 The legal basis, where the GDPR applies, is **legitimate interest** for operating and
-securing the Service, **contract** for delivering a subscription you purchased, and
+securing the Service, **contract** for delivering Supporter status you hold, and
 **consent** for anything you optionally supply (such as a character name).
 
 ---
@@ -89,7 +91,7 @@ following processors, and only as needed to run the Service:
 
 | Third party | What it receives | Why |
 | --- | --- | --- |
-| **Discord** | Your Discord account identity; all payment data for subscriptions | Authentication, the chat bridge, and subscription billing as merchant of record |
+| **Discord** | Your Discord account identity; all payment data for any past Discord server subscription | Authentication, the chat bridge, the Supporter role, and billing as merchant of record for past Discord subscriptions |
 | **OpenAI** | Message text submitted to the moderation endpoint | Automated content moderation. This is a moderation-only classification call. See `docs/moderation/ai-moderation.md`, which documents the kill switch and the exact scope. |
 
 Data may also be disclosed where required by law.
@@ -102,7 +104,7 @@ Data may also be disclosed where required by law.
 - **Guild membership, invites and applications:** while the membership exists; invites and
   applications expire after 7 days.
 - **Audit and moderation records:** retained while needed for community safety.
-- **Account, cosmetic, and subscription records:** retained while your account exists.
+- **Account, cosmetic, and Supporter records:** retained while your account exists.
 - **Server logs:** short-lived, retained for operational and security purposes.
 
 ---
@@ -120,9 +122,9 @@ To make a request, open an issue on the project repository or use the contact fo
 `https://falloutchatmod.com`. Requests are handled by the Developer directly.
 
 Deleting your account removes your account record, your cosmetic settings, and your
-subscription record. **Cancelling a subscription is a separate action taken through
-Discord** — deleting your FCM account does not cancel Discord billing, and the Developer
-cannot cancel it on your behalf.
+Supporter record. If you still have a Supporter subscription purchased through Discord,
+**cancelling it is a separate action taken through Discord** — deleting your FCM account
+does not cancel Discord billing, and the Developer cannot cancel it on your behalf.
 
 Messages you have already sent may be retained within the 90-day window for moderation
 integrity, and moderation records may be retained where community safety requires it.
