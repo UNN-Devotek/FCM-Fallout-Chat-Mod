@@ -1,7 +1,7 @@
 # Fallout Chat Mod — Desktop Client Terms
 
-**Effective date:** 2026-08-06
-**Version:** 2.0
+**Effective date:** 2026-12-11
+**Version:** 2.1
 
 These terms govern your installation and use of the Fallout Chat Mod desktop
 client and the chat relay service operated at `falloutchatmod.com`
@@ -10,10 +10,10 @@ client and the chat relay service operated at `falloutchatmod.com`
 
 **Every feature of the Service is free.** Chat, channels, guilds, moderation, the
 desktop overlay, and the optional in-game HUD mods are and will remain available at no
-charge. An optional paid **Supporter** subscription exists solely to help fund hosting
-and development; it unlocks **cosmetic personalisation only** (how your name appears in
-chat) and never gates, restricts, or degrades any functional part of the Service. See
-§11 for the full terms of that subscription.
+charge. An optional **Supporter** status, which exists to recognise people who help fund
+hosting and development, unlocks **cosmetic personalisation only** (how your name appears
+in chat) and never gates, restricts, or degrades any functional part of the Service. See
+§11 for the full terms of Supporter status.
 
 References to the **Developer** below mean the project maintainer; their contact
 information is published in the project repository.
@@ -98,7 +98,7 @@ You agree not to use the Service:
 - To exploit the Service for **your own** commercial purposes, including advertising a
   business, reselling access, or arranging paid services performed in-game (this
   restriction applies to users of the Service; it does not restrict the Developer's own
-  operation of the Service, including the optional Supporter subscription in §11);
+  operation of the Service, including the optional Supporter status in §11);
 - In a manner that violates the Bethesda EULA, the ZeniMax Terms of Service,
   or applicable law.
 
@@ -165,14 +165,14 @@ the personal jurisdiction of those courts.
 
 Questions or requests, including data deletion: open an issue on the project repository or use the contact form at `https://falloutchatmod.com`.
 
-## 11. Supporter subscriptions
+## 11. Supporter status
 
-The Service offers an optional paid **Supporter** subscription. It is a voluntary
-contribution toward hosting and development costs.
+The Service offers an optional **Supporter** status (tiers: Supporter and Overseer's
+Circle) that recognises voluntary contributions toward hosting and development costs.
 
 ### 11.1 What it does and does not include
 
-A Supporter subscription unlocks **cosmetic personalisation only** — additional colours
+Supporter status unlocks **cosmetic personalisation only** — additional colours
 for your chat name, visual effects on your name, a short tag, and a badge.
 
 It does **not** include, and will never include:
@@ -185,20 +185,17 @@ It does **not** include, and will never include:
 All functional features of the Service are free to every user. Files published on
 Nexus Mods are fully functional and free, with no paid component of any kind.
 
-### 11.2 Billing, cancellation and refunds
+### 11.2 How Supporter status is granted
 
-Subscriptions are sold and processed through **Discord** as part of that platform's
-server subscription system. **Discord is the merchant of record.** The Developer does
-not receive, store, or process your payment card details.
+Supporter status is granted and removed **manually by the Developer**, who assigns the
+matching Supporter or Overseer's Circle role in the Fallout Chat Mod Discord server. The
+Service does not sell Supporter status, and it does not receive, store, or process
+payment card details.
 
-Accordingly:
-
-- Billing, renewal, cancellation, and refunds are handled **by Discord** under
-  Discord's own terms and refund policy, not by the Developer;
-- Prices displayed by Discord govern, and any applicable sales tax or VAT is collected
-  and remitted by Discord;
-- To cancel, use Discord's subscription management interface. Cancellation stops future
-  billing; cosmetic privileges remain active for the remainder of the paid period.
+Supporter subscriptions were previously sold through **Discord**'s server subscription
+system, with Discord as the merchant of record. That offering has ended. Billing,
+cancellation, and refunds for any subscription purchased that way remain handled **by
+Discord** under Discord's own terms and refund policy, not by the Developer.
 
 ### 11.3 Discord membership requirement
 
@@ -208,19 +205,19 @@ active.**
 
 If you leave the server, or lose the role for any reason, cosmetic privileges are
 **suspended** and your name reverts to its default appearance. Your underlying
-entitlement is **retained** — rejoining the server restores your previous cosmetic
-settings without any further payment.
+entitlement record and cosmetic settings are **retained**. Discord removes server roles
+when a member leaves, so after rejoining ask the Developer to reassign the role; your
+previous cosmetic settings then return without any further action.
 
 ### 11.4 Changes and availability
 
 The Developer may add, change, or retire individual cosmetic options. If a cosmetic you
 have selected is retired, your name reverts to a default appearance and no charge is
 made for the change. The Developer may discontinue the Supporter programme entirely, in
-which case active subscriptions will be allowed to lapse rather than being cancelled
-mid-period, and no functional feature will be affected.
+which case Supporter status ends and no functional feature will be affected.
 
 The Service is provided under §5 (No warranty) and §6 (Limitation of liability)
-regardless of whether you hold a Supporter subscription.
+regardless of whether you hold Supporter status.
 
 ---
 
