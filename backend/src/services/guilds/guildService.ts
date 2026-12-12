@@ -50,9 +50,9 @@ import {
   isGuildMaster,
   isMasterInactive,
   isValidGuildColor,
-  nextTagChangeAt,
   normalizeGuildTag,
   resolveGuildColor,
+  tagChangeAllowance,
   type GuildRank,
   type GuildRecruitment,
 } from './guildPolicy';
@@ -293,7 +293,8 @@ async function requireRank(guildId: string, userId: string) {
 
 type GuildRow = NonNullable<Awaited<ReturnType<typeof prisma.guild.findUnique>>>;
 
-export function serializeGuild(guild: GuildRow, opts: { includeMotd?: boolean } = {}) {
+export function serializeGuild(guild: GuildRow, opts: { includeMotd?: boolean } = {}, now = new Date()) {
+  const tagAllowance = tagChangeAllowance(guild.tagChangeTimes, guild.tagChangedAt, now);
   return {
     id: guild.id,
     name: guild.name,
@@ -309,7 +310,11 @@ export function serializeGuild(guild: GuildRow, opts: { includeMotd?: boolean } 
     activeMembers7d: guild.activeMembers7d,
     messages7d: guild.messages7d,
     activityScore: guild.activityScore,
-    tagChangedAt: guild.tagChangedAt ? guild.tagChangedAt.toISOString() : null,
+    // Overlay 1.4.5 and older lock the tag field for 30 days after `tagChangedAt`,
+    // so it carries the change that holds the lock (null while changes remain).
+    tagChangedAt: tagAllowance.nextChangeAt ? tagAllowance.recent[0].toISOString() : null,
+    tagChangesLeft: tagAllowance.changesLeft,
+    nextTagChangeAt: tagAllowance.nextChangeAt ? tagAllowance.nextChangeAt.toISOString() : null,
     createdAt: guild.createdAt.toISOString(),
   };
 }
@@ -499,9 +504,9 @@ export async function updateGuild(actorId: string, guildId: string, body: Record
     if (body.tag !== undefined) {
       const tag = body.tag === null || body.tag === '' ? null : await validateGuildTag(body.tag, guildId, now);
       if (tag !== guild.tag) {
-        const blockedUntil = nextTagChangeAt(guild.tagChangedAt, now);
-        if (blockedUntil) throw new GuildError(429, `${TAG_REJECTION_MESSAGES.tag_cooldown} Next change: ${blockedUntil.toISOString()}.`, 'tag_cooldown');
-        data.tag = tag; data.tagNormalized = tag; data.tagChangedAt = now; changed.push('tag');
+        const allowance = tagChangeAllowance(guild.tagChangeTimes, guild.tagChangedAt, now);
+        if (allowance.nextChangeAt) throw new GuildError(429, `${TAG_REJECTION_MESSAGES.tag_cooldown} Next change: ${allowance.nextChangeAt.toISOString()}.`, 'tag_cooldown');
+        data.tag = tag; data.tagNormalized = tag; data.tagChangedAt = now; data.tagChangeTimes = [...allowance.recent, now]; changed.push('tag');
       }
     }
     if (body.color !== undefined) {
@@ -536,7 +541,7 @@ export async function updateGuild(actorId: string, guildId: string, body: Record
       if (max !== guild.maxMembers) { data.maxMembers = max; changed.push('maxMembers'); }
     }
 
-    if (changed.length === 0) return serializeGuild(guild, { includeMotd: true });
+    if (changed.length === 0) return serializeGuild(guild, { includeMotd: true }, now);
 
     let updated: GuildRow;
     try {
@@ -550,9 +555,9 @@ export async function updateGuild(actorId: string, guildId: string, body: Record
     }
     await audit('guild_update', actorId, guildId, { fields: changed });
     const members = await memberIdsOf(guildId);
-    notifyUsers(members, { type: 'guild:updated', payload: { guildId, fields: changed, guild: serializeGuild(updated, { includeMotd: true }) } });
+    notifyUsers(members, { type: 'guild:updated', payload: { guildId, fields: changed, guild: serializeGuild(updated, { includeMotd: true }, now) } });
     if (changed.includes('tag') || changed.includes('color')) refreshIdentities(members);
-    return serializeGuild(updated, { includeMotd: true });
+    return serializeGuild(updated, { includeMotd: true }, now);
   });
 }
 
@@ -1131,11 +1136,11 @@ export async function adminResetTag(actorId: string | null, guildId: string): Pr
   return runRequiredBundle('domain', 'guildService:admin-reset-tag', async () => {
     const guild = await loadLiveGuild(guildId);
     await runRequiredMutation('domain', '8beb4a27d240a734dbf49102', { stage: 'primary-write-unconfirmed', guildId }, () => prisma.guild.update({
-      where: { id: guildId }, data: { tag: null, tagNormalized: null, tagChangedAt: null },
+      where: { id: guildId }, data: { tag: null, tagNormalized: null, tagChangedAt: null, tagChangeTimes: [] },
     }), isPrismaAtomicRefusal);
     await audit('guild_staff_reset_tag', actorId, guildId, { previousTag: guild.tag });
     const members = await memberIdsOf(guildId);
-    notifyUsers(members, { type: 'guild:updated', payload: { guildId, fields: ['tag'], guild: serializeGuild({ ...guild, tag: null, tagNormalized: null, tagChangedAt: null }, { includeMotd: true }) } });
+    notifyUsers(members, { type: 'guild:updated', payload: { guildId, fields: ['tag'], guild: serializeGuild({ ...guild, tag: null, tagNormalized: null, tagChangedAt: null, tagChangeTimes: [] }, { includeMotd: true }) } });
     refreshIdentities(members);
   });
 }

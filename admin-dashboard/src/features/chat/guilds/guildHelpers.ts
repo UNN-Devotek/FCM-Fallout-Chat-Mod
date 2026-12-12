@@ -78,7 +78,7 @@ const GUILD_ERROR_CODES: Record<string, string> = {
   tag_prohibited: 'That tag is not allowed.',
   tag_taken: 'Another guild already uses that tag.',
   tag_held: 'That tag belonged to a guild disbanded in the last 30 days and is on hold.',
-  tag_cooldown: 'Tags can only be changed once every 30 days.',
+  tag_cooldown: 'Tags can be changed at most 3 times every 30 days.',
   name_taken: 'Another guild already uses that name.',
   name_held: 'That name belonged to a guild disbanded in the last 30 days and is on hold.',
   name_blocked: 'That name is not allowed.',
@@ -405,6 +405,8 @@ export function normalizeGuildDetail(raw: unknown): GuildDetail | null {
     ...base,
     motd: str(g.motd),
     tagChangedAt: str(g.tagChangedAt),
+    tagChangesLeft: typeof g.tagChangesLeft === 'number' && Number.isFinite(g.tagChangesLeft) ? Math.max(0, Math.floor(g.tagChangesLeft)) : null,
+    nextTagChangeAt: str(g.nextTagChangeAt),
     createdAt: str(g.createdAt),
   };
 }
@@ -520,12 +522,19 @@ export function guildIdentityFromPayload(payload: Record<string, unknown> | null
   return { guildTag: tag, guildColor: tag ? safeGuildHex(payload?.guildColor) : null };
 }
 
-/** When the tag may next be changed (spec: at most once every 30 days), or null if now. */
-export function nextGuildTagChangeAt(tagChangedAt: string | null | undefined, now: number = Date.now()): Date | null {
-  if (!tagChangedAt) return null;
-  const changed = Date.parse(tagChangedAt);
-  if (Number.isNaN(changed)) return null;
-  const next = changed + 30 * 24 * 60 * 60 * 1000;
+/**
+ * When the tag may next be changed (spec: at most 3 times in any 30 days), or null
+ * if now. The server sends `nextTagChangeAt`; `tagChangedAt` + 30 days is the same
+ * moment, so it serves as the fallback for a server that predates that field.
+ */
+export function nextGuildTagChangeAt(
+  guild: Pick<GuildDetail, 'tagChangedAt'> & Partial<Pick<GuildDetail, 'nextTagChangeAt'>>,
+  now: number = Date.now(),
+): Date | null {
+  const next = guild.nextTagChangeAt
+    ? Date.parse(guild.nextTagChangeAt)
+    : guild.tagChangedAt ? Date.parse(guild.tagChangedAt) + 30 * 24 * 60 * 60 * 1000 : NaN;
+  if (Number.isNaN(next)) return null;
   return next > now ? new Date(next) : null;
 }
 

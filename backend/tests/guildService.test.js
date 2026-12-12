@@ -98,7 +98,7 @@ function guildDefaults(data) {
   return {
     tag: null, tagNormalized: null, description: null, motd: null, emblemUrl: null, recruitment: 'open',
     maxMembers: 50, memberCount: 0, activeMembers7d: 0, messages7d: 0, activityScore: 0, activityComputedAt: null,
-    tagChangedAt: null, lastMessageAt: null, disbandedAt: null, createdAt: NOW, updatedAt: NOW, colorPresetId: 'white', ...data,
+    tagChangedAt: null, tagChangeTimes: [], lastMessageAt: null, disbandedAt: null, createdAt: NOW, updatedAt: NOW, colorPresetId: 'white', ...data,
   };
 }
 
@@ -308,18 +308,39 @@ describe('creating a guild', () => {
 });
 
 describe('tag changes', () => {
-  test('the Guild Master can change the tag once per 30 days', async () => {
+  test('the Guild Master can change the tag 3 times in any 30 days', async () => {
     const gm = addUser(1);
     const guild = addGuild(1, { tag: 'OLD', tagNormalized: 'OLD' });
     addMember(guild, gm, 'master');
+    const at = days => new Date(NOW.getTime() + days * DAY);
 
-    await guilds.updateGuild(gm.id, guild.id, { tag: 'NEW' }, NOW);
-    expect(db.guilds[0]).toMatchObject({ tag: 'NEW', tagNormalized: 'NEW', tagChangedAt: NOW });
+    const first = await guilds.updateGuild(gm.id, guild.id, { tag: 'ONE' }, NOW);
+    expect(db.guilds[0]).toMatchObject({ tag: 'ONE', tagNormalized: 'ONE', tagChangedAt: NOW, tagChangeTimes: [NOW] });
+    expect(first).toMatchObject({ tagChangesLeft: 2, nextTagChangeAt: null, tagChangedAt: null });
     expect(mockRefreshed).toContain(gm.id);
 
-    await expect(guilds.updateGuild(gm.id, guild.id, { tag: 'NEWER' }, new Date(NOW.getTime() + 29 * DAY))).rejects.toMatchObject({ status: 429 });
-    await guilds.updateGuild(gm.id, guild.id, { tag: 'NEWER' }, new Date(NOW.getTime() + 30 * DAY));
-    expect(db.guilds[0].tag).toBe('NEWER');
+    await guilds.updateGuild(gm.id, guild.id, { tag: 'TWO' }, at(1));
+    const third = await guilds.updateGuild(gm.id, guild.id, { tag: 'THREE' }, at(2));
+    expect(third).toMatchObject({ tagChangesLeft: 0, nextTagChangeAt: at(30).toISOString(), tagChangedAt: NOW.toISOString() });
+
+    await expect(guilds.updateGuild(gm.id, guild.id, { tag: 'FOUR' }, at(29))).rejects.toMatchObject({ status: 429, code: 'tag_cooldown' });
+    // The first change leaves the window after 30 days, freeing one change.
+    await guilds.updateGuild(gm.id, guild.id, { tag: 'FOUR' }, at(30));
+    expect(db.guilds[0].tag).toBe('FOUR');
+    expect(db.guilds[0].tagChangeTimes).toEqual([at(1), at(2), at(30)]);
+    await expect(guilds.updateGuild(gm.id, guild.id, { tag: 'FIVE' }, at(30.5))).rejects.toMatchObject({ status: 429 });
+  });
+
+  test('a tag changed before the change history existed counts as one change', async () => {
+    const gm = addUser(1);
+    const guild = addGuild(1, { tag: 'OLD', tagNormalized: 'OLD', tagChangedAt: NOW });
+    addMember(guild, gm, 'master');
+    const at = days => new Date(NOW.getTime() + days * DAY);
+
+    await guilds.updateGuild(gm.id, guild.id, { tag: 'TWO' }, at(1));
+    await guilds.updateGuild(gm.id, guild.id, { tag: 'THREE' }, at(2));
+    expect(db.guilds[0].tagChangeTimes).toEqual([NOW, at(1), at(2)]);
+    await expect(guilds.updateGuild(gm.id, guild.id, { tag: 'FOUR' }, at(3))).rejects.toMatchObject({ status: 429 });
   });
 
   test('officers set the motd but not GM-only settings; members set neither', async () => {

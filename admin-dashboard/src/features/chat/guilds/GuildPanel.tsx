@@ -559,7 +559,7 @@ function SettingsView({ props, guild }: { props: GuildPanelProps; guild: GuildDe
     setColorPresetId(guild.colorPresetId ?? DEFAULT_GUILD_COLOR_ID); setDescription(guild.description ?? '');
     setRecruitment(guild.recruitment); setMaxMembers(String(guild.maxMembers));
   }, [guild]);
-  const tagLockedUntil = nextGuildTagChangeAt(guild.tagChangedAt);
+  const tagLockedUntil = nextGuildTagChangeAt(guild);
   const patch = async (body: Record<string, unknown>, what: string) => {
     try { await api.patch(`/api/guilds/${guild.id}`, body); setError(null); setSaved(what); props.onChanged(); } catch (err) { setError(guildErrorMessage(err)); setSaved(null); }
   };
@@ -622,7 +622,9 @@ function SettingsView({ props, guild }: { props: GuildPanelProps; guild: GuildDe
           <div style={{ height: '6px' }} />
           <label style={s.label} htmlFor="guild-edit-tag">TAG</label>
           <GuildTagInput id="guild-edit-tag" value={tag} onChange={setTag} ui={ui} disabled={!!tagLockedUntil} />
-          {tagLockedUntil && <div style={{ fontSize: '9px', color: ui.dimText }}>Tags change at most once every 30 days. Next change: {tagLockedUntil.toLocaleDateString()}.</div>}
+          {tagLockedUntil
+            ? <div style={{ fontSize: '9px', color: ui.dimText }}>Tags change at most 3 times every 30 days. Next change: {tagLockedUntil.toLocaleDateString()}.</div>
+            : guild.tagChangesLeft !== null && guild.tagChangesLeft < 3 && <div style={{ fontSize: '9px', color: ui.dimText }}>{guild.tagChangesLeft} of 3 tag changes left in this 30-day window.</div>}
           <div style={{ height: '6px' }} />
           <span style={s.label}>COLOR</span>
           <ColorSwatches value={colorPresetId} onChange={setColorPresetId} ui={ui} />

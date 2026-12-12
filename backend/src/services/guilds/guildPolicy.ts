@@ -19,6 +19,8 @@ export const GUILD_MAX_PENDING_APPLICATIONS = 3;
 export const GUILD_INVITE_EXPIRY_DAYS = 7;
 export const GUILD_NAME_HOLD_DAYS = 30;
 export const GUILD_TAG_CHANGE_DAYS = 30;
+/** Tag changes allowed in any rolling GUILD_TAG_CHANGE_DAYS window. */
+export const GUILD_TAG_CHANGES_PER_WINDOW = 3;
 export const GUILD_MASTER_INACTIVE_DAYS = 60;
 export const GUILD_MIN_ACCOUNT_AGE_DAYS = 3;
 /** last_active_at is written at most this often per member. */
@@ -88,11 +90,30 @@ export function accountOldEnough(createdAt: Date, now: Date): boolean {
   return now.getTime() - createdAt.getTime() >= GUILD_MIN_ACCOUNT_AGE_DAYS * DAY_MS;
 }
 
-/** Returns the earliest time the tag may change again, or null when it may change now. */
-export function nextTagChangeAt(tagChangedAt: Date | null, now: Date): Date | null {
-  if (!tagChangedAt) return null;
-  const next = new Date(tagChangedAt.getTime() + GUILD_TAG_CHANGE_DAYS * DAY_MS);
-  return next.getTime() > now.getTime() ? next : null;
+export interface TagChangeAllowance {
+  /** Changes inside the current rolling window, oldest first. */
+  recent: Date[];
+  changesLeft: number;
+  /** Earliest time the tag may change again, or null when it may change now. */
+  nextChangeAt: Date | null;
+}
+
+/**
+ * A guild may change its tag GUILD_TAG_CHANGES_PER_WINDOW times in any rolling
+ * GUILD_TAG_CHANGE_DAYS window. `history` holds the change times; guilds whose tag
+ * changed before the history existed carry only `legacyChangedAt`, which counts as
+ * one change.
+ */
+export function tagChangeAllowance(history: readonly Date[] | null | undefined, legacyChangedAt: Date | null, now: Date): TagChangeAllowance {
+  const windowStart = now.getTime() - GUILD_TAG_CHANGE_DAYS * DAY_MS;
+  const all = history && history.length > 0 ? [...history] : legacyChangedAt ? [legacyChangedAt] : [];
+  const recent = all
+    .filter(at => at.getTime() > windowStart)
+    .sort((a, b) => a.getTime() - b.getTime())
+    .slice(-GUILD_TAG_CHANGES_PER_WINDOW);
+  const changesLeft = GUILD_TAG_CHANGES_PER_WINDOW - recent.length;
+  const nextChangeAt = changesLeft > 0 ? null : new Date(recent[0].getTime() + GUILD_TAG_CHANGE_DAYS * DAY_MS);
+  return { recent, changesLeft, nextChangeAt };
 }
 
 // ── Colour ────────────────────────────────────────────────────────────────────
@@ -186,7 +207,7 @@ export const TAG_REJECTION_MESSAGES: Record<TagRejection | 'tag_taken' | 'tag_he
   tag_prohibited: 'That tag is not allowed.',
   tag_taken: 'Another guild already uses that tag.',
   tag_held: 'That tag belonged to a recently disbanded guild and cannot be reused yet.',
-  tag_cooldown: 'The guild tag can only be changed once every 30 days.',
+  tag_cooldown: 'The guild tag can be changed at most 3 times every 30 days.',
 };
 
 /**

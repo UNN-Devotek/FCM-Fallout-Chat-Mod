@@ -32,7 +32,7 @@ const summary = (over: Partial<GuildSummary>): GuildSummary => ({
 });
 const detail = (over: Partial<GuildDetail> = {}): GuildDetail => ({
   ...summary({ id: 'g1', name: 'Raiders', tag: 'RAID' }), motd: 'Raid at 8',
-  tagChangedAt: null, createdAt: '2026-11-01T00:00:00Z', ...over,
+  tagChangedAt: null, tagChangesLeft: 3, nextTagChangeAt: null, createdAt: '2026-11-01T00:00:00Z', ...over,
 });
 const noGuild: GuildMe = { guild: null, rank: null, pendingApplicationCount: 0, invites: [], applications: [] };
 
@@ -256,10 +256,17 @@ describe('GuildPanel settings', () => {
     await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/api/guilds/g1', { color: 'mutagen' }));
   });
 
-  it('locks the tag for 30 days after a change', () => {
-    renderPanel({ view: 'settings', userId: 'u-gm', me: { ...noGuild, guild: detail({ tagChangedAt: new Date().toISOString() }), rank: 'master' } });
+  it('keeps the tag editable while changes remain and shows how many are left', () => {
+    renderPanel({ view: 'settings', userId: 'u-gm', me: { ...noGuild, guild: detail({ tagChangesLeft: 2 }), rank: 'master' } });
+    expect((screen.getByLabelText('TAG') as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByText(/2 of 3 tag changes left/)).toBeTruthy();
+  });
+
+  it('locks the tag after 3 changes until the oldest leaves the 30-day window', () => {
+    const next = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    renderPanel({ view: 'settings', userId: 'u-gm', me: { ...noGuild, guild: detail({ tagChangesLeft: 0, nextTagChangeAt: next, tagChangedAt: new Date().toISOString() }), rank: 'master' } });
     expect((screen.getByLabelText('TAG') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText(/at most once every 30 days/)).toBeTruthy();
+    expect(screen.getByText(/at most 3 times every 30 days/)).toBeTruthy();
   });
 
   it('lets Officers edit only the message of the day, and leave', async () => {

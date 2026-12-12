@@ -294,8 +294,11 @@ in a guild show "IN A GUILD" instead of INVITE; then `POST /api/guilds/:id/invit
 
 **Settings.** Officers edit the MOTD. The GM edits name, tag, color (free presets), description,
 emblem (`POST /api/guilds/upload-emblem`, multipart field `image`), recruitment and member cap
-(clamped 2-50), sending only changed fields in `PATCH /api/guilds/:id`. The tag field is disabled
-for 30 days after a change. Officers and Members can leave; the GM cannot leave and instead
+(clamped 2-50), sending only changed fields in `PATCH /api/guilds/:id`. The tag can change 3 times in
+any rolling 30 days: the panel shows how many changes are left, and once none are left the tag
+field is disabled until `nextTagChangeAt`. The server also sends `tagChangedAt` as the change that
+holds the lock (null while changes remain), so overlay 1.4.5 and older, which lock for 30 days after
+`tagChangedAt`, show the same lock. Officers and Members can leave; the GM cannot leave and instead
 transfers leadership or disbands (`DELETE /api/guilds/:id`). Officers also get a confirmed
 **CLAIM LEADERSHIP** button (`POST /api/guilds/:id/claim`); the server refuses it with
 `master_active` until the Guild Master has been inactive 60 days. While any guild dialog is open,
