@@ -18,7 +18,7 @@ jest.mock('../src/config/logger', () => {
   return { __esModule: true, default: log, ...log };
 });
 
-const { apiLimitCap, cosmeticsAppearanceCap, ipKey, mcpOAuthLimitCap } = require('../src/middleware/rateLimiter');
+const { apiLimitCap, cosmeticsAppearanceCap, ipKey, mcpOAuthLimitCap, mcpTransportLimitCap } = require('../src/middleware/rateLimiter');
 
 // Minimal express-like req. No proxy headers, so clientIp() resolves to the TCP
 // peer (socket.remoteAddress) regardless of the TRUST_PROXY setting.
@@ -72,5 +72,10 @@ describe('picker allowances', () => {
   it('allows complete MCP OAuth flows and refreshes in a separate bounded bucket', () => {
     expect(mcpOAuthLimitCap(makeReq())).toBe(120);
     expect(mcpOAuthLimitCap(makeReq({ overlayDev: true }))).toBe(500);
+  });
+
+  it('caps MCP requests per address at five times the per-grant allowance', () => {
+    expect(mcpTransportLimitCap(makeReq())).toBe(600);
+    expect(mcpTransportLimitCap(makeReq({ overlayDev: true }))).toBe(2000);
   });
 });

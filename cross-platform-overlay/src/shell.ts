@@ -43,6 +43,8 @@ import {
   detectLinuxRenderer,
   gameReservedWarning,
   mergeKeybindDefaults,
+  migrateGuildKeybinds,
+  migrateGuildShellSettings,
   type AutoHideMode,
   type ResizeEdge,
 } from './shell-core';
@@ -101,9 +103,10 @@ export interface ShellSettings {
   disableNameMotion: boolean;
   blockedUsers: string[];
   channelFilters: string[];
-  // Moderator-only party IDs muted from the aggregate General/feed view. This
-  // is a personal view preference; direct party views remain available.
-  mutedPartyIds: string[];
+  // Moderator-only guild IDs muted from the aggregate General/feed view. This
+  // is a personal view preference; the moderator's own guild chat stays available.
+  // (Replaces the retired `mutedPartyIds`; see migrateGuildShellSettings.)
+  mutedGuildIds: string[];
   notifyKeywords: string[];
   // Electron globalShortcut accelerator strings.
   keybinds: {
@@ -113,16 +116,8 @@ export interface ShellSettings {
     nextChannel: string;
     prevChannel: string;
     settings: string;
-    recentParty: string;
+    guildChat: string;
     goFo76: string;
-    party1: string;
-    party2: string;
-    party3: string;
-    party4: string;
-    party5: string;
-    party6: string;
-    party7: string;
-    party8: string;
   };
   // See KEYBIND_RESET_VERSION. Persisted so the one-time reset runs exactly once per bump.
   keybindsResetVersion?: number;
@@ -144,7 +139,7 @@ export interface PositionPreset {
 // version bump never clobbers a working config. Must NOT be baked into
 // DEFAULT_SHELL_SETTINGS — the default leaves keybindsResetVersion undefined (→ 0)
 // so the guard (stored < current) can fire.
-// v5: goFo76 and recentParty default to '' — single-char defaults (/,\) were broken
+// v5: goFo76 and the (retired) recentParty default to '' — single-char defaults (/,\) were broken
 //     because isSinglePrintableChar gating prevented them from ever firing.
 export const KEYBIND_RESET_VERSION = 5;
 
@@ -183,7 +178,7 @@ export const DEFAULT_SHELL_SETTINGS: ShellSettings = {
   disableNameMotion: false,
   blockedUsers: [],
   channelFilters: [],
-  mutedPartyIds: [],
+  mutedGuildIds: [],
   notifyKeywords: [],
   // Single-key defaults from the nav cluster (not used by FO76 gameplay binds).
   // Global single keys are intercepted before the game sees them.
@@ -194,10 +189,8 @@ export const DEFAULT_SHELL_SETTINGS: ShellSettings = {
     prevChannel: 'PageUp',  // cycle channel ◄
     nextChannel: 'PageDown',// cycle channel ►
     settings: 'Home',       // open settings
-    recentParty: '',        // jump to the party that last posted in General (user-bindable, no safe default)
+    guildChat: '',          // open guild chat (user-bindable, no safe default)
     goFo76: '',             // jump to the Fallout 76 (General) tab (user-bindable, no safe default)
-    party1: '', party2: '', party3: '', party4: '',
-    party5: '', party6: '', party7: '', party8: '',
   },
   // keybindsResetVersion intentionally omitted — see KEYBIND_RESET_VERSION.
   presets: Array.from({ length: 8 }, (_, i) => ({ keybind: `Shift+F${i + 1}` })),
@@ -254,6 +247,10 @@ export function loadShellSettings(): ShellSettings {
       }
     }
   } catch { /* defaults */ }
+  // Parties -> guilds (idempotent, every load): drop the retired party mute list
+  // and fold the party keybinds into the single guildChat bind.
+  s = migrateGuildShellSettings(s as unknown as Record<string, unknown>) as unknown as ShellSettings;
+  s.keybinds = migrateGuildKeybinds(s.keybinds) as unknown as ShellSettings['keybinds'];
   // A corrupted or pre-feature value must preserve the existing behavior.
   s.autoHideMode = normalizeAutoHideMode(s.autoHideMode);
   s.fontId = normalizeFontId(s.fontId);
@@ -427,7 +424,7 @@ function headerStripHeight(): number {
     const subRow = subTabRowEl();
     if (subRow) {
       // Anchor to the lowest VISIBLE bottom edge among the sub-tab row and its
-      // descendants (the Party row nests tabs in an inner flex container that can
+      // descendants (the Guild row nests tabs in an inner flex container that can
       // render a hair taller). Cap the search at rowBottom + ~8 visual px of slack
       // so a transient / mid-reflow absolute descendant can't drag the anchor into
       // the message body.
@@ -537,7 +534,7 @@ function setCollapsed(next: boolean, focusInput = false) {
       });
     }
     // Notify the React overlay that it idle-collapsed so it can close any
-    // absolutely-positioned floating UI (e.g. the party member panel) that
+    // absolutely-positioned floating UI (e.g. guild dialogs) that
     // would otherwise hang over the collapsed header strip.
     try { window.dispatchEvent(new CustomEvent('fcm-overlay-collapsed')); } catch { /* non-fatal */ }
     // Separate STATE event (fires both directions). Kept distinct from
@@ -742,7 +739,7 @@ function startIdleLoop(s: ShellSettings) {
 // The component owns channel state; we drive next/prev by clicking sub-tab spans.
 
 // Locate the sub-tab row container via the stable `data-fcm-subtab-row` marker.
-// Both the FO76 and Party rows carry this marker, so collapse anchoring works on
+// Both the FO76 and Guild rows carry this marker, so collapse anchoring works on
 // either tab. Falls back to the text-matched span's parent for older renders.
 function subTabRowEl(): HTMLElement | null {
   const host = document.getElementById('shell-overlay-host');
@@ -1045,17 +1042,9 @@ const KEYBIND_ROWS: { key: keyof ShellSettings['keybinds']; label: string }[] = 
   { key: 'settings',     label: 'Open settings' },
   { key: 'nextChannel',  label: 'Cycle channel (next)' },
   { key: 'prevChannel',  label: 'Cycle channel (prev)' },
-  { key: 'recentParty',  label: 'Jump to recent party' },
+  { key: 'guildChat',    label: 'Open guild chat' },
   { key: 'goFo76',       label: 'Go to Fallout 76 tab' },
   { key: 'clickThrough', label: 'Toggle click-through' },
-  { key: 'party1',       label: 'Jump to party 1' },
-  { key: 'party2',       label: 'Jump to party 2' },
-  { key: 'party3',       label: 'Jump to party 3' },
-  { key: 'party4',       label: 'Jump to party 4' },
-  { key: 'party5',       label: 'Jump to party 5' },
-  { key: 'party6',       label: 'Jump to party 6' },
-  { key: 'party7',       label: 'Jump to party 7' },
-  { key: 'party8',       label: 'Jump to party 8' },
 ];
 
 function accelFromEvent(e: KeyboardEvent): string | null {
@@ -1933,15 +1922,15 @@ export function initShell(opts: { onSettingsChange: (s: ShellSettings) => void }
   // not a stale mirror left from a previous session.
   persistLocal(currentSettings);
   onSettingsChange = opts.onSettingsChange;
-  // ChatOverlay owns the party context menus and persists its web settings in
+  // ChatOverlay owns the guild-mute context menu and persists its web settings in
   // WEB_SETTINGS_KEY. Keep the native shell copy in sync when a moderator
-  // mutes/unmutes a party there, otherwise the next shell slider change could
+  // mutes/unmutes a guild there, otherwise the next shell slider change could
   // overwrite the renderer's preference with a stale mirror.
   if (webSettingsSyncHandler) window.removeEventListener('fcm-web-settings-changed', webSettingsSyncHandler);
   webSettingsSyncHandler = (event: Event) => {
-    const detail = (event as CustomEvent<{ mutedPartyIds?: unknown; fontId?: unknown }>).detail;
-    if (!Array.isArray(detail?.mutedPartyIds)) return;
-    currentSettings = { ...currentSettings, fontId: normalizeFontId(detail.fontId), mutedPartyIds: detail.mutedPartyIds.filter((id): id is string => typeof id === 'string') };
+    const detail = (event as CustomEvent<{ mutedGuildIds?: unknown; fontId?: unknown }>).detail;
+    if (!Array.isArray(detail?.mutedGuildIds)) return;
+    currentSettings = { ...currentSettings, fontId: normalizeFontId(detail.fontId), mutedGuildIds: detail.mutedGuildIds.filter((id): id is string => typeof id === 'string') };
     applyShellChromeTheme(currentSettings.themeId);
     persistShellSettings(currentSettings);
   };
@@ -2270,7 +2259,6 @@ export function initShell(opts: { onSettingsChange: (s: ShellSettings) => void }
   window.relayBridge.onCommand((cmd) => {
     if (cmd === 'channel:next' || cmd === 'channel:prev') markActivity();
     else if (cmd === 'settings:open') toggleSettings();
-    else if (cmd === 'party:recent') window.dispatchEvent(new CustomEvent('fcm-recent-party'));
   });
 
   let blurInputGeneration = 0;

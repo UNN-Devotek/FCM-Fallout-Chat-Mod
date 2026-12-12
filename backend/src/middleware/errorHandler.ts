@@ -6,6 +6,8 @@ export interface AppError extends Error {
   statusCode?: number;
   type?: string;
   title?: string;
+  /** Stable machine reason for a 4xx refusal (e.g. guild `tag_taken`); omitted when absent. */
+  code?: unknown;
   errors?: Array<{ field: string; message: string }>;
 }
 
@@ -26,6 +28,9 @@ function errorHandler(err: AppError, req: Request, res: Response, _next: NextFun
     status,
     detail: isProduction && status >= 500 ? 'An unexpected error occurred.' : (err.message || 'Unknown error'),
     ...(err.errors && { errors: err.errors }),
+    // Only an explicit string reason on a client error. Driver/library errors
+    // (pg '23505', Prisma 'P2002') surface as 5xx and never leak their code.
+    ...(status < 500 && typeof err.code === 'string' && err.code ? { code: err.code } : {}),
   });
 }
 

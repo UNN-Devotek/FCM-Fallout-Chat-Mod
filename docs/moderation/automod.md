@@ -47,7 +47,7 @@ Where this is applied:
 | Entry point | File | What is canonicalized |
 |---|---|---|
 | `filterContent()` | `autoModService.ts` | input is `canon()`ed before the baseline-denylist + `word_filter` checks |
-| `findProhibitedPhrase()` | `autoModService.ts` | input (usernames via `usersController`, party names/descriptions via `partiesController`) is `canon()`ed before matching |
+| `findProhibitedPhrase()` | `autoModService.ts` | input (usernames via `usersController`, guild names/tags/descriptions/MOTDs via `guildService`) is `canon()`ed before matching |
 | `engineEvaluate()` | `autoModEngine.ts` | `matchContent = canon(content)` feeds KEYWORD / KEYWORD_PRESET / MENTION_SPAM / LINK |
 | `isBlacklisted()` / `findBlacklistMatch()` | `nameBlacklistService.ts` | candidate **and** stored patterns are `canon()`ed for exact/contains; regex tests run against the canon form |
 | `stripMentions()` | `discordService.ts` | `@everyone` / `@here` detection runs on the canon form so a combining-mark-padded ping is neutralized before reaching Discord |
@@ -67,7 +67,7 @@ Baseline-denylist, `word_filter`, and name-blacklist regexes are compiled with t
 - `BASELINE_CHAT_DENYLIST_PHRASES` — **unambiguous** hate speech / slurs plus a small set of severe abuse terms (`pedo`, `pedophile`, `rape`, `rapist`). Always blocks, in chat **and** in identifiers.
 - `TARGETED_ATTACK_DENYLIST_PHRASES` — ordinary profanity (`fuck`, `shit`, `bastard`, and related terms) blocks chat only when the message explicitly targets a person.
 - `CONTEXT_AMBIGUOUS_PHRASES` — terms that are slurs when aimed at a person but ordinary words in almost all game chat: `cracker`, `oreo`, `slant`, `redskin`, `ho`, `sissy`, `bitch`. These **do not block chat**, but they **do** block identifiers.
-- `BASELINE_IDENTIFIER_DENYLIST_PHRASES` — used by `findProhibitedPhrase()` for usernames / party names. Spreads in *both* lists above, then adds explicit profanity (`fuck`, `shit`, `cock`, …) that chat allows.
+- `BASELINE_IDENTIFIER_DENYLIST_PHRASES` — used by `findProhibitedPhrase()` for usernames / guild names and tags. Spreads in *both* lists above, then adds explicit profanity (`fuck`, `shit`, `cock`, …) that chat allows.
 
 **The governing policy: cussing is fine, targeting people is not.**
 
@@ -75,7 +75,7 @@ Ordinary profanity (`fuck`, `shit`, `damn`, `ass`, `bastard`) is intentionally *
 
 Context-ambiguous terms were moved out of the chat baseline because word-boundary matching cannot distinguish `graham cracker` (a real Fallout food item), `the wall is slanted`, `redskin potatoes`, `heave ho`, or `this quest is a bitch` from a targeted insult — and hard-blocking them was the dominant source of false positives. Targeted harassment using those words is still actionable through reports and normal moderation; it is simply no longer auto-blocked on the word alone.
 
-> **Do not "simplify" `BASELINE_IDENTIFIER_DENYLIST_PHRASES` by dropping the `...CONTEXT_AMBIGUOUS_PHRASES` spread.** That spread is the only thing keeping those terms blocked in usernames and party names, where there is no innocent context. `tests/autoModService.test.js` has regression cases that fail if it is removed.
+> **Do not "simplify" `BASELINE_IDENTIFIER_DENYLIST_PHRASES` by dropping the `...CONTEXT_AMBIGUOUS_PHRASES` spread.** That spread is the only thing keeping those terms blocked in usernames and guild names/tags, where there is no innocent context. `tests/autoModService.test.js` has regression cases that fail if it is removed.
 
 Listed slur and hate-speech terms still block normally. This does not try to solve every deliberate slur-evasion variant.
 
@@ -99,7 +99,7 @@ variant for identifiers that blocks even on test-mode entries.
 Channel and Server chat use [shared adaptive flood protection](chat-slowmode.md)
 instead of this legacy check and its one-hour mute. `engineEvaluate()` accepts the
 trusted internal option `{ spamPolicy: 'shared-chat' }` for those callers; AI,
-word-filter and content-rule evaluation still run. Default calls for PMs, parties
+word-filter and content-rule evaluation still run. Default calls for PMs, guild chat
 and message edits keep the legacy behavior below. These configurable legacy
 thresholds do not change the shared channel/Server policy.
 

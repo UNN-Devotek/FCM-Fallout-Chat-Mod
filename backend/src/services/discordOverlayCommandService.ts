@@ -35,19 +35,27 @@ import { getUserByDiscordId, getUserById } from './userLookup';
 import { resolveUserDisplayName } from '../utils/userDisplayName';
 import { getEffectiveRole, isPrivilegedRole } from './userRoleService';
 import {
+  BanEditError,
   REASON_CATEGORIES,
   createBan,
   deleteMessageById,
+  editBan,
   kickUser,
   muteUser,
   reverseBan,
   unmuteUser,
 } from './moderationActionsService';
+import { banEditFromOptions, banEditReply } from './discordBanEditCommand';
 
 const COMMAND_NAME = 'fcm';
 const MODERATION_COMMAND = 'moderate';
-const SPECIAL_COMMANDS = new Set(['wiki', 'camp', 'minerva', 'nukecodes', 'serverstatus', 'help', 'appearance', 'events', 'giveaway', 'apply', 'keybinds']);
-const RESERVED_COMMAND_NAMES = new Set([COMMAND_NAME, MODERATION_COMMAND, 'report', ...SPECIAL_COMMANDS]);
+const SPECIAL_COMMANDS = new Set(['wiki', 'camp', 'minerva', 'nukecodes', 'serverstatus', 'help', 'appearance', 'events', 'giveaway', 'apply', 'keybinds', 'guild', 'c']);
+/** Guild data is members-only, so these answer privately wherever they run. */
+const PRIVATE_COMMAND_PREFIXES = ['/giveaway', '/guild', '/c '];
+// Slash commands other services register on the same bot (cosmeticsCommandService,
+// chatNameCommandService). An event shortcut must never take their names.
+const OTHER_SERVICE_COMMANDS = ['cosmetics', 'name'];
+const RESERVED_COMMAND_NAMES = new Set([COMMAND_NAME, MODERATION_COMMAND, 'report', ...SPECIAL_COMMANDS, ...OTHER_SERVICE_COMMANDS]);
 
 type CommandContext = { channelId: string; channelName: string; parentChannelId: string | null; isLinked: boolean };
 type PrivateCommandResult = {
@@ -77,6 +85,22 @@ export function discordEventShortcutName(trigger: string): string | null {
   const name = trigger.startsWith('/') ? trigger.slice(1).toLowerCase() : '';
   if (!/^[a-z0-9_-]{1,32}$/.test(name) || RESERVED_COMMAND_NAMES.has(name)) return null;
   return name;
+}
+
+/**
+ * The configured event a Discord slash command is a shortcut for, or null. Every
+ * service on this bot sees every interaction, so a command that is not a
+ * configured event (for example `/cosmetics`) belongs to another service and must
+ * be left alone rather than answered as an unknown event.
+ */
+export function findEventShortcutCommand<T extends Pick<ChatCommand, 'trigger' | 'alias'>>(
+  commandName: string,
+  eventCommands: readonly T[],
+): T | null {
+  const shortcut = discordEventShortcutName(`/${commandName}`);
+  if (!shortcut) return null;
+  const trigger = `/${shortcut}`;
+  return eventCommands.find((command) => command.trigger === trigger || command.alias === trigger) ?? null;
 }
 
 /**
@@ -170,6 +194,8 @@ function commandText(interaction: ChatInputCommandInteraction): string | null {
     case 'serverstatus': return '/serverstatus';
     case 'giveaway': return `/giveaway ${interaction.options.getString('command', true)}`;
     case 'apply': return '/apply';
+    case 'guild': return `/guild ${interaction.options.getString('command') ?? ''}`.trim();
+    case 'c': return `/c ${interaction.options.getString('message', true)}`;
     default: return null;
   }
 }
@@ -185,6 +211,11 @@ async function replyForCommand(interaction: ChatInputCommandInteraction, result:
   }
   if (result.actionType === 'relay') {
     await interaction.reply({ content: `Sent: ${clip(result.relayContent)}`, flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (result.actionType === 'guild') {
+    // Guild chat is private and never bridged to Discord; confirm privately.
+    await interaction.reply({ content: 'Sent to your guild chat.', flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -205,21 +236,29 @@ async function replyForCommand(interaction: ChatInputCommandInteraction, result:
     });
     return;
   }
-  const privateReply = ['apply', 'giveaway'].includes(interaction.commandName)
-    || (interaction.commandName === COMMAND_NAME && commandText(interaction)?.toLowerCase().startsWith('/giveaway'));
+  const privateReply = ['apply', 'giveaway', 'guild', 'c'].includes(interaction.commandName)
+    || (interaction.commandName === COMMAND_NAME && isPrivateCommandText(commandText(interaction)));
   await interaction.reply({ content: clip(result.botMessage), ...(privateReply ? { flags: MessageFlags.Ephemeral } : {}) });
 }
 
-function buildKeybindsEmbed(): EmbedBuilder {
+/** True for `/fcm command:` text whose answer must stay private (giveaways, guild commands). */
+export function isPrivateCommandText(text: string | null): boolean {
+  const value = `${text?.toLowerCase().trim() ?? ''} `;
+  return PRIVATE_COMMAND_PREFIXES.some((prefix) => value.startsWith(prefix.endsWith(' ') ? prefix : `${prefix} `));
+}
+
+export function buildKeybindsEmbed(): EmbedBuilder {
   return new EmbedBuilder().setTitle('Fallout Chat Mod Default Keybinds').setColor(0xf1c40f).addFields(
-    { name: 'Overlay', value: '`Insert` Focus chat · `Delete` Show/hide · `End` Click-through\n`PageUp/PageDown` Previous/next channel · `Home` Settings\n`\\` Recent party · `/` Fallout 76 / General tab', inline: false },
-    { name: 'HUD Mod (optional .ba2)', value: '`Insert` Open chat · `Enter` Send · `Escape` / `Tab` Cancel\n`PageUp/PageDown` Change FCM channel · `ArrowUp/ArrowDown` Scroll feed\n`F11` HUDModLoader menu', inline: false },
+    { name: 'Overlay', value: '`Insert` Focus chat · `Delete` Show/hide · `End` Click-through\n`PageUp/PageDown` Previous/next channel · `Home` Settings\n`/` Fallout 76 / General tab', inline: false },
+    { name: 'HUD Mod (optional .ba2)', value: '`Insert` Open chat · `Enter` Send · `Escape` / `Tab` Cancel\n`PageUp/PageDown` Previous/next channel · `ArrowUp/ArrowDown` Scroll feed\n`F11` HUDModLoader menu', inline: false },
+    { name: 'Channel cycle (overlay and HUD)', value: 'Fallout 76 channels → Guild chat → Roster → Settings → Directory → Private messages, then back to the first channel. Without a guild the Guild stop is the Directory.', inline: false },
+    { name: 'Guild commands (every surface)', value: '`/c <message>` Guild chat · `/guild help` All guild commands\n`/guild roster` · `/guild directory` · `/guild join <TAG>`\nOn Discord: `/guild` and `/c` (answers are private).', inline: false },
   ).setFooter({ text: 'All overlay binds can be changed in Settings.' });
 }
 
 async function handleOverlayCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (interaction.commandName === 'help') {
-    await replyWithPrivatePages(interaction, buildHelpResponse(await getCommands(), { includeParty: false, discordUsage: true }));
+    await replyWithPrivatePages(interaction, buildHelpResponse(await getCommands(), { discordUsage: true }));
     return;
   }
   if (interaction.commandName === 'appearance') {
@@ -511,6 +550,28 @@ async function handleModeration(interaction: ChatInputCommandInteraction): Promi
       await respond('Ban reversed.');
       return;
     }
+    if (subcommand === 'edit-ban') {
+      const banId = interaction.options.getString('ban-id', true).trim();
+      const edit = banEditFromOptions({
+        reason: interaction.options.getString('reason'),
+        category: interaction.options.getString('category'),
+        minutes: interaction.options.getInteger('minutes'),
+        permanent: interaction.options.getBoolean('permanent'),
+      });
+      if (typeof edit === 'string' || !UUID_RE.test(banId)) {
+        await respond(typeof edit === 'string' ? edit : 'Ban ID must be the UUID shown in the ban list.');
+        return;
+      }
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try {
+        await respond(banEditReply(await editBan(banId, actor.id, edit)));
+      } catch (err) {
+        // A refusal the moderator can act on (reversed, expired, nothing to change).
+        if (!(err instanceof BanEditError)) throw err;
+        await respond(`Ban not edited: ${err.message}.`);
+      }
+      return;
+    }
     if (subcommand === 'delete-message') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       await deleteMessageById(interaction.options.getString('message-id', true), actor.id, interaction.options.getString('reason') ?? 'Removed from Discord moderation command');
@@ -575,6 +636,15 @@ function buildSpecialCommand(name: string, description: string, option?: { name:
   return command.toJSON();
 }
 
+function buildGuildCommand() {
+  return new SlashCommandBuilder()
+    .setName('guild')
+    .setDescription('Run a Fallout Chat Mod guild command (private answer)')
+    .setDMPermission(false)
+    .addStringOption((option) => option.setName('command').setDescription('For example: roster, directory, join VT. Leave empty for help').setRequired(false))
+    .toJSON();
+}
+
 function buildReportCommand() {
   return new SlashCommandBuilder().setName('report').setDescription('Submit a bug or player report').setDMPermission(false)
     .addSubcommand((sub) => sub.setName('bug').setDescription('Report a bug').addStringOption((option) => option.setName('description').setDescription('What happened, steps, and expected result').setRequired(true)))
@@ -611,6 +681,7 @@ function buildModerationCommand() {
     .addSubcommand((sub) => sub.setName('mute').setDescription('Mute an FCM user').addStringOption((opt) => opt.setName('user').setDescription('Search FCM, Discord, Steam name, or ID').setAutocomplete(true).setRequired(true)).addIntegerOption((opt) => opt.setName('minutes').setDescription('1–40320 minutes').setMinValue(1).setMaxValue(40_320).setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason').setRequired(true)).addStringOption((opt) => opt.setName('category').setDescription('Category').addChoices(...moderationCategoryChoices())))
     .addSubcommand((sub) => sub.setName('unmute').setDescription('Unmute an FCM user').addStringOption((opt) => opt.setName('user').setDescription('Search FCM, Discord, Steam name, or ID').setAutocomplete(true).setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason')))
     .addSubcommand((sub) => sub.setName('ban').setDescription('Ban an FCM user').addStringOption((opt) => opt.setName('user').setDescription('Search FCM, Discord, Steam name, or ID').setAutocomplete(true).setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason').setRequired(true)).addStringOption((opt) => opt.setName('evidence').setDescription('Evidence summary for the audit record').setRequired(true)).addIntegerOption((opt) => opt.setName('minutes').setDescription('Leave blank for permanent').setMinValue(1).setMaxValue(43_200)).addStringOption((opt) => opt.setName('category').setDescription('Category').addChoices(...moderationCategoryChoices())))
+    .addSubcommand((sub) => sub.setName('edit-ban').setDescription('Change the reason, category or length of an active ban').addStringOption((opt) => opt.setName('ban-id').setDescription('Ban UUID').setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('New reason')).addStringOption((opt) => opt.setName('category').setDescription('New category').addChoices(...moderationCategoryChoices())).addIntegerOption((opt) => opt.setName('minutes').setDescription('New length in minutes, counted from now').setMinValue(1).setMaxValue(5_256_000)).addBooleanOption((opt) => opt.setName('permanent').setDescription('Make the ban permanent')))
     .addSubcommand((sub) => sub.setName('unban').setDescription('Reverse a ban by FCM ban ID').addStringOption((opt) => opt.setName('ban-id').setDescription('Ban UUID').setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason')))
     .addSubcommand((sub) => sub.setName('delete-message').setDescription('Delete an FCM chat message by ID').addStringOption((opt) => opt.setName('message-id').setDescription('Message UUID').setRequired(true)).addStringOption((opt) => opt.setName('reason').setDescription('Reason')))
     .toJSON();
@@ -692,6 +763,8 @@ async function registerCommands(client: Client): Promise<void> {
     buildSpecialCommand('appearance', 'Show chat-name and appearance commands'),
     buildSpecialCommand('apply', 'Open the Fallout Chat Mod staff application'),
     buildSpecialCommand('keybinds', 'Show default overlay and HUD-mod keybinds'),
+    buildGuildCommand(),
+    buildSpecialCommand('c', 'Send a message to your guild chat', { name: 'message', description: 'Your message' }),
     buildSpecialCommand('giveaway', 'Run a Fallout Chat Mod giveaway command', { name: 'command', description: 'For example: list, join <id>, or start <item>' }),
     buildReportCommand(),
     buildEventsCommand(),
@@ -740,9 +813,10 @@ async function onInteraction(interaction: Interaction): Promise<void> {
     else if (interaction.commandName === 'report') await handleReportCommand(interaction);
     else if (interaction.commandName === COMMAND_NAME || SPECIAL_COMMANDS.has(interaction.commandName)) await handleOverlayCommand(interaction);
     else {
-      const shortcut = discordEventShortcutName(`/${interaction.commandName}`);
-      if (!shortcut) return;
-      await runEventCommand(interaction, `/${shortcut}`, (await getCommands()).filter((command) => command.actionType === 'announce'));
+      const eventCommands = (await getCommands()).filter((command) => command.actionType === 'announce');
+      // Not a configured event: another service owns this command, so do not reply.
+      if (!findEventShortcutCommand(interaction.commandName, eventCommands)) return;
+      await runEventCommand(interaction, `/${interaction.commandName.toLowerCase()}`, eventCommands);
     }
   } catch (err) {
     logger.error({ err, command: interaction.commandName }, '[discord-overlay-commands] interaction failed');

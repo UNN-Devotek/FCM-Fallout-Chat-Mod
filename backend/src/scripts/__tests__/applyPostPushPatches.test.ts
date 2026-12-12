@@ -24,6 +24,7 @@ test('post-push patch set is static, ordered, and complete', () => {
       'restore-missing-event-commands',
       'correct-sos-event-name',
       'add-sts-event-shortcut',
+      'retire-parties-wipe',
     ],
   );
 
@@ -104,4 +105,16 @@ test('sts announces Surface to Air and preserves an existing administrator comma
   assert.equal(patch.sql.trim(), migration.trim());
   assert.match(patch.sql, /VALUES \('\/sts', 'Announce Surface to Air', 'Surface to Air event on this server\.'/);
   assert.match(patch.sql, /ON CONFLICT \(trigger\) DO NOTHING/);
+});
+
+test('party retirement wipe matches its migration, deletes children first and drops nothing', () => {
+  const patch = POST_PUSH_PATCHES.find((item) => item.name === 'retire-parties-wipe');
+  assert.ok(patch);
+  const migration = readFileSync(join(process.cwd(),
+    'prisma/migrations/20261202000100_retire_parties_wipe/migration.sql'), 'utf8');
+  assert.equal(patch.sql.trim(), migration.trim());
+  const order = ['party_messages', 'party_invites', 'party_members', '"parties"'].map((table) => patch.sql.indexOf(`DELETE FROM "${table.replace(/"/g, '')}"`));
+  assert.ok(order.every((index) => index > 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.doesNotMatch(patch.sql, /DROP|TRUNCATE/i);
 });

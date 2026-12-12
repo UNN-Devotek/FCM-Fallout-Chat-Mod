@@ -9,7 +9,7 @@
  *   1. Copies ONLY public reference tables from a SOURCE database to the DEV
  *      database, verbatim (wiki_entries, wiki_images, wiki_aliases, camp_items,
  *      channels, releases, chat_commands). Nothing else is ever read from source.
- *   2. GENERATES fake users / chat messages / parties + memberships into the dev
+ *   2. GENERATES fake users / chat messages / guilds + memberships into the dev
  *      database. Fake content is SYNTHESIZED only (SR-004) — never sampled,
  *      copied, or derived from real prod usernames or message text.
  *   3. Emits a portable `dev-seed.dump` (pg_dump -Fc) that contributors can
@@ -31,7 +31,7 @@
  *   DATABASE_URL          the DEV database to populate (target)
  *   SEED_USER_COUNT       optional, default 60 (capped at SIM_NAMES length)
  *   SEED_MSG_PER_CHANNEL  optional, default 40
- *   SEED_PARTY_COUNT      optional, default 8
+ *   SEED_GUILD_COUNT      optional, default 8
  *   SEED_RNG_SEED         optional, default 1337 (reproducible dataset)
  *   SKIP_DUMP=true        optional, skip the pg_dump artifact step
  *
@@ -48,10 +48,11 @@ import { createPrismaClient } from '../src/config/prismaClient';
 import {
   generateFakeUsers,
   generateFakeMessage,
-  generateFakeParty,
+  generateFakeGuild,
   makeRng,
   pick,
 } from '../src/utils/devSeedHelpers';
+import { DEFAULT_GUILD_COLOR, normalizeGuildName, normalizeGuildTag } from '../src/services/guilds/guildPolicy';
 
 // Reference tables copied verbatim from source. ALLOWLIST — anything not here is
 // never read from the source DB. Order matters: parents before children (FKs).
@@ -112,13 +113,13 @@ function copyReferenceTables(sourceUrl: string, devUrl: string): void {
 async function seedFakeData(prisma: PrismaClient): Promise<{
   users: number;
   messages: number;
-  parties: number;
+  guilds: number;
   members: number;
 }> {
   const rng = makeRng(num('SEED_RNG_SEED', 1337));
   const userCount = num('SEED_USER_COUNT', 60);
   const msgPerChannel = num('SEED_MSG_PER_CHANNEL', 40);
-  const partyCount = num('SEED_PARTY_COUNT', 8);
+  const guildCount = num('SEED_GUILD_COUNT', 8);
 
   // --- Users (upsert by username; deterministic sim- token) ---
   const fakeUsers = generateFakeUsers(userCount);
@@ -135,8 +136,8 @@ async function seedFakeData(prisma: PrismaClient): Promise<{
   console.log(`[seed-dev] users upserted: ${userIds.length}`);
 
   if (userIds.length === 0) {
-    console.warn('[seed-dev] no fake users — skipping messages/parties.');
-    return { users: 0, messages: 0, parties: 0, members: 0 };
+    console.warn('[seed-dev] no fake users — skipping messages/guilds.');
+    return { users: 0, messages: 0, guilds: 0, members: 0 };
   }
 
   // --- Messages across all non-archived channels (idempotent: clear sim msgs first) ---
@@ -165,43 +166,50 @@ async function seedFakeData(prisma: PrismaClient): Promise<{
   }
   console.log(`[seed-dev] messages created: ${messageCount} across ${channels.length} channels`);
 
-  // --- Parties + memberships (idempotent: drop sim-owned parties first) ---
-  await prisma.party.deleteMany({ where: { ownerId: { in: userIds } } });
+  // --- Guilds + memberships (idempotent: drop sim-led guilds and sim memberships first) ---
+  await prisma.guild.deleteMany({ where: { masterId: { in: userIds } } });
+  await prisma.guildMember.deleteMany({ where: { userId: { in: userIds } } });
 
-  let partyCreated = 0;
+  let guildCreated = 0;
   let memberCreated = 0;
-  for (let i = 0; i < partyCount; i++) {
-    const def = generateFakeParty(rng);
-    const ownerId = pick(userIds, rng);
-    const party = await prisma.party.create({
+  // One guild per user: every member is drawn from users not yet placed.
+  const placed = new Set<string>();
+  for (let i = 0; i < guildCount; i++) {
+    const free = userIds.filter((id) => !placed.has(id));
+    if (free.length === 0) break;
+    const def = generateFakeGuild(rng, i);
+    const masterId = pick(free, rng);
+    placed.add(masterId);
+    const members: Array<{ userId: string; rank: 'master' | 'officer' | 'member' }> = [{ userId: masterId, rank: 'master' }];
+    // 1-5 additional distinct members; the first extra is an Officer.
+    const extra = 1 + Math.floor(rng() * 5);
+    for (let m = 0; m < extra; m++) {
+      const pool = userIds.filter((id) => !placed.has(id));
+      if (pool.length === 0) break;
+      const uid = pick(pool, rng);
+      placed.add(uid);
+      members.push({ userId: uid, rank: m === 0 ? 'officer' : 'member' });
+    }
+    await prisma.guild.create({
       data: {
         name: def.name,
-        category: def.category,
-        isPrivate: def.isPrivate,
-        ownerId,
-        members: { create: { userId: ownerId, role: 'owner' } },
+        nameNormalized: normalizeGuildName(def.name),
+        tag: def.tag,
+        tagNormalized: normalizeGuildTag(def.tag),
+        colorPresetId: DEFAULT_GUILD_COLOR,
+        recruitment: def.recruitment,
+        masterId,
+        memberCount: members.length,
+        members: { create: members },
       },
       select: { id: true },
     });
-    partyCreated++;
-    memberCreated++;
-
-    // 1–5 additional distinct members
-    const extra = 1 + Math.floor(rng() * 5);
-    const added = new Set<string>([ownerId]);
-    for (let m = 0; m < extra; m++) {
-      const uid = pick(userIds, rng);
-      if (added.has(uid)) continue;
-      added.add(uid);
-      await prisma.partyMember.create({
-        data: { partyId: party.id, userId: uid, role: 'member' },
-      });
-      memberCreated++;
-    }
+    guildCreated++;
+    memberCreated += members.length;
   }
-  console.log(`[seed-dev] parties created: ${partyCreated}, memberships: ${memberCreated}`);
+  console.log(`[seed-dev] guilds created: ${guildCreated}, memberships: ${memberCreated}`);
 
-  return { users: userIds.length, messages: messageCount, parties: partyCreated, members: memberCreated };
+  return { users: userIds.length, messages: messageCount, guilds: guildCreated, members: memberCreated };
 }
 
 function emitDumpArtifact(devUrl: string): string {
@@ -244,7 +252,7 @@ async function main(): Promise<void> {
   console.log(`[seed-dev] reference tables copied : ${REFERENCE_TABLES.length}`);
   console.log(`[seed-dev] fake users              : ${summary.users}`);
   console.log(`[seed-dev] fake messages           : ${summary.messages}`);
-  console.log(`[seed-dev] fake parties            : ${summary.parties}`);
+  console.log(`[seed-dev] fake guilds             : ${summary.guilds}`);
   console.log(`[seed-dev] fake memberships        : ${summary.members}`);
   console.log(`[seed-dev] portable artifact       : ${artifact}`);
   console.log('[seed-dev] ====================================================');

@@ -34,7 +34,7 @@ test.each(['source', 'compiled'].flatMap(variant => cases.map(spec => ({ variant
   if (mode === 'healthy') expect(result.state.errors).toBe(0);
   if (mode === 'no-primary') {
     expect(result.state.writes).toBe(0); expect(result.state.notices).toBe(0);
-    expect(result.state.errors).toBe(['history-resync', 'party-send', 'party-edit', 'admin-party-edit'].includes(group) ? 1 : 0);
+    expect(result.state.errors).toBe(['history-resync', 'guild-send', 'guild-edit', 'admin-guild-edit'].includes(group) ? 1 : 0);
   }
   if (mode === 'member-fail-held') { expect(result.state.writesAtDiscovery).toBe(0); expect(result.state.writes).toBe(2); }
   if (mode === 'client-fail' && group === 'history-resync') expect(result.state.acks).toBe(1);

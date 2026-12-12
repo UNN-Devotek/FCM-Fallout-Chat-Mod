@@ -44,6 +44,14 @@ const router = require('../src/routes/mcpOAuth').default;
 function app() {
   const value = express(); value.use(express.json({ limit: '64kb', verify: (req, _res, body) => { req.rawBody = body; } })); value.use(express.urlencoded({ extended: false, verify: (req, _res, body) => { req.rawBody = body; } })); value.use(session({ secret: 'test-session-secret-long-enough', resave: false, saveUninitialized: false })); value.use(router); return value;
 }
+// The production stack mounts the cookie-origin guard ahead of every router (server.ts).
+function guardedApp() {
+  const { requireCookieRequestOrigin } = require('../src/middleware/cookieRequestOrigin');
+  const { errorHandler } = require('../src/middleware/errorHandler');
+  const value = express(); value.use(requireCookieRequestOrigin([env.MCP_ISSUER_URL])); value.use(app()); value.use(errorHandler); return value;
+}
+// Fetch "append a request Origin header" for a same-origin form POST: `no-referrer` serializes the origin as null.
+const browserFormOrigin = (referrerPolicy, pageOrigin) => referrerPolicy === 'no-referrer' ? 'null' : pageOrigin;
 async function chunkedPost(target, path, body) {
   const server = target.listen(0); await new Promise(resolve => server.once('listening', resolve));
   const port = server.address().port;
@@ -171,6 +179,24 @@ describe('MCP OAuth HTTP routes', () => {
     clients.redirectUris = ['https://claude.ai/api/mcp/auth_callback'];
   });
 
+  test('the Authorize click passes the cookie-origin guard with the Origin a browser sends from the consent page', async () => {
+    const agent = request.agent(guardedApp());
+    const response = await agent.get('/oauth/authorize').query({ client_id: 'registered', redirect_uri: clients.redirectUris[0], resource: env.MCP_RESOURCE_URL, response_type: 'code', code_challenge_method: 'S256', code_challenge: 'a'.repeat(43), scope: 'fcm:read', state: 'client-state' });
+    const oauthState = new URL(response.headers.location).searchParams.get('state');
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'discord-token' }) }).mockResolvedValueOnce({ ok: true, json: async () => ({ id: '123456789012345678' }) });
+    const callback = await agent.get('/oauth/discord/callback').query({ code: 'discord-code', state: oauthState });
+    expect(callback.status).toBe(200); expect(callback.headers['referrer-policy']).toBe('same-origin');
+    const consentToken = callback.text.match(/name="consent_token" value="([^"]+)"/)[1];
+    const form = { consent_token: consentToken, decision: 'approve' };
+    // An opaque origin is still refused, so the guard keeps covering the consent endpoint.
+    const opaque = await agent.post('/oauth/authorize/consent').set('Origin', 'null').type('form').send(form);
+    expect(opaque.status).toBe(403); expect(authz.issueAuthorizationCode).not.toHaveBeenCalled();
+    const consent = await agent.post('/oauth/authorize/consent').set('Origin', browserFormOrigin(callback.headers['referrer-policy'], env.MCP_ISSUER_URL)).type('form').send(form);
+    expect(consent.status).toBe(302); expect(new URL(consent.headers.location).searchParams.get('code')).toBe('issued-code');
+    // The redirect to the client callback keeps the strict policy.
+    expect(consent.headers['referrer-policy']).toBe('no-referrer');
+  });
+
   test('consent page CSP permits the post-approval redirect to the exact loopback callback origin', async () => {
     clients.redirectUris = ['http://127.0.0.1/callback/CkPYkR2KjUtX'];
     try {
@@ -258,6 +284,23 @@ describe('MCP OAuth HTTP routes', () => {
     const token = await request(app()).post('/oauth/token').type('form').send({ grant_type: 'authorization_code', client_id: 'registered', resource: env.MCP_RESOURCE_URL, redirect_uri: clients.redirectUris[0], code: 'code', code_verifier: 'v'.repeat(43) });
     expect(token.body).toMatchObject({ access_token: 'at', refresh_token: 'rt', token_type: 'Bearer', scope: 'fcm:read' });
     expect((await request(app()).post('/oauth/revoke').type('form').send({ token: 'at' })).status).toBe(200); expect(authz.revokeToken).toHaveBeenCalledWith('at');
+  });
+
+  test('the token endpoint accepts a repeated identical resource and rejects conflicting ones', async () => {
+    const form = { grant_type: 'refresh_token', client_id: 'registered', refresh_token: 'rt' };
+    const send = resource => request(app()).post('/oauth/token').type('form').send(new URLSearchParams([
+      ...Object.entries(form), ...resource.map(value => ['resource', value])]).toString());
+    authz.refresh.mockClear();
+    authz.refresh.mockResolvedValueOnce({ accessToken: 'at2', refreshToken: 'rt2', tokenType: 'Bearer', expiresIn: 600, scopes: ['fcm:read'] });
+    const repeated = await send([env.MCP_RESOURCE_URL, env.MCP_RESOURCE_URL]);
+    expect(repeated.status).toBe(200); expect(repeated.body).toMatchObject({ access_token: 'at2', refresh_token: 'rt2' });
+    expect(authz.refresh).toHaveBeenCalledWith(expect.objectContaining({ clientId: 'registered', resource: env.MCP_RESOURCE_URL, refreshToken: 'rt' }));
+    authz.refresh.mockClear();
+    const conflicting = await send([env.MCP_RESOURCE_URL, 'https://evil.example/mcp']);
+    expect(conflicting.status).toBe(401); expect(conflicting.body.error).toBe('invalid_client');
+    const missing = await send([]);
+    expect(missing.status).toBe(401); expect(missing.body.error).toBe('invalid_client');
+    expect(authz.refresh).not.toHaveBeenCalled();
   });
 
   test('unknown infrastructure errors never reflect secret-like messages', async () => {

@@ -16,7 +16,12 @@ The admin dashboard (`admin-dashboard/`) has two test surfaces:
 |-----------|---------------|
 | `src/test/smoke.test.ts` | Vitest harness is alive |
 | `src/features/chat/__tests__/chatOverlayHelpers.test.ts` | 63 pure-helper unit tests: `findTheme`, `hexToRgba`, `menuBgColor`, `truncateUrl`, `classifyMedia`, `splitParts`/`splitMentions`, `contentMentionsName`, `loadSettings`/`saveSettings`, `backoffDelay`, `channelTag`, `getOverlayShell`, `resolveAvatarUrl`/`resolveMediaUrl`, `computePickerAnchor` |
-| `src/features/chat/__tests__/publicModeLockdown.test.tsx` | Public-mode lockdown (no authed WS, no composer, no party data when `isPublicMode`) |
+| `src/features/chat/__tests__/publicModeLockdown.test.tsx` | Public-mode lockdown (no authed WS, no composer, no private guild data or guild actions when `isPublicMode`) |
+| `src/features/chat/__tests__/guildHelpers.test.ts` | Guild pure helpers: tag input rules, rank permissions, payload normalizers, feed filtering/mod mutes, legacy `mutedPartyIds` settings migration |
+| `src/features/chat/__tests__/guildAvailability.test.ts` | Guild API availability probe (only an explicit 404 hides the Guild tab; other failures retry) |
+| `src/features/chat/__tests__/guildColors.test.ts` | `FREE_COLORS` mirror stays in sync with the backend preset list |
+| `src/features/chat/__tests__/guildPanel.test.tsx` | `GuildPanel` RTL: directory, create, join/apply, roster rank actions, settings, invites/applications, public read-only mode |
+| `src/features/chat/__tests__/guildOverlay.test.tsx` | `ChatOverlay` guild integration: Guild tab, 404 hide, `/c` to `guild:send`, guild rows in General with `[TAG]` chip, mod observer, MOTD and `guild:history` |
 
 ---
 

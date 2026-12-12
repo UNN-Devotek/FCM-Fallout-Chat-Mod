@@ -11,6 +11,11 @@ const OBSERVATION_MS = 30000;
 // accepted evidence only until its existing observation deadline; never renew
 // that deadline from elapsed time or a repeated heartbeat.
 const ADVANCE_MS = OBSERVATION_MS;
+// The game can rebuild the HUD movie in place (raid stages, score screens). The
+// bridge then restarts with a new session id in the same file. The previous
+// session's last evidence may be kept this long, and never past its own
+// evidence deadline, while the new session establishes its advancing baseline.
+const HANDOFF_MS = 5000;
 const KEYS = ['schemaVersion', 'environment', 'provider', 'build', 'sessionId', 'worldGeneration',
   'sequence', 'observationSequence', 'observationAgeMs', 'state', 'ownName', 'names'].sort();
 const OPTIONAL_KEYS = ['ownAliases', 'rosterSource'];
@@ -97,7 +102,7 @@ const evidence = s => JSON.stringify([s.provider, s.ownName.trim().toLowerCase()
 
 /** Per file watermarks survive bad reads. A first read is only a baseline. */
 class ExportCursor {
-  constructor() { this.snapshot = null; this.retired = new Set(); this.lastAdvance = -Infinity; this.deadline = 0; this.live = false; this.failure = ''; }
+  constructor() { this.snapshot = null; this.retired = new Set(); this.lastAdvance = -Infinity; this.deadline = 0; this.live = false; this.failure = ''; this.handoff = null; }
   accept(s, now, readStartedAt = now) {
     // HUDModLoader replaces the export file rather than updating it in place.
     // Menu reconstruction can therefore expose one missing/partial read between
@@ -108,20 +113,26 @@ class ExportCursor {
     const changedSession = old && old.sessionId !== s.sessionId;
     const changedWorld = old && generation(old) !== generation(s);
     if (this.retired.has(generation(s)) || this.retired.has(`session/${s.sessionId}`) || this.retired.size >= 512) {
-      this.live = false; this.failure = 'invalid_export'; return null;
+      this.live = false; this.handoff = null; this.failure = 'invalid_export'; return null;
     }
     if (old && !changedSession && (s.sequence < old.sequence || s.observationSequence < old.observationSequence)) {
-      this.live = false; this.failure = 'invalid_export'; return null;
+      this.live = false; this.handoff = null; this.failure = 'invalid_export'; return null;
     }
     if (old && !changedSession && s.sequence === old.sequence) {
-      if (JSON.stringify(s) !== JSON.stringify(old)) { this.live = false; this.failure = 'invalid_export'; }
+      if (JSON.stringify(s) !== JSON.stringify(old)) { this.live = false; this.handoff = null; this.failure = 'invalid_export'; }
       return this.current(now);
     }
     const sameObservation = old && !changedSession && old.observationSequence === s.observationSequence;
     if (sameObservation && s.state !== 'inactive' && (changedWorld || evidence(old) !== evidence(s))) {
-      this.live = false; this.failure = 'invalid_export'; return null;
+      this.live = false; this.handoff = null; this.failure = 'invalid_export'; return null;
     }
-    const wasLive = !!this.current(now);
+    // Liveness of the writer's own session only. A handoff is never evidence
+    // for the session that replaces it.
+    const wasLive = !!this.own(now);
+    // Only a new session whose first document is active can be a rebuilt HUD in
+    // the same world. Inactive or holding says the new writer has no world yet.
+    this.handoff = changedSession && wasLive && s.state === 'active' && s.ownName.trim()
+      ? { snapshot: old, until: Math.min(this.deadline, readStartedAt + HANDOFF_MS) } : null;
     if (changedWorld) this.retired.add(generation(old));
     if (changedSession) this.retired.add(`session/${old.sessionId}`);
     this.deadline = sameObservation ? Math.min(this.deadline, readStartedAt + OBSERVATION_MS - s.observationAgeMs)
@@ -137,8 +148,11 @@ class ExportCursor {
     this.baseline = !old || changedSession ? s : null;
     return this.current(now);
   }
-  current(now) {
+  own(now) {
     return this.live && now - this.lastAdvance < ADVANCE_MS && now < this.deadline ? this.snapshot : null;
+  }
+  current(now) {
+    return this.own(now) ?? (this.handoff && now < this.handoff.until ? this.handoff.snapshot : null);
   }
   inactiveReason(now) { return this.failure || (now >= this.deadline || now - this.lastAdvance >= ADVANCE_MS
     ? 'observation_timeout' : 'invalid_export'); }

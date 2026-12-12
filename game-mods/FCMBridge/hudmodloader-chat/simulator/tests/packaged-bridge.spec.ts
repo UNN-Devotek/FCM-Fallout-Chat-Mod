@@ -7,7 +7,70 @@ function pollCount(value: unknown): number {
   return value.polls;
 }
 
+type QuietSnapshot = { active: boolean; controls: number; leaves: number; violation: boolean; violationReason: string;
+  snapshot: { state: string; worldGeneration: string; observationSequence: number; observationAgeMs: number } };
+
 for (const provider of ['zfe','xscal']) {
+  test(`packaged ${provider} stays active through a quiet world and stops continuing at a loading screen`, async ({ page }) => {
+    test.setTimeout(provider === 'xscal' ? 130_000 : 80_000);
+    await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:41739' ? route.continue() : route.abort());
+    await page.goto(`/?mode=packaged-bridge&provider=${provider}`);
+    const snapshot = () => page.evaluate(() => window.__FCM_SIM__?.packaged('snapshot')) as Promise<QuietSnapshot | null>;
+    await expect.poll(snapshot, { timeout: 15_000 }).toMatchObject({ active: true, controls: 1, leaves: 0, violation: false });
+    const first = await snapshot();
+    // The game publishes the roster once. Nothing changes afterwards.
+    await page.evaluate(() => window.__FCM_SIM__?.packaged('refresh-roster'));
+    await expect.poll(async () => (await snapshot())?.snapshot.observationSequence ?? -1, { timeout: 8_000 })
+      .toBeGreaterThan(first!.snapshot.observationSequence);
+    const published = await snapshot();
+    // Real production timer ticks for longer than the 30-second evidence window.
+    await page.waitForTimeout(34_000);
+    const quiet = await snapshot();
+    expect(quiet).toMatchObject({ active: true, controls: 1, leaves: 0, violation: false, violationReason: '',
+      snapshot: { state: 'active', names: ['PeerA', 'PeerB'], worldGeneration: published!.snapshot.worldGeneration } });
+    expect(quiet!.snapshot.observationSequence).toBeGreaterThan(published!.snapshot.observationSequence);
+    expect(quiet!.snapshot.observationAgeMs).toBeLessThan(18000);
+    // A continuation is published about every 12 seconds; wait for the next one.
+    await expect.poll(async () => (await snapshot())?.snapshot.observationAgeMs ?? 99_999, { timeout: 25_000, intervals: [500] })
+      .toBeLessThan(6000);
+    // The host rejects a holding document whose observation was never written as active.
+    await page.evaluate(() => window.__FCM_SIM__?.packaged('quiet-loading'));
+    await expect.poll(snapshot, { timeout: 8_000 }).toMatchObject({ active: true, leaves: 0, violation: false,
+      violationReason: '', snapshot: { state: 'holding' } });
+    if (provider === 'xscal') {
+      // The cache is unchanged after the load, so only the remaining window is left.
+      await page.evaluate(() => window.__FCM_SIM__?.packaged('quiet-resume'));
+      await expect.poll(snapshot, { timeout: 8_000 }).toMatchObject({ leaves: 0, violation: false, snapshot: { state: 'active' } });
+      await expect.poll(async () => (await snapshot())?.leaves ?? -1, { timeout: 40_000, intervals: [1000] }).toBe(1);
+      expect(await snapshot()).toMatchObject({ active: false, violation: false, snapshot: { state: 'inactive' } });
+      // A new publication makes the roster evidence again. Whether it also starts a
+      // new world generation depends on whether the bridge had already retired the old one.
+      await page.evaluate(() => window.__FCM_SIM__?.packaged('refresh-roster'));
+      await expect.poll(snapshot, { timeout: 10_000 }).toMatchObject({ active: true, leaves: 1, violation: false,
+        snapshot: { state: 'active', names: ['PeerA', 'PeerB'] } });
+    }
+    const stopped = await page.evaluate(() => window.__FCM_SIM__?.packaged('unload'));
+    expect(stopped).toMatchObject({ disposed: true, subscriptions: 0, violation: false });
+  });
+  test(`packaged ${provider} stops continuing when the menu can no longer be read`, async ({ page }) => {
+    test.setTimeout(130_000);
+    await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:41739' ? route.continue() : route.abort());
+    await page.goto(`/?mode=packaged-bridge&provider=${provider}`);
+    const snapshot = () => page.evaluate(() => window.__FCM_SIM__?.packaged('snapshot')) as Promise<QuietSnapshot | null>;
+    await expect.poll(snapshot, { timeout: 15_000 }).toMatchObject({ active: true, controls: 1, leaves: 0, violation: false });
+    const first = await snapshot();
+    await page.evaluate(() => window.__FCM_SIM__?.packaged('refresh-roster'));
+    await expect.poll(async () => (await snapshot())?.snapshot.observationSequence ?? -1, { timeout: 8_000 })
+      .toBeGreaterThan(first!.snapshot.observationSequence);
+    // The roster still reads cleanly, but the menu getter now returns an object that was
+    // never published. The bridge trusts the published menu for 30 seconds and then has no
+    // menu reading at all, so it must let the roster expire instead of confirming it.
+    await page.evaluate(() => window.__FCM_SIM__?.packaged('menu-diverge'));
+    await expect.poll(async () => (await snapshot())?.leaves ?? -1, { timeout: 90_000, intervals: [1000] }).toBe(1);
+    expect(await snapshot()).toMatchObject({ active: false, violation: false, snapshot: { state: 'inactive' } });
+    const stopped = await page.evaluate(() => window.__FCM_SIM__?.packaged('unload'));
+    expect(stopped).toMatchObject({ disposed: true, subscriptions: 0, violation: false });
+  });
   test(`packaged ${provider} keeps self aliases and evidence generations consistent through travel`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.route('**/*', route => new URL(route.request().url()).origin === 'http://127.0.0.1:41739' ? route.continue() : route.abort());

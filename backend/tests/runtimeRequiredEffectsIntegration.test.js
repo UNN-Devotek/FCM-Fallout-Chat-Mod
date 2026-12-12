@@ -4,7 +4,7 @@ const cases = ['moderation-message-audit', 'permanent-ban-device-revocation', 'p
   'cosmetics-audit', 'automod-violation-and-audit', 'relay-link-account-name', 'admin-update-audit', 'admin-delete-audit',
   'device-revoke-audit', 'overlay-logout-session-delete', 'mcp-audit-finalization', 'discord-oauth-admin-upsert',
   'discord-oauth-admin-save', 'discord-oauth-public-save', 'browser-logout-session-destroy', 'discord-unlink-session-effects',
-  'steam-unlink-session-effects', 'party-reap-ephemeral-audit', 'party-reap-persistent-audit', 'relay-cursor-backfill-advance',
+  'steam-unlink-session-effects', 'guild-succession-disband-audit', 'guild-staff-disband-audit', 'relay-cursor-backfill-advance',
   'camp-atom-price-persistence', 'wiki-ingest-carousel-create', 'wiki-ingest-locations-update', 'wiki-ingest-entry-and-error-row', 'rule-create-audit', 'rule-update-audit', 'rule-delete-audit', 'rule-toggle-audit',
   'moderation-voice-audit', 'moderation-ai-audit', 'legacy-word-filter-test-audit', 'account-delete-unknown',
   'account-delete-audit', 'cursor-seed-write', 'cursor-backfill-write', 'cursor-backfill-max', 'reaction-panel-rollback-delete'];

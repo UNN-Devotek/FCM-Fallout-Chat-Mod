@@ -13,7 +13,7 @@
  * links dev-hosted artifacts instead of prod's. The host is OPERATOR-controlled
  * (an env var, never request-derived), so the SSRF guard stays a single-host
  * allow-list — `POST /admin/releases` still cannot be used to HEAD-probe
- * arbitrary internal hosts. Read at call time so tests/redeploys pick up the env.
+ * arbitrary internal hosts, and the probe URL itself is rebuilt from this host. Read at call time so tests/redeploys pick up the env.
  *
  * Filenames must match the electron-builder output: productName "Fallout Chat
  * Mod" (WITH spaces).
@@ -55,7 +55,13 @@ export function rawLinuxDebUrl(version: string): string {
 
 /**
  * SSRF allow-list predicate: true only for an https URL on the configured
- * downloads host with a `/downloads/` path. Backs the release-body schema.
+ * downloads host, on the default port, with a `/downloads/` path and no
+ * credentials, query or fragment. Backs the release-body schema.
+ *
+ * The publish gate probes a URL rebuilt from the path alone (see
+ * {@link downloadProbeUrl}), so a port, credentials, query or fragment would make
+ * the recorded URL differ from the one that was verified. They are refused here
+ * instead of being dropped silently.
  */
 export function isAllowedDownloadUrl(url: string): boolean {
   let u: URL;
@@ -67,13 +73,42 @@ export function isAllowedDownloadUrl(url: string): boolean {
   return (
     u.protocol === 'https:' &&
     u.hostname === releaseDownloadHost() &&
+    u.port === '' &&
+    u.username === '' &&
+    u.password === '' &&
+    u.search === '' &&
+    u.hash === '' &&
     u.pathname.startsWith('/downloads/')
   );
 }
 
-/** Throwing form of {@link isAllowedDownloadUrl} — used before any HEAD probe. */
+/** Throwing form of {@link isAllowedDownloadUrl}. */
 export function assertAllowedDownloadUrl(url: string): void {
   if (!isAllowedDownloadUrl(url)) {
     throw new Error(`downloadUrl must be an https://${releaseDownloadHost()}/downloads/ URL`);
   }
+}
+
+/**
+ * The URL the publish gate requests for an allow-listed download URL.
+ *
+ * It is rebuilt rather than passed through: the origin comes from the operator's
+ * configuration and every path segment is decoded and re-encoded, so no
+ * request-supplied text can choose the host, port or credentials of the probe.
+ * Throws for anything {@link isAllowedDownloadUrl} refuses.
+ */
+export function downloadProbeUrl(url: string): string {
+  assertAllowedDownloadUrl(url);
+  const encoded: string[] = [];
+  // pathname is `/downloads/<segments>`; index 0 is empty and index 1 is `downloads`.
+  for (const segment of new URL(url).pathname.split('/').slice(2)) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      throw new Error('downloadUrl contains a malformed percent-encoding');
+    }
+    encoded.push(encodeURIComponent(decoded));
+  }
+  return `https://${releaseDownloadHost()}/downloads/${encoded.join('/')}`;
 }

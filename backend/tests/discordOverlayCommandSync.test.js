@@ -19,7 +19,21 @@ jest.mock('../src/services/chatSlowmodeService', () => ({
   ...jest.requireActual('../src/services/chatSlowmodeService'), checkChatSlowmode: jest.fn(),
 }));
 const { SlashCommandBuilder, ApplicationCommand, Client } = require('discord.js');
-const { planCommandSync, commandMutationPacer } = require('../src/services/discordOverlayCommandService');
+const { planCommandSync, commandMutationPacer, isPrivateCommandText, buildKeybindsEmbed } = require('../src/services/discordOverlayCommandService');
+
+describe('guild commands on Discord', () => {
+  test('guild and giveaway answers stay private; other /fcm text does not', () => {
+    for (const text of ['/guild', '/guild roster', '/GUILD mute VT', '/c hi', '/c', '/giveaway list']) expect(isPrivateCommandText(text)).toBe(true);
+    for (const text of ['/cosmetics', '/guildx', '/help', '/g hello', null]) expect(isPrivateCommandText(text)).toBe(false);
+  });
+
+  test('the keybinds embed documents the shared channel cycle and guild commands', () => {
+    const fields = buildKeybindsEmbed().data.fields;
+    expect(fields.map((field) => field.name)).toEqual(['Overlay', 'HUD Mod (optional .ba2)', 'Channel cycle (overlay and HUD)', 'Guild commands (every surface)']);
+    expect(fields[2].value).toMatch(/Guild chat → Roster → Settings → Directory → Private messages/);
+    expect(fields[3].value).toContain('/guild help');
+  });
+});
 
 /**
  * Overlay slash-command registration ran ~15 unconditional edits on every boot, which

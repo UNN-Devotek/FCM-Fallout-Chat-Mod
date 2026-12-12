@@ -69,6 +69,13 @@ model User {
   partyInvitesReceived   PartyInvite[]         @relation("PartyInvitesReceived")
   partyInvitesSent       PartyInvite[]         @relation("PartyInvitesSent")
   partyMessages          PartyMessage[]        @relation("PartyMessages")
+  guildsMastered         Guild[]               @relation("GuildMaster")
+  guildMembership        GuildMember?          @relation("GuildMemberships")
+  guildInvitesReceived   GuildInvite[]         @relation("GuildInvitesReceived")
+  guildInvitesSent       GuildInvite[]         @relation("GuildInvitesSent")
+  guildApplications      GuildApplication[]    @relation("GuildApplications")
+  guildApplicationsReviewed GuildApplication[] @relation("GuildApplicationReviewer")
+  guildMessages          GuildMessage[]        @relation("GuildMessages")
   privateConversationsA  PrivateConversation[] @relation("PrivateConversationA")
   privateConversationsB  PrivateConversation[] @relation("PrivateConversationB")
   privateMessagesSent    PrivateMessage[]      @relation("PrivateMessagesSent")
@@ -792,6 +799,159 @@ model PartyMessage {
   @@index([partyId, createdAt(sort: Desc)])
   @@index([userId, createdAt(sort: Desc)])
   @@map("party_messages")
+}
+
+// =============================================================================
+// Guild System — persistent named groups with a short tag (replaced parties).
+// The party models above stay only until a later release drops their tables;
+// the guild launch release empties them (post-push patch + migration).
+// =============================================================================
+
+enum GuildRank {
+  master
+  officer
+  member
+
+  @@map("guild_rank")
+}
+
+enum GuildRecruitment {
+  open
+  apply
+  invite
+
+  @@map("guild_recruitment")
+}
+
+model Guild {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String
+  // Uniqueness among LIVE guilds: disband clears both normalized columns (the
+  // 30-day reuse hold lives in guild_name_holds) and Postgres unique indexes
+  // admit any number of NULLs, so no partial index is needed.
+  nameNormalized     String?          @unique @map("name_normalized")
+  tag                String?
+  tagNormalized      String?          @unique @map("tag_normalized")
+  colorPresetId      String           @map("color_preset_id")
+  description        String?
+  motd               String?
+  emblemUrl          String?          @map("emblem_url")
+  recruitment        GuildRecruitment @default(open)
+  maxMembers         Int              @default(50) @map("max_members")
+  masterId           String?          @map("master_id") @db.Uuid
+  memberCount        Int              @default(0) @map("member_count")
+  activeMembers7d    Int              @default(0) @map("active_members_7d")
+  messages7d         Int              @default(0) @map("messages_7d")
+  activityScore      Int              @default(0) @map("activity_score")
+  activityComputedAt DateTime?        @map("activity_computed_at") @db.Timestamptz(6)
+  tagChangedAt       DateTime?        @map("tag_changed_at") @db.Timestamptz(6)
+  lastMessageAt      DateTime?        @map("last_message_at") @db.Timestamptz(6)
+  disbandedAt        DateTime?        @map("disbanded_at") @db.Timestamptz(6)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // A deleted Guild Master account must not delete the guild: SetNull leaves a
+  // master-less guild for the leadership sweep (longest-serving Officer, or disband).
+  master       User?              @relation("GuildMaster", fields: [masterId], references: [id], onDelete: SetNull)
+  members      GuildMember[]
+  invites      GuildInvite[]
+  applications GuildApplication[]
+  messages     GuildMessage[]
+
+  @@index([disbandedAt, activityScore(sort: Desc)])
+  @@index([masterId])
+  @@map("guilds")
+}
+
+model GuildMember {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId      String    @map("guild_id") @db.Uuid
+  // One guild per user, enforced by the database.
+  userId       String    @unique @map("user_id") @db.Uuid
+  rank         GuildRank @default(member)
+  joinedAt     DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastActiveAt DateTime? @map("last_active_at") @db.Timestamptz(6)
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user  User  @relation("GuildMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, rank])
+  @@map("guild_members")
+}
+
+model GuildInvite {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId     String    @map("guild_id") @db.Uuid
+  inviteeId   String    @map("invitee_id") @db.Uuid
+  inviterId   String    @map("inviter_id") @db.Uuid
+  status      String    @default("pending") // pending | accepted | declined | cancelled | expired
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  respondedAt DateTime? @map("responded_at") @db.Timestamptz(6)
+
+  guild   Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  invitee User  @relation("GuildInvitesReceived", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviter User  @relation("GuildInvitesSent", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, inviteeId])
+  @@index([inviteeId, status])
+  @@index([status, createdAt])
+  @@map("guild_invites")
+}
+
+model GuildApplication {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId      String    @map("guild_id") @db.Uuid
+  applicantId  String    @map("applicant_id") @db.Uuid
+  message      String?
+  status       String    @default("pending") // pending | approved | denied | withdrawn | cancelled | expired
+  reviewedById String?   @map("reviewed_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  respondedAt  DateTime? @map("responded_at") @db.Timestamptz(6)
+
+  guild      Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  applicant  User  @relation("GuildApplications", fields: [applicantId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("GuildApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([guildId, applicantId])
+  @@index([applicantId, status])
+  @@index([guildId, status])
+  @@index([status, createdAt])
+  @@map("guild_applications")
+}
+
+model GuildMessage {
+  id        String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId   String    @map("guild_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  username  String
+  content   String
+  source    String    @default("guild")
+  isDeleted Boolean   @default(false) @map("is_deleted")
+  editedAt  DateTime? @map("edited_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User  @relation("GuildMessages", fields: [userId], references: [id], onDelete: Cascade)
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@id([id, createdAt])
+  @@index([guildId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("guild_messages")
+}
+
+/// 30-day reuse hold for a disbanded guild's name and tag.
+model GuildNameHold {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nameNormalized String?  @map("name_normalized")
+  tagNormalized  String?  @map("tag_normalized")
+  guildId        String?  @map("guild_id") @db.Uuid
+  releasedAt     DateTime @map("released_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([nameNormalized])
+  @@index([tagNormalized])
+  @@index([releasedAt])
+  @@map("guild_name_holds")
 }
 
 // =============================================================================

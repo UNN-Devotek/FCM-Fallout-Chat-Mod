@@ -129,25 +129,31 @@ export function generateFakeMessage(rng: () => number): string {
   return `${opener} ${subject}${closer ? ' — ' + closer : ''}`;
 }
 
-// --- Party synthesis -------------------------------------------------------
+// --- Guild synthesis -------------------------------------------------------
 
-const PARTY_ADJECTIVES = ['Atomic', 'Steel', 'Crimson', 'Glowing', 'Rusty', 'Wandering', 'Savage', 'Iron'];
-const PARTY_NOUNS = ['Raiders', 'Squad', 'Caravan', 'Vanguard', 'Outcasts', 'Sentinels', 'Drifters', 'Crew'];
-export const PARTY_CATEGORIES = ['General', 'Trading', 'Events', 'Raids'] as const;
+const GUILD_ADJECTIVES = ['Atomic', 'Steel', 'Crimson', 'Glowing', 'Rusty', 'Wandering', 'Savage', 'Iron'];
+const GUILD_NOUNS = ['Raiders', 'Squad', 'Caravan', 'Vanguard', 'Outcasts', 'Sentinels', 'Drifters', 'Crew'];
+export const FAKE_GUILD_RECRUITMENT = ['open', 'apply', 'invite'] as const;
 
-export interface FakeParty {
+export interface FakeGuild {
   name: string;
-  category: string;
-  isPrivate: boolean;
+  tag: string;
+  recruitment: (typeof FAKE_GUILD_RECRUITMENT)[number];
 }
 
-/** Synthesize a fake party name + category. Deterministic given `rng`. */
-export function generateFakeParty(rng: () => number): FakeParty {
-  const name = `${pick(PARTY_ADJECTIVES, rng)} ${pick(PARTY_NOUNS, rng)}`;
+/**
+ * Synthesize a fake guild. Deterministic given `rng`; `index` keeps the
+ * name and tag unique across one seed run (both are unique among live guilds).
+ * Tags are initials plus the index, e.g. "AR3", which always fit 2-5 A-Z0-9.
+ */
+export function generateFakeGuild(rng: () => number, index: number): FakeGuild {
+  const adjective = pick(GUILD_ADJECTIVES, rng);
+  const noun = pick(GUILD_NOUNS, rng);
+  const n = Math.abs(Math.trunc(index)) % 1000;
   return {
-    name,
-    category: pick(PARTY_CATEGORIES, rng),
-    isPrivate: rng() < 0.3,
+    name: `${adjective} ${noun} ${n + 1}`,
+    tag: `${adjective[0]}${noun[0]}${n}`.toUpperCase(),
+    recruitment: pick(FAKE_GUILD_RECRUITMENT, rng),
   };
 }
 

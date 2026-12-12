@@ -137,7 +137,10 @@ These are non-negotiable. Each links to the doc with the full context.
   or bridge/xScal pairings, plus HUD↔HUD and bridge↔bridge. Require equal canonical rooms,
   bidirectional exactly-once delivery, common history, isolation, discovery delays, travel/hops,
   expiry and stale-confirmation rejection. Run backend/overlay/dashboard and full Ruffle gates;
-  then manual two-client native acceptance. Heartbeats never refresh stale observations.
+  then manual two-client native acceptance. Heartbeats never refresh stale observations. The
+  bridge's in-world continuation (bridge guide) is not a heartbeat: only a settled in-world sample
+  that read the menu and the selected roster list cleanly may confirm unexpired evidence, and never
+  across a loading screen, main menu or sampling gap.
 - **EULA §4(F) — two tracks, kept strictly separate.** The product ships in two forms:
   1. **Default overlay (EULA-safe).** The transparent desktop overlay is the default, EULA-safe path.
      It only checks whether the `Fallout76` process is running (to show/hide the overlay) — it never
@@ -159,7 +162,7 @@ These are non-negotiable. Each links to the doc with the full context.
   renders on all three surfaces (auth dashboard, public website, Electron overlay). Branch only on
   `overlayShell` and `isPublicMode` — never duplicate the component. See
   [docs/frontend/chat-overlay.md](docs/frontend/chat-overlay.md).
-- **Public mode is a hard lockdown.** When `isPublicMode`, never expose private parties/members/
+- **Public mode is a hard lockdown.** When `isPublicMode`, never expose guild rosters/chat/
   invites/account data and never open the authed WebSocket. Public REST endpoints are read-only and
   hard-filtered. See [docs/frontend/chat-overlay.md](docs/frontend/chat-overlay.md).
 - **Prisma migrations MUST be idempotent.** `baseline-migrations.sh` runs `db push` before

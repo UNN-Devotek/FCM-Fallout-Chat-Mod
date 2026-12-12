@@ -3,7 +3,7 @@ import './chat-embeds.css';
 
 /**
  * ChatEmbedCard — shared, fully-responsive card for every chat-feed embed
- * (wiki_share, party_invite, nuke_codes, server_status, …).
+ * (wiki_share, nuke_codes, server_status, …).
  *
  * STANDARD: this is the only chat component that uses a stylesheet instead of
  * inline styles — true "one row when wide, wrap as it narrows" behavior needs

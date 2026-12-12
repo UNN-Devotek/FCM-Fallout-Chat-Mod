@@ -3,7 +3,32 @@
 FCMChatWidget is the optional HUDModLoader chat widget for Fallout 76. It uses ZFE or xScal's
 native chat bridge and FCM's `/relay`. It is independent of the desktop overlay.
 
-**Current 2.10.153 test candidate:** recovers automatically when the relay link goes
+**Current 2.10.157 test candidate:** guild chat, the guild system, GUILD and PM main tabs,
+and the xScal open-key release fix.
+The top row is now FALLOUT 76 | GUILD | PM; the channel tabs (General, Trading, ...) show only
+under FALLOUT 76. GUILD has CHAT / ROSTER / SETTINGS / DIRECTORY sub-tabs: guild chat (plain
+text typed there, or `/c <message>` anywhere, goes to the guild), the roster with online
+members and applications, the guild's settings and MOTD, and the directory with invites and
+join/apply. `/guild <verb>` runs every guild action. Requires the matching backend (relay gate
+2.10.156). On the xScal native input route, chat starts after the open key settles on
+release so Fallout has time to process the full key press. Native testing remains pending. See
+[Guild chat](#guild-chat) and [Guild system](#guild-system).
+
+**2.10.159 test candidate:** guild and PM rows show the supporter star, name colour and tag
+(PM rows also the guild tag) like public rows, and a successful guild send or PM no longer adds
+a "sent" notice. See [Private messages](#private-messages) and [Guild chat](#guild-chat).
+
+**2.10.158 test candidate:** PM-tab text is sent as a reply to the latest PM (`/re`), and PMs in
+both directions show on every tab. See [Private messages](#private-messages).
+
+**2.10.155 test candidate:** private messages. `/w <name> <message>` (also `/pm`,
+`/msg`, `/whisper`) and `/re <message>` (`/reply`) send through the same governed PM
+service as the overlay, so HUD and overlay PMs are one history. Received and sent PMs
+appear in a new **PM** tab (last in the strip, unread count until opened); received PMs
+are mirrored into General. Requires the matching backend (relay gate 2.10.155). See
+[Private messages](#private-messages). Native testing remains pending.
+
+**2.10.153 test candidate:** recovers automatically when the relay link goes
 quiet, and lets xScal retry a dropped send once a relay receipt proves retries are
 deduplicated (see `BUILD.md`). Native testing remains pending.
 
@@ -356,11 +381,114 @@ provider owns an editor, Delete remains a text-edit key and cannot close or hide
 xScal's numeric `Input.*` operations require Boolean results; ZFE's compatibility decoder also
 handles its legacy envelopes. Registration does not promise gameplay suppression.
 
-Slash shortcuts include `/g`, `/t`, `/e`, `/i`, `/r`, and `/s`; `/help` adds a
+Slash shortcuts include `/g`, `/t`, `/e`, `/i`, `/r`, and `/s`; `/w` and `/re` send private
+messages (see [Private messages](#private-messages)); `/help` adds a
 private command guide to the feed, `/hide` hides it, and `/relink` requests the provider's supported credential reset. Reset failure
 must not claim a new identity. `/emoji` searches/sends bundled emoji. Staff-only `/mod` commands
 resolve visible targets to immutable IDs and repeat permission checks on the backend. See
 [staff commands](BUILD.md#staff-moderation-commands).
+
+## Private messages
+
+2.10.155 adds private messages (PMs). `/w <name> <message>` (aliases `/pm`, `/msg`,
+`/whisper`; quote a name with spaces) and `/re <message>` (`/reply`, last partner sent or
+received) are sent on the General transport and intercepted by the relay, which resolves the
+name exactly (case-insensitive) against the names FCM shows in chat and sends through the
+governed PM service: linked users only, no self-PM, blocks, mutes, rate limits, automod and the
+255-character limit all apply. A PM never enters a public channel, Discord or any public feed;
+the outcome arrives privately on the `g=` feedback carrier and shows on the visible tab. Because
+the native editor can eat the slash, bare `w`/`whisper` (with a name and text) and `re`/`reply`
+(with text) are accepted too; bare `pm`/`msg` stay ordinary chat. `/r` remains Raids.
+
+Delivery is a private `system` event with the FCMHUD/1 carrier keys `pm=in|out`, `pn=<peer>` and
+`ph=1` (history), followed since 2.10.159 by the shown player's cosmetics in the public-row keys
+(`n`, `s`, `c`, `gt`, `gc`, `t`), sent only to PM-capable widgets (2.10.155+) of the two participants; up to 20
+recent PMs are backfilled before HISTORY-DONE. The PM carrier is checked before every other
+system intercept, so PM text can never act as a control or link notice. PM rows are stored once
+on the local `pm` view (slug index 6, last tab) and rendered as `[PM] Name: text` (received) or
+`[PM] To Name: text` (sent), whole row in the whisper colour `#E38AFF` (since 2.10.159 a
+supporter's name keeps their name colour, with their star and tags before it). Since 2.10.158 PM rows
+in both directions also show on every other tab (`FcmCommand.recordVisible`); before, only
+received PMs were mirrored, into General. The tab label shows a local unread count of live
+received PMs, e.g. `PM (2)`, cleared when the PM tab is shown; backfilled history never counts.
+Since 2.10.158 plain text on the PM tab, or `/p <text>` from any tab, is sent as
+`/re <text>` (`FcmPrivateMessage.replyCommand`), a reply to the latest conversation; before, it
+stayed local. Pure logic lives in `FcmPrivateMessage.hx` and `FcmCommand.hx`
+(`test-private-message.hxml`, `test-command.hxml`); Ruffle covers it with the `pm` and
+`pm-legacy` scenarios. Wire contract: [protocol spec](../../../docs/overlay/zfe/native-chat-relay/protocol-spec.md).
+Since 2.10.156, PM is a main tab rather than a channel tab (see below).
+
+## Guild chat
+
+2.10.156 matches the overlay's tab layout. The top row has three main tabs, **FALLOUT 76 |
+GUILD | PM**, with an outline around the active one. The channel tabs (General, Trading,
+Events, Infestations, Raids, Server) appear on the second row only under FALLOUT 76; under
+GUILD that row shows the guild as `[TAG] Name` (or `NOT IN A GUILD`), and under PM it shows
+the `/w` and `/re` syntax. Bare `g`/`t`/`e`/`i`/`r`/`s` select a FALLOUT 76 channel, bare `c`
+opens GUILD and bare `p` opens PM. Next/previous tab order is the FALLOUT 76 channels, then
+GUILD, then PM.
+
+`/c <message>` sends to the player's guild from any tab, and plain text typed on the GUILD tab
+is sent as `/c <text>`. Both go through the relay's command path to the same guild chat service
+as the overlay and website, so membership, mutes, automod, length and rate limits apply and the
+text never reaches a public channel. The outcome arrives privately on `g=`. Channel-only
+commands typed on GUILD are refused locally with a hint to switch to a FALLOUT 76 channel.
+
+Delivery is a private `system` event with the FCMHUD/1 carrier keys `gm=in|out`, `gn=<sender>`
+and `gh=1` (history), sent only to guild-capable widgets (2.10.156+) of current members who have
+not blocked the sender. Subscribe and resync first send a membership marker
+(`gs=1;gst=<tag>;gsn=<name>` or `gs=0`, body `FCMCTL/1/GUILD-STATE`) and then up to 12 recent
+guild rows before HISTORY-DONE; for these widgets the PM backfill is 12 and the Server window
+25, keeping the snapshot within xScal's queue. Guild rows are stored on the local `guild` view
+(slug index 7) in the guild colour `#5FD3A5`, mirrored into General as `[Guild]`, and counted as
+unread until the GUILD tab is shown (backfill never counts). With no guild, opening GUILD shows the
+directory and a `/c` or plain-text send is refused locally with a notice. Before any marker arrives
+(older relay) GUILD stays reachable by `c` and the main row as chat only but is skipped by
+next/previous. Pure logic lives in `FcmGuildChat.hx` and `FcmCommand.hx` (`test-guild-chat.hxml`,
+`test-command.hxml`); Ruffle covers it with the `guild` and `guild-legacy` scenarios. Wire contract:
+[protocol spec](../../../docs/overlay/zfe/native-chat-relay/protocol-spec.md#guild-chat-widget-v210156).
+
+## Guild system
+
+The GUILD tab's second row is the overlay's guild sub-tab bar. A member sees
+`[TAG]   CHAT   ROSTER   SETTINGS   DIRECTORY`; a player in no guild sees
+`NOT IN A GUILD   DIRECTORY`. The relay's marker key `gp` adds a badge: pending applications on
+ROSTER for an Officer or the Guild Master, pending invites on DIRECTORY for a player in no guild.
+Bare `c` opens CHAT for a member and DIRECTORY otherwise (and returns there from any other
+GUILD view). Next/previous walks the FALLOUT 76 channels, then GUILD's views in order, then PM;
+previous from PM lands on DIRECTORY.
+
+ROSTER, SETTINGS and DIRECTORY are rendered by the relay from the same `guildService` data as the
+overlay and arrive as private `FCMGUILDVIEW/1;` events (up to five parts per view, each view reassembled
+separately by snapshot). The roster shows members with online state and rank and, for leaders, applications;
+settings shows the description, rank, recruitment, member cap, colour and MOTD; the directory
+shows invites, the player's applications and up to 20 guilds by activity with the action the
+player can take. Each view ends with the commands the player's rank may use. Opening a view asks
+the relay for it; the last copy stays on screen until the fresh one arrives, and every marker
+(the relay re-sends it after any guild event, changed or not) refreshes an open view at most every
+three seconds; a marker inside that window schedules one refresh at its end. An older snapshot of
+a view never replaces a newer one. After the first marker only markers change membership. Up/Down scroll the open view
+a line at a time. View events never become chat rows.
+
+`/guild <verb> ...` (or `.guild`) runs any guild action from any tab: `roster`, `settings`,
+`directory`, `find <text>`; `join`, `apply <TAG> [message]`, `withdraw`, `accept`, `decline`,
+`create <TAG> <name>`; `invite`, `kick`, `promote`, `demote`, `transfer`, `approve`, `deny`
+`<name>`; `motd`, `desc`, `rename`, `tag`, `recruit`, `cap`, `color`; `leave`, `disband`, `claim`.
+Leaving, disbanding, claiming, kicking and transferring need a trailing `confirm`. The relay
+answers privately; with a view open the answer shows above it, otherwise as a `[Vault-Tec]` row.
+`/guild` or `/guild help` shows the command guide locally, in lines of at most 40 characters;
+moderators also see a MODERATORS section. The emblem stays an overlay/website
+setting. The widget never sends `/guild` before the relay's marker has arrived, because an older
+relay would publish it as chat; it shows a notice instead. Pure logic lives in `FcmGuildChat.hx`
+and `FcmGuildViewAssembler.hx` (`test-guild-chat.hxml`); Ruffle covers it with the
+`guild-system` scenario. Wire contract:
+[protocol spec](../../../docs/overlay/zfe/native-chat-relay/protocol-spec.md#guild-system-widget-v210156).
+
+**Moderators.** A staff HUD outside a guild receives that guild's live messages as observed rows
+(`gm=obs`, label `gt`). They are stored on the `guildobs` slug and shown only in General as
+`[TAG] sender`; they never count as unread or change membership. `/guild mute <TAG>`,
+`/guild unmute <TAG>` and `/guild muted` manage the moderator's server-side mute list, which stops
+those rows. The `guild-system` scenario covers observed rows and mute.
 
 ## Rendering and customization
 
@@ -400,7 +528,7 @@ Server-resolved user colors override the default local sender color. Timestamps 
 channel colors/tags, badges, emoji, and available/default channels are not appearance controls.
 See [CUSTOMIZATION.txt](CUSTOMIZATION.txt) for active/retired INI keys and saved-setting precedence.
 
-Type a bare channel letter (`g`, `t`, `e`, `i`, `r`, `s`) and press Enter to select
+Type a bare channel letter (`g`, `t`, `e`, `i`, `r`, `s`, or `p` for PM) and press Enter to select
 that tab without sending a message. Prefix a message with `/t`, `/i`, or another
 channel command to send there while keeping the selected tab. For example,
 `/t looking for plans` sends to Trading while you remain on General. Prefixes without

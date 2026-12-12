@@ -1,8 +1,8 @@
 import { fcmGet } from "../../shared/client.js";
 
-export const partiesListDef = {
-  name: "fcm_parties_list",
-  description: "List active parties.",
+export const guildsListDef = {
+  name: "fcm_guilds_list",
+  description: "List live guilds in directory order (activity score, then members).",
   inputSchema: {
     type: "object" as const,
     properties: {},
@@ -10,10 +10,10 @@ export const partiesListDef = {
   },
 };
 
-export async function partiesListHandler(
+export async function guildsListHandler(
   _args: unknown,
 ): Promise<{ content: Array<{ type: "text"; text: string }> }> {
-  const data = await fcmGet("/api/mcp/parties");
+  const data = await fcmGet("/api/mcp/guilds");
   return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
 }
 

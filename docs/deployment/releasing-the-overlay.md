@@ -443,7 +443,9 @@ choose `overlay`, `hud`, or `both`; the PowerShell release script prompts when t
 omitted. The target controls the Updates embed title and pings only the associated opt-in role:
 `OVERLAY_UPDATE_NOTIFICATION_ROLE_ID`, `HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID`, or both. The
 release flow never pings `@everyone` or `@here`, and it fails before recording if a selected role
-is not configured. Add `"announce": false` to skip the Discord post for that publish
+is not configured: the publish is refused up front with `409` and code
+`release_announcement_not_configured`, naming the missing setting, before any download is probed
+or anything is posted. Add `"announce": false` to skip the Discord post for that publish
 (e.g. a code-signing-only release where pinging everyone is noise). Everything else still
 happens — `verifyDownload` gates, the site download updates, the `latestVersion` cache + in-app
 `app:update-available` fire, and the GitHub Release is created — only the Discord post is
@@ -471,7 +473,9 @@ four overlay artifact URLs plus the optional HUD ZIP against an **environment-aw
 prod is unchanged. A non-prod backend sets `RELEASE_DOWNLOAD_HOST=<that host>` (the dev
 stack defaults it to `dev.falloutchatmod.com` in `deploy/dev/docker-compose.yml`), which
 makes the SSRF allow-list, `verifyDownload`, and the linked artifact URLs all target that
-host's own `/downloads/` origin. To publish on dev: upload the four artifacts to the dev
+host's own `/downloads/` origin. The allow-list accepts only `https://<host>/downloads/…` with no
+port, credentials, query or fragment, and `verifyDownload` requests a URL rebuilt from the configured
+host and the re-encoded path (`downloadProbeUrl`), never the submitted string. To publish on dev: upload the four artifacts to the dev
 backend's downloads volume, then `POST https://dev.falloutchatmod.com/admin/releases` with
 a `downloadUrl`, `hudModUrl`, and `hudModVersion` on `dev.falloutchatmod.com/downloads/…`
 (auth with the dev `ADMIN_API_KEY` via `X-Admin-API-Key`). Build the package with

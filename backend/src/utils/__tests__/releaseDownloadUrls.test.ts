@@ -18,6 +18,7 @@ import {
   rawLinuxDebUrl,
   isAllowedDownloadUrl,
   assertAllowedDownloadUrl,
+  downloadProbeUrl,
 } from '../releaseDownloadUrls';
 
 describe('releaseDownloadUrls', () => {
@@ -110,6 +111,57 @@ describe('releaseDownloadUrls', () => {
       assert.equal(isAllowedDownloadUrl('https://169.254.169.254/downloads/x'), false);       // cloud metadata IP
       assert.equal(isAllowedDownloadUrl('not a url'), false);
       assert.throws(() => assertAllowedDownloadUrl('https://evil.com/downloads/x.zip'), /must be an https/);
+    });
+
+    test('rejects a port, credentials, query or fragment on the right host', () => {
+      delete process.env.RELEASE_DOWNLOAD_HOST;
+      assert.equal(isAllowedDownloadUrl('https://falloutchatmod.com:8443/downloads/x.zip'), false);
+      assert.equal(isAllowedDownloadUrl('https://user:pw@falloutchatmod.com/downloads/x.zip'), false);
+      assert.equal(isAllowedDownloadUrl('https://user@falloutchatmod.com/downloads/x.zip'), false);
+      assert.equal(isAllowedDownloadUrl('https://falloutchatmod.com/downloads/x.zip?to=elsewhere'), false);
+      assert.equal(isAllowedDownloadUrl('https://falloutchatmod.com/downloads/x.zip#frag'), false);
+      // The default port is the same origin, so it stays accepted.
+      assert.equal(isAllowedDownloadUrl('https://falloutchatmod.com:443/downloads/x.zip'), true);
+    });
+  });
+
+  describe('downloadProbeUrl (the URL the publish gate requests)', () => {
+    test('rebuilds the URL from the configured host and re-encoded path segments', () => {
+      delete process.env.RELEASE_DOWNLOAD_HOST;
+      assert.equal(
+        downloadProbeUrl('https://falloutchatmod.com/downloads/electron/Fallout%20Chat%20Mod%20Setup%201.4.4%20%28Windows%29.zip'),
+        'https://falloutchatmod.com/downloads/electron/Fallout%20Chat%20Mod%20Setup%201.4.4%20(Windows).zip',
+      );
+      // Every URL the helpers build is already in that form.
+      assert.equal(downloadProbeUrl(rawWindowsInstallerUrl('1.4.4')), rawWindowsInstallerUrl('1.4.4'));
+      assert.equal(downloadProbeUrl(linuxZipUrl('1.4.4-dev')), linuxZipUrl('1.4.4-dev'));
+    });
+
+    test('keeps an encoded slash inside its segment and cannot leave /downloads/', () => {
+      delete process.env.RELEASE_DOWNLOAD_HOST;
+      assert.equal(
+        downloadProbeUrl('https://falloutchatmod.com/downloads/a%2Fb/c.zip'),
+        'https://falloutchatmod.com/downloads/a%2Fb/c.zip',
+      );
+      // Dot segments are resolved by the URL parser before the allow-list sees the path.
+      assert.throws(() => downloadProbeUrl('https://falloutchatmod.com/downloads/../admin/x'), /must be an https/);
+      assert.throws(() => downloadProbeUrl('https://falloutchatmod.com/downloads/%2e%2e/admin/x'), /must be an https/);
+    });
+
+    test('follows the configured host and refuses everything the allow-list refuses', () => {
+      process.env.RELEASE_DOWNLOAD_HOST = 'dev.falloutchatmod.com';
+      assert.equal(
+        downloadProbeUrl('https://dev.falloutchatmod.com/downloads/electron/x.zip'),
+        'https://dev.falloutchatmod.com/downloads/electron/x.zip',
+      );
+      assert.throws(() => downloadProbeUrl('https://falloutchatmod.com/downloads/electron/x.zip'), /must be an https/);
+      assert.throws(() => downloadProbeUrl('https://dev.falloutchatmod.com:8443/downloads/x.zip'), /must be an https/);
+      assert.throws(() => downloadProbeUrl('https://evil.com/downloads/x.zip'), /must be an https/);
+    });
+
+    test('refuses a malformed percent-encoding instead of forwarding it', () => {
+      delete process.env.RELEASE_DOWNLOAD_HOST;
+      assert.throws(() => downloadProbeUrl('https://falloutchatmod.com/downloads/x%zz.zip'), /malformed percent-encoding/);
     });
   });
 });

@@ -1,4 +1,5 @@
 import logger from '../config/logger';
+import { canon } from './textCanon';
 
 /**
  * Compile an admin-supplied regex pattern with ReDoS guards.
@@ -51,6 +52,19 @@ export function compileUserRegex(pattern: string, label = 'user-regex', flags = 
 }
 
 /**
+ * How the name blacklist compiles a `regex` entry: the canonical form of the
+ * pattern, with the same guards as every other admin-supplied regex. The admin
+ * write path and the cache load both call this, so an entry the cache would skip
+ * is refused when it is saved instead of being stored and silently never matched.
+ */
+export function compileNameBlacklistRegex(pattern: string): RegExp | null {
+  // 'iu' so Unicode boundaries / property escapes behave when matching the
+  // canon()ed candidate; compileUserRegex falls back to 'i' if the pattern is
+  // invalid only under 'u' (preserving previously-working admin entries).
+  return compileUserRegex(canon(pattern), 'nameBlacklist', 'iu');
+}
+
+/**
  * Hard cap on the input length fed to a user-defined regex. Even a guarded
  * pattern degrades on very long input; moderated text (messages/usernames) is
  * short, so truncating before matching bounds the worst case with no real cost.
@@ -59,4 +73,17 @@ export const MAX_REGEX_INPUT = 2000;
 
 export function clampRegexInput(input: string): string {
   return input.length > MAX_REGEX_INPUT ? input.slice(0, MAX_REGEX_INPUT) : input;
+}
+
+export const UNUSABLE_BLACKLIST_REGEX = 'Invalid or unsafe regex pattern (too long, does not compile, or nests quantifiers)';
+
+export const BLACKLIST_MATCH_TYPES = ['exact', 'contains', 'regex'] as const;
+
+export function isBlacklistMatchType(value: unknown): value is (typeof BLACKLIST_MATCH_TYPES)[number] {
+  return (BLACKLIST_MATCH_TYPES as readonly unknown[]).includes(value);
+}
+
+/** The one rule every blacklist write path applies: a regex entry the cache load would skip. */
+export function isUnusableBlacklistEntry(pattern: string, matchType: string): boolean {
+  return matchType === 'regex' && !compileNameBlacklistRegex(pattern);
 }

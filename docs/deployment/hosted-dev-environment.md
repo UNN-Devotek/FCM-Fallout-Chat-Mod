@@ -15,7 +15,7 @@ which is **live and deployed** as of 2026-06-11.
    reviews **before** anything merges. (Policy — see [ci-cd-pipeline](../testing/ci-cd-pipeline.md)
    and the branch-protection note in [AGENTS.md](../../AGENTS.md).)
 2. Contributors can develop against a realistic dataset: **real** wiki/camp
-   reference data plus **fake** users, chat history, parties, and avatars.
+   reference data plus **fake** users, chat history, guilds, and avatars.
 3. Contributors can pull that dataset down (`pg_restore`) to a fully-local stack,
    **or** connect to the hosted dev DB / object store remotely.
 4. None of the above can expose confidential production data or compromise the
@@ -266,10 +266,10 @@ the first group verbatim and **generates** the second.
 
 **Generate fake — never copied from prod:**
 - `User` (+ `UserAlias`, `Device`, `Session`, `WorldSession`) — PII
-- `Message`, `PartyMessage`, `ServerMessage` — chat content
+- `Message`, `GuildMessage`, `ServerMessage` — chat content
 - `Report`, `PlayerReport`, `Ban`, `BanEvidence`, `AuditLog`, `StaffApplication`
   — moderation / evidence (the most sensitive data in the system)
-- `Party`, `PartyMember`, `PartyInvite`, `Block` — private social graph
+- `Guild`, `GuildMember`, `GuildInvite`, `GuildApplication`, `Block` — private social graph
 - Object store: avatars (regenerate placeholders); **evidence bucket never touched**
 
 Anything not listed above defaults to **fake/empty** until explicitly classified
@@ -286,7 +286,8 @@ dataset and a portable dump artifact.
    from prod (read-only) or from the existing dev DB.
 2. Generate fake users (extends the existing `SIM_NAMES` set in
    [`simUsers.ts`](../../backend/src/routes/simUsers.ts) + `faker`), fake chat
-   history across channels, fake parties and memberships.
+   history across channels, fake guilds and memberships (`SEED_GUILD_COUNT`, one guild per
+   user, the first extra member an Officer).
 3. Mirror only the **public** object-store prefixes (wiki/camp images) into
    `minio-dev`; generate placeholder avatars. Never touch the evidence bucket.
 4. Emit a sanitized `dev-seed.dump` artifact that contributors `pg_restore` into

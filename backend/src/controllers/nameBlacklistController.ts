@@ -13,8 +13,10 @@ import prisma from '../config/prisma';
 import { createError } from '../middleware/errorHandler';
 import logger from '../config/logger';
 import { refreshBlacklist } from '../services/nameBlacklistService';
+import { judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { BLACKLIST_MATCH_TYPES, UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry } from '../utils/safeRegex';
 
-const matchTypeEnum = z.enum(['exact', 'contains', 'regex']);
+const matchTypeEnum = z.enum(BLACKLIST_MATCH_TYPES);
 
 const createSchema = z.object({
   pattern: z.string().min(1).max(128),
@@ -47,10 +49,7 @@ export async function createBlacklistEntry(req: Request, res: Response, next: Ne
     const parsed = createSchema.safeParse(req.body);
     if (!parsed.success) return next(createError(400, parsed.error.issues[0]?.message ?? 'Invalid body'));
     const { pattern, matchType, enabled, note } = parsed.data;
-    // Validate regex compiles before persisting.
-    if (matchType === 'regex') {
-      try { new RegExp(pattern, 'i'); } catch { return next(createError(400, 'Invalid regex pattern')); }
-    }
+    if (isUnusableBlacklistEntry(pattern, matchType)) return next(createError(400, UNUSABLE_BLACKLIST_REGEX));
     const entry = await runRequiredMutation('moderation', '45fc5e132a8ac520c7e7878d', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.create({
       data: {
         pattern,
@@ -83,9 +82,9 @@ export async function updateBlacklistEntry(req: Request, res: Response, next: Ne
     const { id } = paramsOf(req);
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) return next(createError(400, parsed.error.issues[0]?.message ?? 'Invalid body'));
-    if (parsed.data.matchType === 'regex' && parsed.data.pattern) {
-      try { new RegExp(parsed.data.pattern, 'i'); } catch { return next(createError(400, 'Invalid regex pattern')); }
-    }
+    const verdict = await judgeBlacklistUpdate(id, { pattern: parsed.data.pattern, matchType: parsed.data.matchType });
+    if (verdict === 'missing') return next(createError(404, 'Entry not found'));
+    if (verdict === 'unusable') return next(createError(400, UNUSABLE_BLACKLIST_REGEX));
     const entry = await runRequiredMutation('moderation', '52df43365ef39765ebdd89e7', { stage: 'primary-write-unconfirmed', rowId: id }, () => prisma.nameBlacklistEntry.update({
       where: { id },
       data: {

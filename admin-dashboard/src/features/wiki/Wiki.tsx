@@ -102,7 +102,7 @@ const WIKI_SECTIONS: WikiSection[] = [
           <P t={t}>
             Fallout Chat Mod is a community chat overlay for Fallout 76. It runs as a
             transparent window on top of your game, connecting you to the community
-            channels, Discord bridge, and party system without touching any game files.
+            channels, Discord bridge, and guild system without touching any game files.
           </P>
           <P t={t}>
             To get started: install the overlay, launch it, and log in with Discord.
@@ -243,7 +243,7 @@ const WIKI_SECTIONS: WikiSection[] = [
         { key: 'Page Down',    action: 'Next channel tab' },
         { key: 'Page Up',      action: 'Previous channel tab' },
         { key: 'Home',         action: 'Open Settings panel' },
-        { key: '\\',           action: 'Jump to most recent party' },
+        { key: '(unbound)',    action: 'Open guild chat', note: 'Bind it in Settings → Keybinds (guildChat)' },
         { key: '/',            action: 'Jump to Fallout 76 (General) tab' },
         { key: 'Escape',       action: 'Close chat input (while typing)' },
         { key: 'Tab / Up / Down', action: 'Navigate command autocomplete' },

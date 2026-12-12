@@ -25,6 +25,41 @@ class MockXscal {
     public static var ordinarySendCount(default, null):Int = 0;
     public static var lastChatBody(default, null):String = "";
     public static var giveawayMode:Bool = false;
+    /** Simulated relay PM support: `/w` and `/re` answer privately and deliver PM events. */
+    public static var pmMode:Bool = false;
+    /** The relay's PM capability gate; PM events reach only widgets at or above it. */
+    public static var pmGateVersion:String = "2.10.155";
+    public static var lastClientVersion(default, null):String = "";
+    public static var lastPmBody(default, null):String = "";
+    public static var lastPmChannel(default, null):String = "";
+    public static var pmCommandCount(default, null):Int = 0;
+    public static var pmEventsDelivered(default, null):Int = 0;
+    static var pmPartner:String = "";
+    /** Simulated relay guild chat: `/c` answers privately and guild rows arrive as private events. */
+    public static var guildMode:Bool = false;
+    /** The relay's guild capability gate; guild events reach only widgets at or above it. */
+    public static var guildGateVersion:String = "2.10.156";
+    public static var lastGuildBody(default, null):String = "";
+    public static var lastGuildChannel(default, null):String = "";
+    public static var guildCommandCount(default, null):Int = 0;
+    public static var guildEventsDelivered(default, null):Int = 0;
+    /** Simulated relay guild system (`/guild ...`): membership, pending count and the commands seen. */
+    public static var guildSystemMember:Bool = true;
+    public static var guildSystemTag:String = "VT";
+    public static var guildSystemName:String = "Vault Tec";
+    public static var guildSystemPending:Int = 0;
+    public static var guildSystemMotd:String = "Raid at 8";
+    /** Applicants in arrival order; the first `guildSystemPending` not yet approved are listed. */
+    static var GUILD_APPLICANT_POOL:Array<String> = ["Dee", "Eli", "Fay", "Gus", "Hal"];
+    public static var guildSystemApproved:Array<String> = [];
+    /** Staff identity (canMuteUser) and the guild tags this moderator muted on the relay. */
+    public static var authCanModerate:Bool = false;
+    public static var guildObserverMuted:Array<String> = [];
+    public static var observedGuildDelivered(default, null):Int = 0;
+    public static var lastGuildSystemBody(default, null):String = "";
+    public static var guildSystemCommandCount(default, null):Int = 0;
+    public static var guildViewRequestCount(default, null):Int = 0;
+    public static var guildViewsDelivered(default, null):Int = 0;
     public static var eventMode:Bool = false;
     /** Ordinary sends containing this phrase get the relay's synchronous automod rejection. */
     public static var blockedPhrase:String = "";
@@ -62,6 +97,12 @@ class MockXscal {
     static var nextServerRoom:Int = 0;
 
     public static function resetEvents():Void {
+        lastPmBody = ""; lastPmChannel = ""; pmCommandCount = 0; pmEventsDelivered = 0; pmPartner = "";
+        lastGuildBody = ""; lastGuildChannel = ""; guildCommandCount = 0; guildEventsDelivered = 0;
+        guildSystemMember = true; guildSystemTag = "VT"; guildSystemName = "Vault Tec"; guildSystemPending = 0;
+        guildSystemMotd = "Raid at 8"; lastGuildSystemBody = ""; guildSystemCommandCount = 0;
+        guildSystemApproved = []; authCanModerate = false; guildObserverMuted = []; observedGuildDelivered = 0;
+        guildViewRequestCount = 0; guildViewsDelivered = 0;
         scenarioEvents = [];
         cursor = 0;
         pollCount = 0;
@@ -79,6 +120,247 @@ class MockXscal {
     public static function enqueueEvent(event:Dynamic):Void {
         if (scenarioEvents == null) scenarioEvents = [];
         scenarioEvents.push(event);
+    }
+
+    /** Numeric dotted-version comparison, mirroring the relay's capability gate. */
+    static function versionAtLeast(version:String, minimum:String):Bool {
+        var a = version == null ? [] : version.split(".");
+        var b = minimum.split(".");
+        for (i in 0...Std.int(Math.max(a.length, b.length))) {
+            var x = i < a.length ? Std.parseInt(a[i]) : 0;
+            var y = i < b.length ? Std.parseInt(b[i]) : 0;
+            if (x == null || y == null) return false;
+            if (x != y) return x > y;
+        }
+        return true;
+    }
+
+    /** True when the connected widget passes the relay's PM capability gate. */
+    public static function widgetReceivesPms():Bool {
+        return versionAtLeast(lastClientVersion, pmGateVersion);
+    }
+
+    /** True when the connected widget passes the relay's guild capability gate. */
+    public static function widgetReceivesGuild():Bool {
+        return versionAtLeast(lastClientVersion, guildGateVersion);
+    }
+
+    /** One relay guild row as the real relay builds it (private system carrier). */
+    /**
+     * Supporter cosmetics the relay appends to a guild/PM carrier (same keys as public rows).
+     * The simulated player has them, so their own guild rows carry them too.
+     */
+    public static inline var SUPPORTER_COSMETICS:String = ";n=%23ff8800;s=1;c=%2300ccff;t=VIP";
+
+    static function guildEvent(id:Int, messageId:String, direction:String, sender:String, body:String,
+            history:Bool, cosmetics:String = ""):Dynamic {
+        return {kind:"chat.message", id:id, messageId:messageId, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:body,
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";gm=" + direction
+                + ";gn=" + StringTools.urlEncode(sender) + (history ? ";gh=1" : "") + cosmetics};
+    }
+
+    /** The relay's membership marker; dropped for widgets below the guild gate. */
+    public static function enqueueGuildState(member:Bool, tag:String = "", name:String = "", pending:Int = 0):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        guildEventsDelivered++;
+        guildSystemMember = member;
+        if (member) { guildSystemTag = tag; guildSystemName = name; }
+        guildSystemPending = pending;
+        var id = scenarioEvents.length + 1;
+        scenarioEvents.push({kind:"chat.message", id:id, messageId:"guild-state-" + id, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:"FCMCTL/1/GUILD-STATE",
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:(member
+                ? "FCMHUD/1;gs=1;gst=" + StringTools.urlEncode(tag) + ";gsn=" + StringTools.urlEncode(name)
+                : "FCMHUD/1;gs=0") + (pending > 0 ? ";gp=" + pending : "")});
+    }
+
+    static function jsonText(value:String):String {
+        var out = new StringBuf();
+        out.add('"');
+        for (i in 0...value.length) {
+            var c = value.charAt(i);
+            if (c == '"' || c == "\\") out.add("\\" + c);
+            else out.add(c);
+        }
+        out.add('"');
+        return out.toString();
+    }
+
+    /** One relay guild view, split into `parts` events like the relay's size budget does. */
+    public static function enqueueGuildView(view:String, rows:Array<Array<String>>, parts:Int = 1):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        var snapshot = "sim" + (scenarioEvents.length + 1);
+        var per = Std.int(Math.ceil(rows.length / parts));
+        for (index in 0...parts) {
+            var chunk = rows.slice(index * per, (index + 1) * per);
+            var encoded = [for (row in chunk) "[" + jsonText(row[0]) + "," + jsonText(row[1]) + "]"];
+            var body = "FCMGUILDVIEW/1;{\"v\":" + jsonText(view) + ",\"s\":" + jsonText(snapshot)
+                + ",\"i\":" + index + ",\"n\":" + parts + ",\"r\":[" + encoded.join(",") + "]}";
+            var id = scenarioEvents.length + 1;
+            scenarioEvents.push({kind:"chat.message", id:id, messageId:"guild-view-" + id, channel:"system",
+                senderUserId:"system", senderDisplayName:"FCM", body:body,
+                createdAt:FcmFeedPlan.utcTimestamp(Date.now()), targetUserId:""});
+        }
+        guildViewsDelivered++;
+    }
+
+    /**
+     * Two-part roster and settings views whose parts arrive interleaved, as when the relay
+     * serves two quick view requests concurrently.
+     */
+    public static function enqueueInterleavedGuildViews(rosterText:String, settingsText:String):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        // Two views, and an older and a newer snapshot of SETTINGS, with their parts mixed.
+        var bodies = [
+            ["roster", "il-r", "0", "MEMBERS"], ["settings", "il-old", "0", "SETTINGS"],
+            ["settings", "il-s", "0", "SETTINGS"], ["roster", "il-r", "1", rosterText],
+            ["settings", "il-old", "1", "stale settings row"], ["settings", "il-s", "1", settingsText],
+        ];
+        for (part in bodies) {
+            var body = "FCMGUILDVIEW/1;{\"v\":" + jsonText(part[0]) + ",\"s\":" + jsonText(part[1])
+                + ",\"i\":" + part[2] + ",\"n\":2,\"r\":[[\"t\"," + jsonText(part[3]) + "]]}";
+            var id = scenarioEvents.length + 1;
+            scenarioEvents.push({kind:"chat.message", id:id, messageId:"guild-view-" + id, channel:"system",
+                senderUserId:"system", senderDisplayName:"FCM", body:body,
+                createdAt:FcmFeedPlan.utcTimestamp(Date.now()), targetUserId:""});
+        }
+        guildViewsDelivered += 2;
+    }
+
+    static function enqueueGuildSystemView(view:String):Void {
+        if (view == "roster") {
+            var rows:Array<Array<String>> = [];
+            var applicants = guildApplicants();
+            if (applicants.length > 0) {
+                rows.push(["h", "APPLICATIONS (" + applicants.length + ")"]);
+                for (name in applicants) rows.push(["a", name + ": let me in"]);
+                rows.push(["d", "/guild approve <name> | /guild deny <name>"]);
+            }
+            rows.push(["h", "MEMBERS 24/50 - 3 ONLINE"]);
+            rows.push(["o", "* Simulator76 (you) - Guild Master"]);
+            for (i in 0...23) rows.push([i < 2 ? "o" : "d", (i < 2 ? "* " : "  ") + "Member" + i + " - Member"]);
+            rows.push(["d", "/guild invite <name> | /guild kick <name>"]);
+            enqueueGuildView("roster", rows, 2);
+        } else if (view == "settings") {
+            enqueueGuildView("settings", [["h", "[" + guildSystemTag + "] " + guildSystemName],
+                ["h", "MESSAGE OF THE DAY"], ["a", guildSystemMotd], ["h", "COMMANDS"], ["d", "/guild motd <text>"]]);
+        } else {
+            var rows:Array<Array<String>> = [];
+            if (!guildSystemMember) {
+                rows.push(["h", "INVITES (1)"]);
+                rows.push(["a", "[EN] Enclave from Eve"]);
+            }
+            rows.push(["h", "GUILDS BY ACTIVITY"]);
+            rows.push(["a", "[VT] Vault Tec  24/50  9 active  Apply" + (guildSystemMember ? "  YOUR GUILD" : "  APPLY")]);
+            rows.push(["t", "[BOS] Brotherhood  4/50  2 active  Open" + (guildSystemMember ? "" : "  JOIN")]);
+            enqueueGuildView("directory", rows);
+        }
+    }
+
+    /** The applicants still waiting, named, so an approved player leaves the roster. */
+    static function guildApplicants():Array<String> {
+        var waiting = [for (name in GUILD_APPLICANT_POOL) if (guildSystemApproved.indexOf(name) < 0) name];
+        return waiting.slice(0, guildSystemPending);
+    }
+
+    /** Another guild's row as the relay sends it to staff; dropped when muted or for non-staff. */
+    public static function enqueueObservedGuild(messageId:String, from:String, tag:String, body:String):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild() || !authCanModerate || guildObserverMuted.indexOf(tag) >= 0) return;
+        observedGuildDelivered++;
+        var id = scenarioEvents.length + 1;
+        scenarioEvents.push({kind:"chat.message", id:id, messageId:messageId, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:body,
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";gm=obs;gn=" + StringTools.urlEncode(from)
+                + ";gt=" + StringTools.urlEncode(tag)});
+    }
+
+    /** Mirror the relay's `/guild` handler: run the command, push views and the marker, answer on g=. */
+    static function answerGuildSystem(body:String):String {
+        lastGuildSystemBody = body;
+        guildSystemCommandCount++;
+        var rest = StringTools.trim(body.substr(6));
+        var words = rest.split(" ");
+        var verb = words[0].toLowerCase();
+        if (verb == "view") {
+            guildViewRequestCount++;
+            enqueueGuildSystemView(words.length > 1 ? words[1] : "directory");
+            return "";
+        }
+        if (verb == "join" && !guildSystemMember) {
+            enqueueGuildState(true, "BOS", "Brotherhood", 0);
+            enqueueGuildSystemView("directory");
+            return "You joined [BOS] Brotherhood.";
+        }
+        if (verb == "leave" && guildSystemMember) {
+            if (rest.toLowerCase() != "leave confirm") return "Type /guild leave confirm to leave " + guildSystemName + ".";
+            guildSystemMember = false;
+            enqueueGuildSystemView("directory");
+            enqueueGuildState(false, "", "", 1);
+            return "You left " + guildSystemName + ".";
+        }
+        if (verb == "motd" && guildSystemMember) {
+            guildSystemMotd = StringTools.trim(rest.substr(4));
+            enqueueGuildSystemView("settings");
+            return "Message of the day saved.";
+        }
+        if (verb == "approve" && guildSystemMember && guildSystemPending > 0) {
+            var applicants = guildApplicants();
+            var wanted = words.length > 1 ? words[1].toLowerCase() : "";
+            var name = applicants[0];
+            for (candidate in applicants) if (candidate.toLowerCase() == wanted) name = candidate;
+            guildSystemApproved.push(name);
+            enqueueGuildState(true, guildSystemTag, guildSystemName, guildSystemPending - 1);
+            enqueueGuildSystemView("roster");
+            return name + " joined the guild.";
+        }
+        if (verb == "mute" || verb == "unmute" || verb == "muted") {
+            if (!authCanModerate) return "Only moderators can mute guild chats.";
+            if (verb == "muted") return guildObserverMuted.length == 0 ? "No guild chats are muted."
+                : "Muted: " + [for (tag in guildObserverMuted) "[" + tag + "]"].join(", ");
+            var tag = words.length > 1 ? words[1].toUpperCase() : "";
+            if (tag.length == 0) return "Usage: /guild " + verb + " <TAG>";
+            guildObserverMuted.remove(tag);
+            if (verb == "mute") guildObserverMuted.push(tag);
+            return "[" + tag + "] " + (verb == "mute" ? "is muted in your General feed." : "shows in your General feed again.");
+        }
+        return "Unknown guild command \"" + verb + "\". Guild commands: /guild help";
+    }
+
+    /** Deliver a guild row from another member; the relay gate drops it for older widgets. */
+    public static function enqueueIncomingGuild(messageId:String, from:String, body:String,
+            history:Bool = false, cosmetics:String = ""):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        if (!widgetReceivesGuild()) return;
+        guildEventsDelivered++;
+        scenarioEvents.push(guildEvent(scenarioEvents.length + 1, messageId, "in", from, body, history, cosmetics));
+    }
+
+    /** One relay PM event as the real relay builds it (private system carrier). */
+    static function pmEvent(id:Int, messageId:String, direction:String, peer:String, body:String,
+            history:Bool, cosmetics:String = ""):Dynamic {
+        return {kind:"chat.message", id:id, messageId:messageId, channel:"system",
+            senderUserId:"system", senderDisplayName:"FCM", body:body,
+            createdAt:FcmFeedPlan.utcTimestamp(Date.now()),
+            targetUserId:"FCMHUD/1;m=" + StringTools.urlEncode(messageId) + ";pm=" + direction
+                + ";pn=" + StringTools.urlEncode(peer) + (history ? ";ph=1" : "") + cosmetics};
+    }
+
+    /** Deliver a PM from another player; the relay gate drops it for older widgets. */
+    public static function enqueueIncomingPm(messageId:String, from:String, body:String,
+            history:Bool = false, cosmetics:String = ""):Void {
+        if (scenarioEvents == null) scenarioEvents = [];
+        pmPartner = from;
+        if (!widgetReceivesPms()) return;
+        pmEventsDelivered++;
+        scenarioEvents.push(pmEvent(scenarioEvents.length + 1, messageId, "in", from, body, history, cosmetics));
     }
 
     public static function enqueueServerHistory(room:String):Void {
@@ -134,8 +416,13 @@ class MockXscal {
             return response({success:true, runtime:"xScal Chat", version:"sim-1", protocol:1,
                 mode:"simulated", capabilities:["xscal-chat-interface"]});
         });
-        Reflect.setField(chat, "connect", function(_:Dynamic):String {
+        Reflect.setField(chat, "connect", function(args:Dynamic):String {
             connectCount++;
+            try {
+                var parsed:Dynamic = Std.isOfType(args, String) ? haxe.Json.parse(args) : args;
+                var version:Dynamic = parsed == null ? null : Reflect.field(parsed, "clientVersion");
+                if (version != null) lastClientVersion = Std.string(version);
+            } catch (_:Dynamic) {}
             SimLog.emit("CHAT connect accepted");
             if (!authReady) return response({success:true, status:"connecting", code:"connecting"});
             return response({success:true, status:"authenticated", code:"connected"});
@@ -147,6 +434,7 @@ class MockXscal {
                 userId:"sim-relay-user", linkedUserId:"sim-linked-user", canRetryHudSend:authCanRetry,
                 canSendRoomDiagnostics:true};
             if (authAdvertisesLayout) Reflect.setField(state, "canSaveHudLayout", true);
+            if (authCanModerate) Reflect.setField(state, "canMuteUser", true);
             return response(state);
         });
         Reflect.setField(chat, "getConnectionState", function():String {
@@ -205,6 +493,57 @@ class MockXscal {
                         : "Giveaway started";
                 return response({success:true, messageId:messageId,
                     targetUserId:"FCMHUD/1;g=" + StringTools.urlEncode(feedback)});
+            }
+            if (guildMode && FcmGuildChat.guildCommand(body) == body && widgetReceivesGuild()) {
+                var guildFeedback = answerGuildSystem(body);
+                return response({success:true, messageId:messageId,
+                    targetUserId:guildFeedback.length > 0
+                        ? "FCMHUD/1;g=" + StringTools.urlEncode(guildFeedback) : "FCMHUD/1"});
+            }
+            if (guildMode && FcmGuildChat.command(body) == body) {
+                // Mirror the relay: send through guild chat, deliver the outgoing row with the sender's
+                // cosmetics and answer success with an empty carrier (no notice).
+                lastGuildBody = body;
+                lastGuildChannel = channel;
+                guildCommandCount++;
+                if (widgetReceivesGuild()) {
+                    guildEventsDelivered++;
+                    scenarioEvents.push(guildEvent(scenarioEvents.length + 1, "gm-" + messageId, "out",
+                        "Simulator76", StringTools.trim(body.substr(2)), false, SUPPORTER_COSMETICS));
+                }
+                return response({success:true, messageId:"gm-" + messageId, targetUserId:"FCMHUD/1"});
+            }
+            if (pmMode && FcmCommand.privateMessageCommand(body) == body) {
+                // Mirror the relay: resolve the name, deliver the outgoing row; only a refusal is
+                // answered on g= (a sent PM's row is its confirmation).
+                lastPmBody = body;
+                lastPmChannel = channel;
+                pmCommandCount++;
+                var reply = StringTools.startsWith(body, "/re");
+                var text = StringTools.trim(body.substr(reply ? 3 : 2));
+                var peer = "";
+                var feedback = "";
+                if (reply) {
+                    if (pmPartner.length == 0) feedback = "No one to reply to yet.";
+                    else peer = pmPartner;
+                } else {
+                    var space = text.indexOf(" ");
+                    var name = space > 0 ? text.substr(0, space) : "";
+                    text = space > 0 ? StringTools.trim(text.substr(space + 1)) : "";
+                    if (name.length == 0 || text.length == 0) feedback = "Usage: /w <name> <message>";
+                    else if (name.toLowerCase() == "nobody76") feedback = "No FCM player named " + name + ".";
+                    else peer = name;
+                }
+                if (peer.length > 0) {
+                    pmPartner = peer;
+                    if (widgetReceivesPms()) {
+                        pmEventsDelivered++;
+                        scenarioEvents.push(pmEvent(scenarioEvents.length + 1, "pm-" + messageId, "out",
+                            peer, text, false));
+                    }
+                }
+                return response({success:true, messageId:peer.length > 0 ? "pm-" + messageId : messageId,
+                    targetUserId:feedback.length > 0 ? "FCMHUD/1;g=" + StringTools.urlEncode(feedback) : "FCMHUD/1"});
             }
             if (eventMode && FcmEventCommands.command(body).length > 0) {
                 lastEventBody = body;

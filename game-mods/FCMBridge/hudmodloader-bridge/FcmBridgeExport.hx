@@ -1,6 +1,6 @@
 /** Pure rate/freshness policy. A heartbeat advances sequence, NEVER observationSequence. */
 class FcmBridgeExport {
-    public static inline var VERSION:String = "0.2.20";
+    public static inline var VERSION:String = "0.2.21";
     public static inline var BUILD:String = VERSION;
     public var sequence(default, null):Int = 0;
     public var observationSequence(default, null):Int = 1;
@@ -23,6 +23,7 @@ class FcmBridgeExport {
     var lastOwnName:String = "";
     var lastAliases:Array<String> = [];
     var lastSource:String = "none";
+    var publishBeforeHold:Bool = false;
     var clock:Void->Float;
     var sample:{mode:String, world:String, ownName:String, names:Array<String>, aliases:Array<String>, source:String} = null;
     #if bridge_perf
@@ -43,7 +44,12 @@ class FcmBridgeExport {
         var fresh = !inactive && ownName.length > 0 && state.fresh(now)
             && evidenceAt >= 0 && now - evidenceAt < 30000
             && (!holding || (world == lastWorld && now - lastObservation < 30000));
-        var mode = !fresh ? "inactive" : state.holding(now) ? "holding" : "active";
+        // The overlay accepts a holding document only for an observation it has
+        // already read as active. Coalescing, the write budget or a failed save
+        // can leave the newest observation unwritten when holding begins, so
+        // publish that pinned observation once, with its true age, before holding it.
+        publishBeforeHold = fresh && holding && observationSequence > lastSavedObservationSequence;
+        var mode = !fresh ? "inactive" : publishBeforeHold ? "active" : holding ? "holding" : "active";
         var names = !fresh ? [] : holding ? lastNames.copy() : state.names(now).slice(0, 24);
         var selfName = !fresh ? "" : holding ? lastOwnName : ownName;
         var aliases = !fresh ? [] : holding ? lastAliases.copy() : state.rosterAliases(now, selfName, accountName);
@@ -75,7 +81,8 @@ class FcmBridgeExport {
             provider == "xscal" ? 0 : observationSequence]);
         var establishingWriter = provider == "xscal" && successfulWrites == 1
             && observationSequence > lastSavedObservationSequence;
-        if (key == lastKey && now - lastSaved < 5000 && !establishingWriter) return false;
+        var unpublished = publishBeforeHold && observationSequence > lastSavedObservationSequence;
+        if (key == lastKey && now - lastSaved < 5000 && !establishingWriter && !unpublished) return false;
         lastAttempt = now;
         #if bridge_nameplate_probe
         // Fixed gate/error labels and bounded lifetime counters only. Keep the

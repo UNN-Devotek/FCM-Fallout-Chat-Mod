@@ -217,7 +217,7 @@ class FCMServerBridge extends MovieClip {
         var next = findManager();
         if (disposed) return;
         if (next != manager) {
-            detach(); state.reset(); manager = next;
+            detach(); state.restart(); manager = next;
             nameplatePresence.reset(); nameplatePainter.clear();
             if (manager != null) {
                 subscribe("MenuStackData"); subscribe("AccountInfoData");
@@ -235,7 +235,7 @@ class FCMServerBridge extends MovieClip {
         tickPhase = "roster reads";
         for (key in KEYS) try { observe(key, false); } catch (_:Dynamic) {}
         if (disposed) return;
-        if (identityChanged) { identityChanged = false; state.reset(); rosterReader.clear(); return; }
+        if (identityChanged) { identityChanged = false; state.restart(); rosterReader.clear(); return; }
         tickPhase = "settle";
         state.settle(now);
     }

@@ -20,7 +20,12 @@ describe('Discord bot-commands sticky help', () => {
       name: 'Common Commands',
       value: expect.stringContaining('/help'),
       inline: false,
+    }, {
+      name: 'Guild Commands',
+      value: expect.stringContaining('/c <message>'),
+      inline: false,
     }]);
+    expect(embed.data.fields[1].value).toContain('/guild roster');
     expect(embed.data.fields[0].value).toContain('/nukecodes');
     expect(embed.data.fields[0].value).toContain('/giveaway');
     expect(embed.data.fields[0].value).toContain('/apply');

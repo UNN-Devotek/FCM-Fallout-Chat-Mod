@@ -167,6 +167,19 @@ describe('chat identity alignment', () => {
   });
 });
 
+describe('guild chip placement', () => {
+  it('renders the [GUILD] chip before the supporter [tag], star and name in message rows', () => {
+    const component = readFileSync(resolve(__dirname, '..', 'ChatOverlay.tsx'), 'utf8');
+    const guild = component.indexOf('{guildEl}');
+    const tag = component.indexOf('{tagEl}', guild);
+    expect(guild).toBeGreaterThan(-1);
+    expect(tag).toBeGreaterThan(guild);
+    expect(component).toContain('const guildEl = <GuildChip tag={msg.guildTag} color={msg.guildColor}');
+    const css = readFileSync(resolve(__dirname, '..', 'nameEffects.css'), 'utf8');
+    expect(css.indexOf('.fcm-guild-tag')).toBeGreaterThan(-1);
+  });
+});
+
 describe('supporter effect readability', () => {
   it('gives each animated effect a stable, per-message phase', () => {
     const first = nameEffectMotion('glow-pulse', 'message-1');

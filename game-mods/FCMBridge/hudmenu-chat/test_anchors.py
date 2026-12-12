@@ -452,7 +452,8 @@ if widget_src:
         rebuild_body = rebuild_match.group(1)
         check("buildChannelTabs()" not in rebuild_body,
               "FCMChatWidget never overlays HUDButtons on the static tab strip")
-        check("renderSubTabs()" in rebuild_body,
+        # renderTabs() redraws the main and static sub-tab rows (GUILD and PM are main tabs).
+        check("renderTabs()" in rebuild_body or "renderSubTabs()" in rebuild_body,
               "FCMChatWidget rebuilds the static tab strip on world changes")
 
     check("hmacSha256Hex" not in widget_src,

@@ -116,6 +116,22 @@ describe('monotonic evidence and writer liveness', () => {
     const holding = new ExportCursor(); holding.accept(snapshot({ state: 'holding' }), 0);
     expect(holding.accept(snapshot({ sequence: 2, state: 'holding' }), 1000)).toBeNull();
   });
+  it('keeps holding live only for an observation it already read as active', () => {
+    // Bridge 0.2.20 and older could begin holding with an observation that write
+    // coalescing had not yet published. That stays not live, as invalid_export,
+    // even for later writes of the same observation.
+    const unread = new ExportCursor(); unread.accept(snapshot(), 0); unread.accept(snapshot({ sequence: 2 }), 1000);
+    expect(unread.accept(snapshot({ sequence: 3, observationSequence: 2, state: 'holding' }), 2000)).toBeNull();
+    expect(unread.inactiveReason(2000)).toBe('invalid_export');
+    expect(unread.accept(snapshot({ sequence: 4, observationSequence: 2 }), 3000)).toBeNull();
+    // Bridge 0.2.21 publishes the observation as active first, then holds it.
+    const published = new ExportCursor(); published.accept(snapshot(), 0); published.accept(snapshot({ sequence: 2 }), 1000);
+    expect(published.accept(snapshot({ sequence: 3, observationSequence: 2, observationAgeMs: 2000 }), 2000)).not.toBeNull();
+    expect(published.accept(snapshot({ sequence: 4, observationSequence: 2, observationAgeMs: 3000, state: 'holding' }), 3000)).not.toBeNull();
+    expect(published.accept(snapshot({ sequence: 5, observationSequence: 2, observationAgeMs: 9000 }), 9000)).not.toBeNull();
+    expect(published.current(29999)).not.toBeNull();
+    expect(published.current(30000)).toBeNull();
+  });
   it('accepts a fresh world, quarantines old worlds, and baselines new writer sessions', () => {
     const c = new ExportCursor(); c.accept(snapshot(), 0); c.accept(snapshot({ sequence: 2 }), 1000);
     expect(c.accept(snapshot({ sequence: 3, observationSequence: 2, worldGeneration: 'world-b' }), 2000)).not.toBeNull();
@@ -123,6 +139,75 @@ describe('monotonic evidence and writer liveness', () => {
     expect(c.accept(snapshot({ sessionId: 'session-b' }), 4000)).toBeNull();
     expect(c.accept(snapshot({ sessionId: 'session-b', sequence: 2 }), 5000)).not.toBeNull();
     expect(c.accept(snapshot({ sequence: 9, observationSequence: 9 }), 6000)).toBeNull();
+  });
+  it('keeps the previous session through a rebuilt-HUD handoff until the new session advances', () => {
+    const c = new ExportCursor(); c.accept(snapshot(), 0);
+    expect(c.accept(snapshot({ sequence: 2 }), 1000)).toMatchObject({ sessionId: 'session-a', sequence: 2 });
+    // The first document of a new session is only a baseline; the old evidence stays in force.
+    expect(c.accept(snapshot({ sessionId: 'session-b' }), 2000)).toMatchObject({ sessionId: 'session-a', sequence: 2 });
+    expect(c.accept(null, 2500)).toMatchObject({ sessionId: 'session-a' });
+    expect(c.accept(snapshot({ sessionId: 'session-b' }), 3000)).toMatchObject({ sessionId: 'session-a' });
+    expect(c.accept(snapshot({ sessionId: 'session-b', sequence: 2 }), 4000)).toMatchObject({ sessionId: 'session-b', sequence: 2 });
+    // The replaced session is retired for good.
+    expect(c.accept(snapshot({ sequence: 3 }), 5000)).toBeNull();
+    expect(c.inactiveReason(5000)).toBe('invalid_export');
+  });
+  it('bounds the handoff by five seconds and by the evidence deadline of the previous session', () => {
+    const slow = new ExportCursor(); slow.accept(snapshot(), 0); slow.accept(snapshot({ sequence: 2 }), 1000);
+    expect(slow.accept(snapshot({ sessionId: 'session-b' }), 2000)).not.toBeNull();
+    expect(slow.current(6999)).toMatchObject({ sessionId: 'session-a' });
+    expect(slow.current(7000)).toBeNull();
+    expect(slow.inactiveReason(7000)).toBe('invalid_export');
+    // A new session that advances only after the handoff ended still attaches on its own.
+    expect(slow.accept(snapshot({ sessionId: 'session-b', sequence: 2 }), 8000)).toMatchObject({ sessionId: 'session-b' });
+
+    const aged = new ExportCursor(); aged.accept(snapshot(), 0);
+    aged.accept(snapshot({ sequence: 2, observationSequence: 2, observationAgeMs: 28000 }), 1000);
+    expect(aged.accept(snapshot({ sessionId: 'session-b' }), 2000)).not.toBeNull();
+    expect(aged.current(2999)).not.toBeNull();
+    expect(aged.current(3000)).toBeNull();
+
+    const stalled = new ExportCursor(); stalled.accept(snapshot(), 0); stalled.accept(snapshot({ sequence: 2 }), 1000);
+    expect(stalled.accept(snapshot({ sessionId: 'session-b' }), 29000)).not.toBeNull();
+    expect(stalled.current(29999)).not.toBeNull();
+    expect(stalled.current(30000)).toBeNull();
+  });
+  it('gives no handoff to a new session that is inactive, holding, nameless, invalid or was not preceded by a live one', () => {
+    const live = () => { const c = new ExportCursor(); c.accept(snapshot(), 0); c.accept(snapshot({ sequence: 2 }), 1000); return c; };
+    let c = live();
+    expect(c.accept(snapshot({ sessionId: 'session-b', state: 'inactive', ownName: '', names: [] }), 2000)).toBeNull();
+    expect(c.inactiveReason(2000)).toBe('explicit_inactive');
+    c = live();
+    expect(c.accept(snapshot({ sessionId: 'session-b', state: 'holding' }), 2000)).toBeNull();
+    c = live();
+    expect(c.accept(snapshot({ sessionId: 'session-b', ownName: ' ' }), 2000)).toBeNull();
+    // The old session's own inactive document is still an immediate leave.
+    c = live();
+    expect(c.accept(snapshot({ sequence: 3, state: 'inactive' }), 2000)).toBeNull();
+    expect(c.accept(snapshot({ sessionId: 'session-b' }), 3000)).toBeNull();
+    // A handoff ends at once when the new session goes inactive, holds, or the old writer returns.
+    c = live(); c.accept(snapshot({ sessionId: 'session-b' }), 2000);
+    expect(c.accept(snapshot({ sessionId: 'session-b', sequence: 2, state: 'inactive' }), 3000)).toBeNull();
+    expect(c.inactiveReason(3000)).toBe('explicit_inactive');
+    c = live(); c.accept(snapshot({ sessionId: 'session-b' }), 2000);
+    expect(c.accept(snapshot({ sessionId: 'session-b', sequence: 2, state: 'holding' }), 3000)).toBeNull();
+    c = live(); c.accept(snapshot({ sessionId: 'session-b' }), 2000);
+    expect(c.accept(snapshot({ sequence: 3 }), 3000)).toBeNull();
+    expect(c.current(3000)).toBeNull();
+    c = live(); c.accept(snapshot({ sessionId: 'session-b' }), 2000);
+    expect(c.accept(snapshot({ sessionId: 'session-b', names: ['Other'] }), 3000)).toBeNull();
+    c = live(); c.accept(snapshot({ sessionId: 'session-b', sequence: 5 }), 2000);
+    expect(c.accept(snapshot({ sessionId: 'session-b', sequence: 4 }), 3000)).toBeNull();
+    expect(c.current(3000)).toBeNull();
+    c = live(); c.accept(snapshot({ sessionId: 'session-b' }), 2000);
+    expect(c.accept(snapshot({ sessionId: 'session-b', sequence: 2, names: ['Other'] }), 3000)).toBeNull();
+    expect(c.current(3000)).toBeNull();
+    // A third session during a handoff does not chain it.
+    c = live(); c.accept(snapshot({ sessionId: 'session-b' }), 2000);
+    expect(c.accept(snapshot({ sessionId: 'session-c' }), 3000)).toBeNull();
+    // An expired previous session has nothing to hand off.
+    c = live();
+    expect(c.accept(snapshot({ sessionId: 'session-b' }), 31000)).toBeNull();
   });
   it('accounts for time spent awaiting a read before accepting newer evidence', () => {
     const c = new ExportCursor(); c.accept(snapshot(), 0);
@@ -169,6 +254,34 @@ describe('bounded asynchronous watcher lifecycle', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(onSnapshot).toHaveBeenCalledTimes(2);
     expect(onInactive).not.toHaveBeenCalled();
+    watcher.stop();
+  });
+  it('publishes a rebuilt-HUD session without leaving, and leaves when the new session never advances', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(0);
+    let value = snapshot();
+    const onSnapshot = vi.fn(), onInactive = vi.fn();
+    const watcher = watchExports({ environment: 'dev',
+      discover: async () => [{ root: '/game', relative: 'x.json', provider: 'zfe' }],
+      read: async () => value ? JSON.stringify(value) : null, onSnapshot, onInactive });
+    await vi.advanceTimersByTimeAsync(1000);
+    value = snapshot({ sequence: 2 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onSnapshot).toHaveBeenCalledOnce();
+    value = snapshot({ sessionId: 'session-b' });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(onSnapshot).toHaveBeenCalledOnce();
+    expect(onInactive).not.toHaveBeenCalled();
+    value = snapshot({ sessionId: 'session-b', sequence: 2 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onInactive).not.toHaveBeenCalled();
+    expect(onSnapshot).toHaveBeenCalledTimes(2);
+    expect(onSnapshot.mock.calls[1][0]).toMatchObject({ sessionId: 'session-b', sequence: 2 });
+    value = snapshot({ sessionId: 'session-c' });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(onInactive).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(onInactive).toHaveBeenCalledOnce();
+    expect(onInactive).toHaveBeenCalledWith('invalid_export');
     watcher.stop();
   });
   it('pins non-empty provider paths for the game session instead of relaunching discovery', async () => {

@@ -1,8 +1,8 @@
 const {execFileSync}=require('node:child_process'),path=require('node:path');
-test('a real party accept callback rolls its tentative invite update back on the authoritative full-party refusal',()=>{
+test('a real guild invite accept rolls back under the row lock on the authoritative full-guild refusal',()=>{
  const results=JSON.parse(execFileSync(process.execPath,[path.join(__dirname,'setup/primary-mutations-fixtures.cjs')],{timeout:30000,maxBuffer:3*1024*1024,env:{...process.env,NODE_ENV:'test'}})).results;
- const result=results.find(value=>value.label==='party-invite-full-known-rollback');
- expect(result.facts).toMatchObject({inviteStatementResolved:true,rollbackConfirmed:true,inviteRemainsPending:true,publicStatus:409});
+ const result=results.find(value=>value.label==='guild-invite-full-known-rollback');
+ expect(result.facts).toMatchObject({rowLockTaken:true,memberWritten:false,rollbackConfirmed:true,inviteRemainsPending:true,publicStatus:409});
  expect(result.phase).toBe('drained');expect(result.failures).toEqual([]);
 },35000);
 

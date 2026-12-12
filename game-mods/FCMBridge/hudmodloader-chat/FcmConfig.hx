@@ -81,6 +81,8 @@ class FcmConfig {
     public var chanColorInfests:Int = 0x5ABD0A;   // Infests
     public var chanColorRaids:Int   = 0xCE0909;   // Raids
     public var chanColorServer:Int  = 0xECBB51;   // Server / world (Fallout 76 parent)
+    public var chanColorPm:Int      = 0xE38AFF;   // Private messages (whisper colour)
+    public var chanColorGuild:Int   = 0x5FD3A5;   // Guild chat
 
     // ── Limits ─────────────────────────────────────────────────────────────────
     // Keep the complete bounded subscribe backfill: up to 15 rows per static channel
@@ -294,6 +296,8 @@ class FcmConfig {
             case "infests": return chanColorInfests;
             case "raids":   return chanColorRaids;
             case "server":  return chanColorServer;
+            case "pm":      return chanColorPm;
+            case "guild":   return chanColorGuild;
         }
         return channelTagColor;
     }
@@ -371,6 +375,32 @@ class FcmConfig {
 
     public static function hudTransportHasStar(wire:String):Bool {
         return hudTransportValue(wire, "s") == "1";
+    }
+
+    /**
+     * Guild tags are 2-5 characters of A-Z/0-9 (server-validated). Re-validate on the
+     * HUD so a malformed carrier can never inject arbitrary text before the name.
+     */
+    public static function validGuildTag(tag:String):String {
+        if (tag == null) return "";
+        return ~/^[A-Z0-9]{2,5}$/.match(tag) ? tag : "";
+    }
+
+    /** Guild colour accompanies a valid guild tag only; anything else is dropped. */
+    public static function validGuildColor(tag:String, color:String):String {
+        return validGuildTag(tag).length > 0 && parseHexColor(color, -1) >= 0 ? color : "";
+    }
+
+    /**
+     * Guild tag rides on `gt=`. The single-letter `g=` key is the private command-feedback
+     * line in send ACKs, so it must never carry the tag (older widgets would show it).
+     */
+    public static function hudTransportGuildTag(wire:String):String {
+        return validGuildTag(hudTransportValue(wire, "gt"));
+    }
+
+    public static function hudTransportGuildColor(wire:String):String {
+        return validGuildColor(hudTransportGuildTag(wire), hudTransportValue(wire, "gc"));
     }
 
     /**
@@ -542,6 +572,9 @@ class FcmConfig {
             case "infests": return "Infests";
             case "raids":   return "Raids";
             case "server":  return canModerate ? "Your server" : "Server";
+            case "pm":      return "PM";
+            case "guild":   return "Guild";
+            case "guildobs": return "Guild";
         }
         var lo:String = s.toLowerCase();
         return lo.charAt(0).toUpperCase() + lo.substr(1);

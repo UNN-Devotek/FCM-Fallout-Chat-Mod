@@ -6,6 +6,8 @@ import { getCommunityStats, type StatsRange } from '../services/communityStatsSe
 import { searchEntries } from '../services/wikiCatalogService';
 import { searchCampItems } from '../services/campService';
 import { refreshBlacklist } from '../services/nameBlacklistService';
+import { judgeBlacklistUpdate } from '../services/nameBlacklistGuard';
+import { UNUSABLE_BLACKLIST_REGEX, isUnusableBlacklistEntry } from '../utils/safeRegex';
 import { resetCache, invalidateSettingsCache } from '../services/autoModService';
 import { invalidateAiModerationCache } from '../services/aiModerationService';
 import { invalidateVoiceCache } from '../services/voiceService';
@@ -14,6 +16,7 @@ import { invalidateRulesCache } from '../services/autoModEngine';
 import { downloadEvidence } from '../services/banEvidenceStorage';
 import { createBan, deleteMessageById, kickUser, muteUser, reverseBan, unmuteUser } from '../services/moderationActionsService';
 import { getClientCount, snapshotActiveClients } from '../websocket/handlers';
+import { summarizeGuilds } from '../services/guilds/guildService';
 import { installLegacyActionAdapter, LEGACY_ACTIONS } from './tools/actionCatalog';
 import type { McpActor } from './actor';
 import type { Prisma } from '@prisma/client';
@@ -43,7 +46,7 @@ const readAdapters: Record<string, (input: Input, actor: McpActor) => Promise<un
   'users.search': async input => prisma.user.findMany({ where: { OR: [{ username: { contains: text(input, 'q'), mode: 'insensitive' } }, { discordUsername: { contains: text(input, 'q'), mode: 'insensitive' } }, { discordDisplayName: { contains: text(input, 'q'), mode: 'insensitive' } }] }, take: 20, select: { id: true, username: true, discordUsername: true, discordDisplayName: true, isBanned: true, isMuted: true } }),
   'messages.list': async input => (await prisma.message.findMany({ where: { channelId: text(input, 'channelId') }, orderBy: { createdAt: 'desc' }, take: optionalNumber(input, 'limit') ?? 50, select: { id: true, content: true, userId: true, channelId: true, source: true, createdAt: true, isDeleted: true } })).reverse(),
   'messages.search': async input => prisma.message.findMany({ where: { content: { contains: text(input, 'q'), mode: 'insensitive' }, ...(optionalText(input, 'channelId') ? { channelId: optionalText(input, 'channelId') } : {}), isDeleted: false }, orderBy: { createdAt: 'desc' }, take: optionalNumber(input, 'limit') ?? 50, select: { id: true, content: true, userId: true, channelId: true, source: true, createdAt: true } }),
-  'parties.list': async () => prisma.party.findMany({ where: { isDeleted: false }, orderBy: { lastMessageAt: 'desc' }, take: 100, select: { id: true, name: true, color: true, isPrivate: true, category: true, description: true, maxMembers: true, lastMessageAt: true, createdAt: true } }),
+  'guilds.list': async () => summarizeGuilds(100),
   'releases.list': async () => prisma.release.findMany({ orderBy: { publishedAt: 'desc' }, take: 20, select: { id: true, version: true, downloadUrl: true, releaseNotes: true, publishedAt: true, downloadCount: true } }),
   'audit.list': async input => prisma.auditLog.findMany({ where: { ...(optionalText(input, 'actor') ? { actorId: optionalText(input, 'actor') } : {}), ...(optionalText(input, 'action') ? { action: { contains: optionalText(input, 'action'), mode: 'insensitive' } } : {}), ...(optionalText(input, 'from') || optionalText(input, 'to') ? { createdAt: { ...(optionalText(input, 'from') ? { gte: new Date(optionalText(input, 'from')!) } : {}), ...(optionalText(input, 'to') ? { lte: new Date(optionalText(input, 'to')!) } : {}) } } : {}) }, orderBy: { createdAt: 'desc' }, take: optionalNumber(input, 'limit') ?? 50, select: { id: true, action: true, actorId: true, targetId: true, detail: true, createdAt: true } }),
   'reports.list': async input => prisma.report.findMany({ where: { ...(optionalText(input, 'status') ? { status: optionalText(input, 'status') as 'open' | 'resolved' | 'dismissed' } : {}) }, orderBy: { createdAt: 'desc' }, take: optionalNumber(input, 'limit') ?? 50, select: { id: true, reporterUserId: true, targetUserId: true, reason: true, status: true, createdAt: true, resolvedAt: true } }),
@@ -154,7 +157,7 @@ const writeAdapters: Record<string, (input: Input, actor: McpActor) => Promise<u
   'automod-rules.delete': async input => { await runRequiredMutation('moderation', '25b4cb14e103c7b06dfbbb5e', { stage: 'primary-write-unconfirmed' }, () => prisma.autoModRule.delete({ where: { id: text(input, 'ruleId') } }), isPrismaAtomicRefusal, undefined, undefined); invalidateRulesCache(); return { deleted: true }; },
   'automod-rules.toggle': async input => { const row = await runRequiredMutation('moderation', 'eea598f8907b00c8cfbb63fd', { stage: 'primary-write-unconfirmed' }, () => prisma.autoModRule.update({ where: { id: text(input, 'ruleId') }, data: { enabled: input.enabled as boolean }, select: { id: true, enabled: true } }), isPrismaAtomicRefusal, undefined, undefined); invalidateRulesCache(); return row; },
   'name-blacklist.add': async input => {
-    if (optionalText(input, 'matchType') === 'regex') new RegExp(text(input, 'pattern'), 'i');
+    if (isUnusableBlacklistEntry(text(input, 'pattern').trim(), optionalText(input, 'matchType') ?? 'exact')) throw new Error(UNUSABLE_BLACKLIST_REGEX);
     const result = await (<PreparedArgs extends Parameters<typeof prisma.nameBlacklistEntry.create>[0]>(preparedArgs: PreparedArgs) => runRequiredMutation('moderation', '12ff1b047a764d8094e4f994', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.create(preparedArgs), isPrismaAtomicRefusal, undefined, undefined))({ data: { pattern: text(input, 'pattern').trim(), matchType: optionalText(input, 'matchType') ?? 'exact' }, select: { id: true, pattern: true, matchType: true, createdAt: true } });
     await refreshBlacklist().catch(() => logger.warn({ action: 'mcp_blacklist_refresh', outcome: 'deferred' }, 'Blacklist cache refresh failed after committed add'));
     return result;
@@ -165,7 +168,8 @@ const writeAdapters: Record<string, (input: Input, actor: McpActor) => Promise<u
     return { deleted: true };
   },
   'name-blacklist.update': async input => {
-    if (optionalText(input, 'matchType') === 'regex' && optionalText(input, 'pattern')) new RegExp(optionalText(input, 'pattern')!, 'i');
+    // A missing entry is left to the update below, which reports it as before.
+    if (await judgeBlacklistUpdate(text(input, 'entryId'), { pattern: optionalText(input, 'pattern'), matchType: optionalText(input, 'matchType') }) === 'unusable') throw new Error(UNUSABLE_BLACKLIST_REGEX);
     const result = await runRequiredMutation('moderation', '7b19b19995e5356b1236aaf0', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.update({ where: { id: text(input, 'entryId') }, data: { ...(optionalText(input, 'pattern') !== undefined ? { pattern: optionalText(input, 'pattern') } : {}), ...(optionalText(input, 'matchType') !== undefined ? { matchType: optionalText(input, 'matchType') } : {}), ...(optionalBoolean(input, 'enabled') !== undefined ? { enabled: optionalBoolean(input, 'enabled') } : {}), ...('note' in input ? { note: input.note as string | null } : {}) } }), isPrismaAtomicRefusal, undefined, undefined);
     await refreshBlacklist().catch(() => logger.warn({ action: 'mcp_blacklist_refresh', outcome: 'deferred' }, 'Blacklist cache refresh failed after committed update')); return result;
   },

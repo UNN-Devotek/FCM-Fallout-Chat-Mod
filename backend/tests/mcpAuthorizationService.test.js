@@ -80,7 +80,7 @@ describe('mcpAuthorizationService', () => {
     expect(stored.refreshTokenExpiresAt.getTime() - now.getTime()).toBe(86400000);
   });
 
-  it('defaults grants to a 72-hour absolute refresh lifetime', async () => {
+  it('defaults grants to a 30-day absolute refresh lifetime', async () => {
     prisma.mcpOAuthCode.updateMany.mockResolvedValue({ count: 1 });
     prisma.mcpOAuthCode.findUnique.mockResolvedValue({ clientId: 'client-a', discordId: '42',
       resource: 'https://falloutchatmod.com/mcp', scopes: ['fcm:read'] });
@@ -89,10 +89,10 @@ describe('mcpAuthorizationService', () => {
     await svc.exchangeAuthorizationCode({ code: 'code', clientId: 'client-a', redirectUri: client.redirectUris[0],
       resource: 'https://falloutchatmod.com/mcp', codeVerifier: verifier });
     const stored = prisma.mcpOAuthGrant.create.mock.calls[0][0].data;
-    expect(stored.refreshTokenExpiresAt.getTime() - now.getTime()).toBe(72 * 60 * 60 * 1000);
+    expect(stored.refreshTokenExpiresAt.getTime() - now.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
   });
 
-  it('caps an oversized refresh lifetime at 72 hours', async () => {
+  it('caps an oversized refresh lifetime at 30 days', async () => {
     prisma.mcpOAuthCode.updateMany.mockResolvedValue({ count: 1 });
     prisma.mcpOAuthCode.findUnique.mockResolvedValue({ clientId: 'client-a', discordId: '42',
       resource: 'https://falloutchatmod.com/mcp', scopes: ['fcm:read'] });
@@ -101,7 +101,7 @@ describe('mcpAuthorizationService', () => {
     await svc.exchangeAuthorizationCode({ code: 'code', clientId: 'client-a', redirectUri: client.redirectUris[0],
       resource: 'https://falloutchatmod.com/mcp', codeVerifier: verifier });
     const stored = prisma.mcpOAuthGrant.create.mock.calls[0][0].data;
-    expect(stored.refreshTokenExpiresAt.getTime() - now.getTime()).toBe(72 * 60 * 60 * 1000);
+    expect(stored.refreshTokenExpiresAt.getTime() - now.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
   });
 
   it('binds authorization codes to the exact redirect URI', async () => {
@@ -257,6 +257,143 @@ describe('mcpAuthorizationService', () => {
     await expect(service().refresh({ refreshToken: raw, clientId: 'client-a', resource: 'https://falloutchatmod.com/mcp' }))
       .rejects.toMatchObject({ code: 'invalid_grant' });
     expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { familyId: 'family', revokedAt: null } }));
+  });
+
+  describe('repeating a rotation whose response was lost', () => {
+    const SECRET = 'refresh-successor-secret-for-tests-0123456789';
+    const sha = value => crypto.createHash('sha256').update(value).digest('hex');
+    const resource = 'https://falloutchatmod.com/mcp';
+    const withSecret = (extra = {}, at = () => now) => new McpAuthorizationService({ prisma,
+      roleService: { authorize: jest.fn().mockResolvedValue({ authorized: true, role: 'admin' }) },
+      now: at, enabled: () => true, accessTtlSeconds: 600, refreshTtlSeconds: 86400, refreshSuccessorSecret: SECRET, ...extra });
+    const base = (overrides = {}) => ({ id: 'g', familyId: 'family', clientId: 'client-a', discordId: '42', audience: resource,
+      scopes: ['fcm:read'], usedRefreshTokenHashes: [], refreshTokenExpiresAt: new Date(now.getTime() + 86400000), revokedAt: null, ...overrides });
+
+    /** Rotate once and return the row the rotation wrote, as the next lookup would see it. */
+    async function rotate(raw, svc = withSecret(), grant = base({ refreshTokenHash: sha(raw) })) {
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(grant);
+      prisma.mcpOAuthGrant.updateMany.mockResolvedValue({ count: 1 });
+      const tokens = await svc.refresh({ refreshToken: raw, clientId: 'client-a', resource });
+      const data = prisma.mcpOAuthGrant.updateMany.mock.calls.at(-1)[0].data;
+      prisma.mcpOAuthGrant.updateMany.mockClear();
+      return { tokens, stored: { ...grant, ...data } };
+    }
+
+    it('returns the same pair when the just-rotated token is presented again, without writing', async () => {
+      const raw = 'fcm_rt_first';
+      const { tokens, stored } = await rotate(raw);
+      expect(stored.refreshTokenHash).toBe(sha(tokens.refreshToken));
+      expect(stored.accessTokenHash).toBe(sha(tokens.accessToken));
+      expect(JSON.stringify(stored)).not.toContain(tokens.refreshToken);
+      expect(tokens.refreshToken).toMatch(/^fcm_rt_[A-Za-z0-9_-]{43}$/);
+      expect(tokens.accessToken).toMatch(/^fcm_at_[A-Za-z0-9_-]{43}$/);
+
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(stored);
+      const later = new Date(now.getTime() + 20000);
+      const again = await withSecret({}, () => later).refresh({ refreshToken: raw, clientId: 'client-a', resource });
+      expect(again).toEqual({ ...tokens, expiresIn: 580 });
+      expect(prisma.mcpOAuthGrant.updateMany).not.toHaveBeenCalled();
+      expect(getMcpOperationalSnapshot()).toContainEqual(expect.objectContaining({ metric: 'refresh', labels: { outcome: 'replay' }, count: 1 }));
+      expect(getMcpOperationalSnapshot()).not.toContainEqual(expect.objectContaining({ metric: 'refresh', labels: { outcome: 'reuse' } }));
+    });
+
+    it('issues an unrelated pair for each new token and for a different grant', async () => {
+      const first = await rotate('fcm_rt_first');
+      const next = await rotate(first.tokens.refreshToken, withSecret(), { ...first.stored });
+      expect(next.tokens.refreshToken).not.toBe(first.tokens.refreshToken);
+      expect(next.tokens.accessToken).not.toBe(first.tokens.accessToken);
+      const other = await rotate('fcm_rt_first', withSecret(), base({ id: 'other', refreshTokenHash: sha('fcm_rt_first') }));
+      expect(other.tokens.refreshToken).not.toBe(first.tokens.refreshToken);
+    });
+
+    it('still revokes the family once the grace period has passed', async () => {
+      const raw = 'fcm_rt_first';
+      const { stored } = await rotate(raw);
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(stored);
+      const late = new Date(now.getTime() + 61000);
+      await expect(withSecret({}, () => late).refresh({ refreshToken: raw, clientId: 'client-a', resource }))
+        .rejects.toMatchObject({ code: 'invalid_grant', message: 'Refresh token reuse detected; token family revoked' });
+      expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenCalledWith({ where: { familyId: 'family', revokedAt: null }, data: { revokedAt: late } });
+      expect(getMcpOperationalSnapshot()).toContainEqual(expect.objectContaining({ metric: 'refresh', labels: { outcome: 'reuse' }, count: 1 }));
+    });
+
+    it('still revokes the family for a token older than the last rotation', async () => {
+      const first = 'fcm_rt_first';
+      const one = await rotate(first);
+      const two = await rotate(one.tokens.refreshToken, withSecret(), { ...one.stored });
+      expect(two.stored.usedRefreshTokenHashes).toEqual([sha(first), sha(one.tokens.refreshToken)]);
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(two.stored);
+      await expect(withSecret().refresh({ refreshToken: first, clientId: 'client-a', resource })).rejects.toMatchObject({ code: 'invalid_grant' });
+      expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { familyId: 'family', revokedAt: null } }));
+    });
+
+    it.each([
+      ['a different scope request', { scopes: [] }, {}],
+      ['a pair the rotation did not derive', {}, { accessTokenHash: 'someone-else' }],
+      ['a revoked family', {}, { revokedAt: new Date(now.getTime() - 1) }],
+    ])('treats the retry as reuse for %s', async (_label, request, change) => {
+      const raw = 'fcm_rt_first';
+      const { stored } = await rotate(raw, withSecret(), base({ refreshTokenHash: sha(raw), scopes: ['fcm:read', 'fcm:discord:write'] }));
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue({ ...stored, ...change });
+      await expect(withSecret().refresh({ refreshToken: raw, clientId: 'client-a', resource, ...request }))
+        .rejects.toMatchObject({ code: 'invalid_grant', message: 'Refresh token reuse detected; token family revoked' });
+    });
+
+    it('accepts the retry when it repeats the scopes the rotation stored', async () => {
+      const raw = 'fcm_rt_first';
+      const grant = base({ refreshTokenHash: sha(raw), scopes: ['fcm:read', 'fcm:discord:write'] });
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(grant);
+      prisma.mcpOAuthGrant.updateMany.mockResolvedValue({ count: 1 });
+      const tokens = await withSecret().refresh({ refreshToken: raw, clientId: 'client-a', resource, scopes: ['fcm:read'] });
+      const stored = { ...grant, ...prisma.mcpOAuthGrant.updateMany.mock.calls.at(-1)[0].data };
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(stored);
+      await expect(withSecret().refresh({ refreshToken: raw, clientId: 'client-a', resource, scopes: ['fcm:read'] })).resolves.toEqual(tokens);
+      await expect(withSecret().refresh({ refreshToken: raw, clientId: 'client-a', resource })).resolves.toEqual(tokens);
+    });
+
+    it('re-checks the client and role on a retry and revokes when access was lost', async () => {
+      const raw = 'fcm_rt_first';
+      const { stored } = await rotate(raw);
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(stored);
+      const denied = new McpAuthorizationService({ prisma, roleService: { authorize: jest.fn().mockResolvedValue({ authorized: false, reason: 'role_missing' }) },
+        now: () => now, enabled: () => true, accessTtlSeconds: 600, refreshTtlSeconds: 86400, refreshSuccessorSecret: SECRET });
+      await expect(denied.refresh({ refreshToken: raw, clientId: 'client-a', resource })).rejects.toMatchObject({ code: 'invalid_grant', message: 'Refresh token is invalid' });
+      expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenCalledWith({ where: { familyId: 'family', revokedAt: null }, data: { revokedAt: now } });
+    });
+
+    it('lets the loser of a concurrent refresh return the pair the winner stored', async () => {
+      const raw = 'fcm_rt_first';
+      const { tokens, stored } = await rotate(raw);
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(base({ refreshTokenHash: sha(raw) }));
+      prisma.mcpOAuthGrant.updateMany.mockResolvedValue({ count: 0 });
+      prisma.mcpOAuthGrant.findUnique.mockResolvedValue(stored);
+      await expect(withSecret().refresh({ refreshToken: raw, clientId: 'client-a', resource })).resolves.toEqual(tokens);
+      expect(prisma.mcpOAuthGrant.findUnique).toHaveBeenCalledWith({ where: { id: 'g' } });
+      expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('revokes the family when a lost race did not end in the same pair', async () => {
+      const raw = 'fcm_rt_first';
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(base({ refreshTokenHash: sha(raw) }));
+      prisma.mcpOAuthGrant.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+      prisma.mcpOAuthGrant.findUnique.mockResolvedValue(base({ refreshTokenHash: 'other', accessTokenHash: 'other', accessTokenExpiresAt: new Date(now.getTime() + 600000) }));
+      await expect(withSecret().refresh({ refreshToken: raw, clientId: 'client-a', resource }))
+        .rejects.toMatchObject({ code: 'invalid_grant', message: 'Concurrent refresh reuse detected; token family revoked' });
+      expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { familyId: 'family', revokedAt: null } }));
+    });
+
+    it.each([
+      ['no signing secret', { refreshSuccessorSecret: 'short' }],
+      ['a zero grace period', { refreshReplayGraceSeconds: 0 }],
+    ])('keeps tokens random and never repeats a rotation with %s', async (_label, options) => {
+      const raw = 'fcm_rt_first';
+      const one = await rotate(raw, withSecret(options));
+      const two = await rotate(raw, withSecret(options));
+      expect(two.tokens.refreshToken).not.toBe(one.tokens.refreshToken);
+      prisma.mcpOAuthGrant.findFirst.mockResolvedValue(one.stored);
+      await expect(withSecret(options).refresh({ refreshToken: raw, clientId: 'client-a', resource })).rejects.toMatchObject({ code: 'invalid_grant' });
+      expect(prisma.mcpOAuthGrant.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { familyId: 'family', revokedAt: null } }));
+    });
   });
 
   it('rejects expired refresh and access tokens', async () => {

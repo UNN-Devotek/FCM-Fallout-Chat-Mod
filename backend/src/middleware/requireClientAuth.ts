@@ -86,5 +86,50 @@ async function requireClientAuth(
   }
 }
 
-export { requireClientAuth };
-module.exports = { requireClientAuth };
+/**
+ * Client auth for features shared by the overlay and the signed-in website
+ * (guilds). A request with `X-Auth-Token` goes through `requireClientAuth`
+ * unchanged. Without one, a browser Discord session is accepted when its
+ * Discord account is linked to a game user, the same server-side mapping
+ * `/auth/ws-ticket` uses for website chat. The user id always comes from the
+ * server session, never from the request.
+ */
+async function requireClientOrWebUser(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  if (req.headers['x-auth-token'] !== undefined) {
+    await requireClientAuth(req, res, next);
+    return;
+  }
+
+  const discordId = (req.session as { discordUser?: { id?: unknown } } | undefined)?.discordUser?.id;
+  if (typeof discordId !== 'string' || discordId.length === 0) {
+    res.status(401).json({ error: 'Missing or invalid X-Auth-Token header' });
+    return;
+  }
+
+  try {
+    const user = await prisma.user.findFirst({
+      where: { discordId },
+      select: { id: true, username: true, installToken: true, isBanned: true },
+    });
+    if (!user) {
+      res.status(403).json({ error: 'Link your Discord account in the overlay to use this feature.' });
+      return;
+    }
+    if (user.isBanned) {
+      res.status(403).json({ error: 'User is banned' });
+      return;
+    }
+    req.user = user;
+    next();
+  } catch (err) {
+    logger.error({ err, path: req.originalUrl || req.path }, 'requireClientOrWebUser: user lookup failed');
+    next(err);
+  }
+}
+
+export { requireClientAuth, requireClientOrWebUser };
+module.exports = { requireClientAuth, requireClientOrWebUser };

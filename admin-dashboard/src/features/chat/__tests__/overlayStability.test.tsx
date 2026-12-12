@@ -66,8 +66,8 @@ beforeEach(() => {
   }), { status: 200, headers: { 'Content-Type': 'application/json' } }))));
   get.mockImplementation((path: string) => Promise.resolve(path === '/api/channels' ? channels
     : path === '/api/block' ? { blocked: [] }
-    : path.startsWith('/api/parties/invites') ? { invites: [] }
-    : path.startsWith('/api/parties') ? { parties: [] } : []));
+    : path === '/api/guilds/me' ? { guild: null, rank: null, invites: [], applications: [] }
+    : path.startsWith('/api/guilds') ? { guilds: [], nextCursor: null } : []));
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
@@ -376,6 +376,27 @@ describe('overlay lifecycle and navigation', () => {
     expect(document.title).toContain('Events');
     act(() => command('channel:prev'));
     expect(document.title).toContain('General');
+    // Backwards from the first channel: PM, then the Guild tab (directory only without a guild).
+    // The title names those tabs, not the channel left selected underneath.
+    act(() => command('channel:prev'));
+    expect(document.title).toMatch(/^PM · /);
+    act(() => command('channel:prev'));
+    expect(document.title).toMatch(/^Guild · /);
+  });
+
+  it('keeps the draft when cycling past the PM inbox and Guild directory, which have no composer', async () => {
+    const { container } = await mount();
+    act(() => { sockets[0].open(); history(sockets[0]); });
+    await screen.findByText('Existing chat stays here');
+    const composer = container.querySelector<HTMLElement>('[contenteditable="true"]')!;
+    composer.textContent = 'draft survives navigation';
+    fireEvent.input(composer);
+    act(() => command('channel:prev'));
+    expect(document.title).toMatch(/^PM · /);
+    expect(container.querySelector('[contenteditable="true"]')).toBeNull();
+    act(() => command('channel:next'));
+    expect(document.title).toContain('General');
+    await waitFor(() => expect(container.querySelector('[contenteditable="true"]')?.textContent).toBe('draft survives navigation'));
   });
 
   it('does not reload known channel history when channel metadata changes', async () => {

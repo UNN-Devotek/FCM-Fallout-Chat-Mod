@@ -28,7 +28,7 @@ const rpc = (name, args = {}, id = 1) => ({ jsonrpc: '2.0', id, method: 'tools/c
 function body(response) { const line = response.text.split('\n').find(value => value.startsWith('data: ')); return line ? JSON.parse(line.slice(6)) : response.body; }
 function app(actor = baseActor) {
   const value = express();
-  value.use('/mcp', createMcpTransportRouter({ authorizationService: { verifyAccessToken: async () => actor }, enabled: () => true, allowedOrigins: () => ['https://claude.ai'], resourceUrl: () => 'https://falloutchatmod.com/mcp', rateLimit: async () => true }));
+  value.use('/mcp', createMcpTransportRouter({ authorizationService: { verifyAccessToken: async () => actor }, enabled: () => true, allowedOrigins: () => ['https://claude.ai'], resourceUrl: () => 'https://falloutchatmod.com/mcp', rateLimit: async () => true, addressLimiter: (_req, _res, next) => next() }));
   return value;
 }
 async function call(name, args, actor) { return body(await request(app(actor)).post('/mcp').set(headers).send(rpc(name, args))); }

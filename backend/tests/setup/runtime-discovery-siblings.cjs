@@ -36,7 +36,9 @@ async function execute(root,group,mode){
   const getRedisClient=async()=>{fail('eviction-discovery');return{publish:async()=>{fail('eviction-publication');state.notices++;return 1}}};
   const evict=fn('services/relay/relayHandler','evictRelayUser',{evictLocalRelayUser:()=>0,getRedisClient,redis_1:{getRedisClient},RELAY_CONTROL_CHANNEL:'fixture'});
   const evictRelaySessions=fn('services/moderationActionsService','evictRelaySessions',{require:()=>({evictRelayUser:evict})});
-  const notifyAndDisconnect=()=>0,postModAlert=async()=>{},extra={WS_CLOSE_BANNED:4002,ensureNotProtected:async()=>{},applyDiscordBanLockdown:async()=>({stripped:[],warnings:[],guildBanApplied:false}),notifyAndDisconnect,handlers_1:{notifyAndDisconnect},revokeTokensForLinkedUser:revoke,tokenService_1:{revokeTokensForLinkedUser:revoke},postModAlert,discordService_1:{postModAlert},displayNameOf:async()=>'',evictRelaySessions,audit:fn('services/moderationActionsService','audit')};
+  const notifyAndDisconnect=()=>0,postModAlert=async()=>{},extra={WS_CLOSE_BANNED:4002,ensureNotProtected:async()=>{},applyDiscordBanLockdown:async()=>({stripped:[],warnings:[],guildBanApplied:false}),notifyAndDisconnect,handlers_1:{notifyAndDisconnect},revokeTokensForLinkedUser:revoke,tokenService_1:{revokeTokensForLinkedUser:revoke},postModAlert,discordService_1:{postModAlert},displayNameOf:async()=>'',evictRelaySessions,audit:fn('services/moderationActionsService','audit'),banPageLink:()=>({fields:[]})};
+  // The permanent-ban revocation is the unchanged application helper createBan calls.
+  extra.revokePermanentBanAccess=fn('services/moderationActionsService','revokePermanentBanAccess',extra);
   const entry=fn('services/moderationActionsService','createBan',extra);action=()=>entry(uid,uid,'fixture','fixture',null,[{type:'text',textContent:'fixture'}]);
  }else if(group==='event'){
   const mirror={id:uid,announcementChannelId:'fixture-channel',announcementMessageId:null,fcmMessageId:null,sourceFingerprint:'fixture',finalInterestedCount:2};
@@ -66,12 +68,16 @@ async function execute(root,group,mode){
   const extra={projectionForSharedEvent:async()=>null,discordEventService_1:{projectionForSharedEvent:async()=>null},tryNextRelaySeq:async()=>1,relaySeq_1:{tryNextRelaySeq:async()=>1},getChannelInfo:async()=>({parentId:null,name:'fixture'}),messageQueue,messagePersist_1:{default:messageQueue},broadcast,handlers_1:{broadcast},incrementMessageCount:()=>{},healthController_1:{incrementMessageCount:()=>{}}};
   extra.finalizeAdmittedMessage=fn('services/ingestMessage','finalizeAdmittedMessage',extra);const entry=fn('services/ingestMessage','finalizeMessage',extra);
   action=()=>entry({userId:uid,channelId:install,content:'synthetic chat',displayName:'fixture',source:'bot',messageId:uid,createdAt:'2026-10-14T00:00:00.000Z',waitForPersistence:true,suppressDiscordRelay:true});
- }else if(group==='party-delete'){
-  const params=m.load('utils/reqParams');prisma.partyMessage={findFirst:async()=>({id:uid,partyId:install}),updateMany:async()=>{state.primary=true;return{count:1}}};prisma.partyMember={findMany:async()=>{fail('member-discovery');return[{userId:uid}]}};
+ }else if(group==='guild-delete'){
+  prisma.guildMessage={updateMany:async()=>{state.primary=true;return{count:1}}};prisma.guildMember={findMany:async()=>{fail('member-discovery');return[{userId:uid}]}};prisma.auditLog={create:async()=>{state.audits++;return{id:uid}}};
   const getRedisClient=async()=>{fail('client-discovery');return{publish:async()=>{fail('required-publication');state.notices++;return 1}}};
-  const broadcast=fn('websocket/handlers','broadcastToPartyMembers',{clients:new Map(),pubsubActive:true,INSTANCE_ID:'fixture',instanceIdentity_1:{INSTANCE_ID:'fixture'},PUBSUB_CHANNEL:'fixture',getRedisClient,redis_1:{getRedisClient}});
-  const entry=fn('controllers/partiesController','adminDeletePartyMessage',{...params,reqParams_1:params,PARTIES_ENABLED:true,features_1:{PARTIES_ENABLED:true},UUID_RE:/^[a-f0-9-]+$/,importHandlers:()=>({broadcastToPartyMembers:broadcast})});
-  action=()=>entry({params:{partyId:install,messageId:uid}},res,e=>forwarded.push(e.code));
+  const broadcast=fn('websocket/handlers','broadcastToGuildMembers',{clients:new Map(),pubsubActive:true,INSTANCE_ID:'fixture',instanceIdentity_1:{INSTANCE_ID:'fixture'},PUBSUB_CHANNEL:'fixture',getRedisClient,redis_1:{getRedisClient},isGuildChatFrame:()=>false});
+  class GuildError extends Error{constructor(status,message){super(message);this.status=status}}
+  const memberIdsOf=fn('services/guilds/guildService','memberIdsOf');
+  const audit=fn('services/guilds/guildService','audit');
+  const entry=fn('services/guilds/guildService','adminDeleteMessage',{GuildError,memberIdsOf,audit,UUID_RE:/^[a-f0-9-]+$/,exports:{UUID_RE:/^[a-f0-9-]+$/},handlers:()=>({broadcastToGuildMembers:broadcast})});
+  // The REST route forwards a rejected service call to next(err), like the old controller did.
+  action=()=>entry(uid,install,uid).catch(e=>forwarded.push(e.code||e.status||'error'));
  }else if(group==='session-broadcast'||group==='user-broadcast'){
   const getRedisClient=async()=>{state.clientAcquisitions=(state.clientAcquisitions||0)+1;fail('client-discovery');return{publish:async()=>{fail('required-publication');state.notices++;return 1}}};
   const entry=fn('websocket/handlers',group==='session-broadcast'?'broadcastToSession':'broadcastToUsers',{clients:new Map(),pubsubActive:mode!=='publication-inactive',INSTANCE_ID:'fixture',instanceIdentity_1:{INSTANCE_ID:'fixture'},PUBSUB_CHANNEL:'fixture',getRedisClient,redis_1:{getRedisClient}});
@@ -93,7 +99,7 @@ const cases = [
  ['event', ['healthy', 'optional-fetch', 'subscriber-write']],
  ['steam', ['healthy', 'target-discovery', 'client-discovery', 'required-set']],
  ['finalized-message', ['healthy', 'client-discovery', 'required-publication']],
- ['party-delete', ['healthy', 'member-discovery', 'client-discovery', 'required-publication']],
+ ['guild-delete', ['healthy', 'member-discovery', 'client-discovery', 'required-publication']],
  ['register', ['healthy', 'provider-discovery', 'provider-discovery-no-primary']],
  ['session-broadcast', ['healthy', 'client-discovery', 'required-publication', 'publication-inactive']],
  ['user-broadcast', ['healthy', 'client-discovery', 'required-publication', 'publication-inactive']],

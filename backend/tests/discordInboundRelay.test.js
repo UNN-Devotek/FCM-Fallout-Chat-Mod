@@ -344,6 +344,32 @@ test('HUD supporter relay uses the immutable star in the Discord author prefix',
     .toBe('**[General]** **Regular**: ');
 });
 
+test('guild tag precedes the supporter star in the Discord author prefix', () => {
+  expect(service.buildDiscordRelayPrefix('General', 'Devotek-', ['overseer'], 'ABC'))
+    .toBe('**[General]** **[ABC] ★ Devotek-**: ');
+  expect(service.buildDiscordRelayPrefix('General', 'Regular', [], 'R4D5'))
+    .toBe('**[General]** **[R4D5] Regular**: ');
+  expect(service.buildDiscordRelayPrefix(undefined, 'Regular', null, 'ABC'))
+    .toBe('**[ABC] Regular**: ');
+});
+
+test('absent or malformed guild tags leave the Discord author prefix unchanged', () => {
+  const legacy = service.buildDiscordRelayPrefix('General', 'Devotek-', ['overseer']);
+  for (const guildTag of [undefined, null, '', 'a', 'abc', 'ABCDEF', '<@1>', 'A*B']) {
+    expect(service.buildDiscordRelayPrefix('General', 'Devotek-', ['overseer'], guildTag)).toBe(legacy);
+  }
+});
+
+test('a guild-decorated Discord author stays within the 80-character display-name limit', () => {
+  const longName = 'N'.repeat(78);
+  const prefix = service.buildDiscordRelayPrefix('General', longName, ['supporter'], 'ABCDE');
+  const author = prefix.slice('**[General]** **'.length, -'**: '.length);
+  expect(Array.from(author)).toHaveLength(80);
+  expect(author.startsWith('[ABCDE] ★ ')).toBe(true);
+  // Undecorated names are never clamped, so existing output is byte-identical.
+  expect(service.buildDiscordRelayPrefix('General', 'M'.repeat(90))).toBe(`**[General]** **${'M'.repeat(90)}**: `);
+});
+
 test('Discord typingStart events use the mapped FCM identity and chat:typing protocol', async () => {
   const handler = mockHandlers.get('typingStart');
   expect(handler).toEqual(expect.any(Function));

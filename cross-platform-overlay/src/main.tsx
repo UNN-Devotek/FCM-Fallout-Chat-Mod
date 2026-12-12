@@ -55,7 +55,7 @@ try {
 try {
   const s = loadShellSettings();
   // Keep every component-facing setting in the mirror, including the
-  // moderator party-feed mute preference. A hand-maintained subset here would
+  // moderator guild-feed mute preference. A hand-maintained subset here would
   // silently reset new settings on every Electron boot.
   localStorage.setItem('fcm_web_overlay_settings', JSON.stringify(shellToWebSettings(s)));
 } catch { /* ignore */ }

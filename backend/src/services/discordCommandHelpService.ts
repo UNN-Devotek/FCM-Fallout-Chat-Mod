@@ -16,6 +16,12 @@ export function buildBotCommandsHelpEmbed(): EmbedBuilder {
       name: 'Common Commands',
       value: '`/help` · `/camp` · `/wiki` · `/minerva` · `/nukecodes` · `/giveaway` · `/keybinds` · `/appearance` · `/apply` · `/report` · `/events`',
       inline: false,
+    }, {
+      name: 'Guild Commands',
+      value: '`/c <message>` sends to your guild chat · `/guild` shows every guild command\n'
+        + '`/guild roster` · `/guild directory` · `/guild join <TAG>` · `/guild apply <TAG>`\n'
+        + 'Guild answers are private to you. The same commands work in the overlay, website and HUD.',
+      inline: false,
     });
 }
 

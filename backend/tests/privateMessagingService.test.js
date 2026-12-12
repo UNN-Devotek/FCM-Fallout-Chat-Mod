@@ -6,6 +6,10 @@ jest.mock('../src/services/blockService', () => ({
   getBlockedIds: jest.fn(),
   getBlockerIds: jest.fn(),
 }));
+jest.mock('../src/services/cosmetics/cosmeticsService', () => ({
+  __esModule: true,
+  resolveGuildIdentities: jest.fn(),
+}));
 
 function modelStub() {
   return {
@@ -32,6 +36,7 @@ const {
   getBlockedIds,
   getBlockerIds,
 } = require('../src/services/blockService');
+const { resolveGuildIdentities } = require('../src/services/cosmetics/cosmeticsService');
 
 const {
   PrivateConversationAccessError,
@@ -46,6 +51,7 @@ describe('privateMessagingService', () => {
     jest.clearAllMocks();
     getBlockedIds.mockResolvedValue(new Set());
     getBlockerIds.mockResolvedValue(new Set());
+    resolveGuildIdentities.mockResolvedValue(new Map());
     prismaMock.user.findUnique.mockImplementation(async ({ where }) => {
       if (where.id === 'user-a') {
         return {
@@ -208,6 +214,27 @@ describe('privateMessagingService', () => {
         unreadCount: 0,
       },
     ]);
+  });
+
+  it("adds the other participant's guild chip and keeps the inbox when the resolver fails", async () => {
+    const row = {
+      id: 'conv-1', userAId: 'user-a', userBId: 'user-b', userALastReadAt: null, userBLastReadAt: null,
+      lastMessageAt: null, createdAt: new Date('2026-06-25T15:00:00.000Z'),
+      userA: { id: 'user-a', username: 'Sender', discordUsername: null, discordDisplayName: null },
+      userB: { id: 'user-b', username: 'Receiver', discordUsername: null, discordDisplayName: null },
+      messages: [],
+    };
+    prismaMock.privateConversation.findMany.mockResolvedValue([row]);
+    resolveGuildIdentities.mockResolvedValue(new Map([['user-b', { guildTag: 'RAID', guildColor: '#8CDB57' }]]));
+
+    const [tagged] = await listPrivateConversations('user-a');
+    expect(resolveGuildIdentities).toHaveBeenCalledWith(['user-b']);
+    expect(tagged).toMatchObject({ otherUserId: 'user-b', otherGuildTag: 'RAID', otherGuildColor: '#8CDB57' });
+
+    resolveGuildIdentities.mockRejectedValue(new Error('redis down'));
+    const [plain] = await listPrivateConversations('user-a');
+    expect(plain.otherUserId).toBe('user-b');
+    expect(plain).not.toHaveProperty('otherGuildTag');
   });
 
   it('casts UUID parameters in the unread-count query', async () => {

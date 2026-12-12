@@ -99,6 +99,49 @@ describe('legacy in-process action adapters', () => {
     expect(refreshBlacklist).toHaveBeenCalledTimes(1);
   });
 
+  test.each([
+    ['nested quantifiers', '(a+)+$'],
+    ['a pattern that does not compile', '(unclosed'],
+  ])('name-blacklist.add refuses a regex with %s, and writes nothing', async (_label, pattern) => {
+    await expect(executeLegacyAction('write', 'name-blacklist.add', { pattern, matchType: 'regex', confirm: true }, actor))
+      .rejects.toThrow('Invalid or unsafe regex pattern');
+    expect(prisma.nameBlacklistEntry.create).not.toHaveBeenCalled();
+  });
+
+  test('name-blacklist.update judges a partial change against the stored entry', async () => {
+    const entryId = crypto.randomUUID();
+    prisma.nameBlacklistEntry.findUnique.mockResolvedValueOnce({ pattern: '(a+)+$', matchType: 'contains' });
+    await expect(executeLegacyAction('write', 'name-blacklist.update', { entryId, matchType: 'regex', confirm: true }, actor))
+      .rejects.toThrow('Invalid or unsafe regex pattern');
+    expect(prisma.nameBlacklistEntry.findUnique).toHaveBeenCalledWith({ where: { id: entryId }, select: { pattern: true, matchType: true } });
+
+    prisma.nameBlacklistEntry.findUnique.mockResolvedValueOnce({ pattern: '^adm[i1]n', matchType: 'regex' });
+    await expect(executeLegacyAction('write', 'name-blacklist.update', { entryId, pattern: '(.*)*x', confirm: true }, actor))
+      .rejects.toThrow('Invalid or unsafe regex pattern');
+    expect(prisma.nameBlacklistEntry.update).not.toHaveBeenCalled();
+
+    prisma.nameBlacklistEntry.findUnique.mockResolvedValueOnce({ pattern: 'admin', matchType: 'contains' });
+    prisma.nameBlacklistEntry.update.mockResolvedValueOnce({ id: entryId, pattern: '(.*)*x' });
+    require('../src/services/nameBlacklistService').refreshBlacklist.mockResolvedValueOnce(undefined);
+    await expect(executeLegacyAction('write', 'name-blacklist.update', { entryId, pattern: '(.*)*x', confirm: true }, actor))
+      .resolves.toEqual({ id: entryId, pattern: '(.*)*x' });
+  });
+
+  test('name-blacklist.update leaves a missing entry to the write, and skips the lookup for other fields', async () => {
+    const entryId = crypto.randomUUID();
+    prisma.nameBlacklistEntry.findUnique.mockResolvedValueOnce(null);
+    prisma.nameBlacklistEntry.update.mockRejectedValueOnce(new Error('Record to update not found'));
+    await expect(executeLegacyAction('write', 'name-blacklist.update', { entryId, matchType: 'regex', confirm: true }, actor))
+      .rejects.toThrow('Record to update not found');
+
+    jest.clearAllMocks();
+    prisma.nameBlacklistEntry.update.mockResolvedValueOnce({ id: entryId, enabled: false });
+    require('../src/services/nameBlacklistService').refreshBlacklist.mockResolvedValueOnce(undefined);
+    await expect(executeLegacyAction('write', 'name-blacklist.update', { entryId, enabled: false, confirm: true }, actor))
+      .resolves.toEqual({ id: entryId, enabled: false });
+    expect(prisma.nameBlacklistEntry.findUnique).not.toHaveBeenCalled();
+  });
+
   test('runs AutoMod CRUD through validated in-process adapters and invalidates the cache', async () => {
     const { invalidateRulesCache } = require('../src/services/autoModEngine');
     prisma.user.findUnique.mockResolvedValueOnce({ id: 'actor-user' });

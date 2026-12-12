@@ -7,6 +7,8 @@ describe('fixed Steam/provider path discovery', () => {
   it('parses bounded library roots and rejects malformed/traversing app manifests', () => {
     expect(discovery.steamLibraries('"path" "D:\\\\SteamLibrary"', path.win32)).toEqual(['D:\\SteamLibrary']);
     expect(discovery.steamLibraries('"path" "relative" "path" "/games"')).toEqual(['/games']);
+    // Each escape is undone once: an escaped backslash followed by an escaped quote stays a backslash and a quote.
+    expect(discovery.steamLibraries(String.raw`"path" "/games/we\\\"ird" "path" "/games/tab\tdir"`)).toEqual(['/games/we\\"ird', '/games/tab\\tdir']);
     expect(discovery.installDirectory(manifest)).toBe('Fallout76');
     expect(discovery.installDirectory(manifest.replace('Fallout76', '..'))).toBeNull();
     expect(discovery.installDirectory(manifest.replace('Fallout76', '../Other'))).toBeNull();

@@ -39,6 +39,16 @@ class FCMHarness extends Sprite {
         if (scenario == "input-caret" || scenario == "quoted-echo" || scenario == "cooldown" || scenario == "automod-block" || scenario == "silent-relay" || scenario == "channel-send-tab" || scenario == "nameplates" || scenario == "native-nameplates") MockXscal.resetEvents();
         if (scenario == "giveaway") { MockXscal.resetEvents(); MockXscal.giveawayMode = true; }
         if (scenario == "events") { MockXscal.resetEvents(); MockXscal.eventMode = true; }
+        if (scenario == "pm" || scenario == "pm-legacy") { MockXscal.resetEvents(); MockXscal.pmMode = true; }
+        // pm-legacy: the relay's capability gate sits above this build, as for a pre-2.10.155 widget.
+        if (scenario == "pm-legacy") MockXscal.pmGateVersion = "99.0.0";
+        if (scenario == "guild" || scenario == "guild-legacy" || scenario == "guild-system") {
+            MockXscal.resetEvents(); MockXscal.guildMode = true; MockXscal.pmMode = true;
+        }
+        // guild-legacy: a relay without guild delivery (no marker, no rows), as before 2.10.156.
+        if (scenario == "guild-legacy") MockXscal.guildGateVersion = "99.0.0";
+        // guild-system runs as a moderator so observed guild rows and the mute verbs are covered.
+        if (scenario == "guild-system") MockXscal.authCanModerate = true;
         if (scenario == "xscal-session-input" || scenario == "xscal-period-native"
                 || scenario == "xscal-home-rebind"
                 || scenario == "xscal-shared-config")
@@ -53,7 +63,7 @@ class FCMHarness extends Sprite {
         else __SFECodeObj = MockXscal.root();
         if (scenario == "bridge-fast-travel" && provider == "xscal") __SFCodeObj = MockBridgeStorage.root();
         // Deterministic regressions must never load a user's hosted snapshot or send live chat.
-        if (scenario != "xscal-native-caret" && scenario != "input-caret" && scenario != "native-nameplates" && scenario != "nameplates" && scenario != "channel-send-tab" && scenario != "cooldown" && scenario != "automod-block" && scenario != "silent-relay" && scenario != "browser-links" && scenario != "fast-travel" && scenario != "bridge-fast-travel" && scenario != "delayed-auth" && scenario != "queue-loss" && scenario != "typing-renewal" && scenario != "visibility" && scenario != "quoted-echo" && scenario != "giveaway" && scenario != "events" && scenario != "xscal-session-input" && scenario != "xscal-session-fallback" && scenario != "xscal-period-native" && scenario != "xscal-home-rebind" && scenario != "xscal-shared-config" && scenario != "xscal-local-layout")
+        if (scenario != "xscal-native-caret" && scenario != "input-caret" && scenario != "native-nameplates" && scenario != "nameplates" && scenario != "channel-send-tab" && scenario != "cooldown" && scenario != "automod-block" && scenario != "silent-relay" && scenario != "browser-links" && scenario != "fast-travel" && scenario != "bridge-fast-travel" && scenario != "delayed-auth" && scenario != "queue-loss" && scenario != "typing-renewal" && scenario != "visibility" && scenario != "quoted-echo" && scenario != "giveaway" && scenario != "events" && scenario != "pm" && scenario != "pm-legacy" && scenario != "guild" && scenario != "guild-legacy" && scenario != "guild-system" && scenario != "xscal-session-input" && scenario != "xscal-session-fallback" && scenario != "xscal-period-native" && scenario != "xscal-home-rebind" && scenario != "xscal-shared-config" && scenario != "xscal-local-layout")
             MockXscal.loadScenario("/hosted-dev-snapshot.json");
         BSUIDataManager = scenario == "bridge-fast-travel" ? MockBridgeGameData.manager() : MockGameData.manager();
         if (scenario == "nameplates" || scenario == "native-nameplates") {
@@ -106,6 +116,11 @@ class FCMHarness extends Sprite {
             if (scenario == "silent-relay") SilentRelayScenario.start(widget, provider);
             if (scenario == "giveaway") GiveawayScenario.start(widget, provider);
             if (scenario == "events") EventScenario.start(widget, provider);
+            if (scenario == "pm" || scenario == "pm-legacy")
+                PrivateMessageScenario.start(widget, provider, scenario == "pm-legacy");
+            if (scenario == "guild" || scenario == "guild-legacy")
+                GuildMainTabsScenario.start(widget, provider, scenario == "guild-legacy");
+            if (scenario == "guild-system") GuildSystemScenario.start(widget, provider);
             if (scenario == "typing-renewal") TypingRenewalScenario.start(widget, provider);
             if (scenario == "xscal-local-layout") XscalLayoutScenario.start(widget);
             if (scenario == "xscal-session-input" || scenario == "xscal-session-fallback"
@@ -114,6 +129,7 @@ class FCMHarness extends Sprite {
                 XscalInputScenario.start(widget, scenario);
             if (scenario == "ultrawide") UltrawideScenario.start(widget, provider);
             if (scenario == "cosmetics-history") CosmeticsHistoryScenario.start(widget, provider);
+            if (scenario == "guild-tag") GuildTagScenario.start(widget, provider);
             if (scenario == "server-history-chronology") ServerHistoryChronologyScenario.start(widget, provider);
             if (StringTools.startsWith(scenario, "owned-input-")) OwnedInputScenario.start(widget, scenario);
         } catch (error:Dynamic) {

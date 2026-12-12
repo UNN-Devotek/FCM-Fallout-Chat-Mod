@@ -19,9 +19,8 @@ backend/src/
 │   ├── database.ts         # Raw pg query helper (used for bulk ops alongside Prisma)
 │   ├── prisma.ts           # Singleton PrismaClient
 │   ├── redis.ts            # Lazy Redis client (ioredis / node-redis)
-│   ├── storage.ts          # MinIO client (avatars + party images)
+│   ├── storage.ts          # MinIO client (avatars + guild emblems / party-images prefix)
 │   ├── logger.ts           # Pino structured logger
-│   └── features.ts         # Runtime feature flags (e.g. PARTIES_ENABLED)
 ├── controllers/            # HTTP handler functions — called by routes
 ├── routes/                 # Express Router definitions — wire middleware + controllers
 ├── services/               # Business logic — called by controllers (and WS handlers)
@@ -51,7 +50,7 @@ All main API routes mount under `/api/` and are subject to `apiLimiter` (100 req
 - `/admin/migration/*` — gated by `requireMigrationKey`, 10 req/15min per IP
 - `/admin/nuke-users` — gated by `requireAdminKey`
 - `/auth/*` — Discord, Nexus, and Steam provider flows (not under `/api/`)
-- `/avatars/:discordId` and `/party-images/:imageId` — public static-like asset streams.
+- `/avatars/:discordId` and `/party-images/:imageId` (guild emblems and historical party images) — public static-like asset streams.
   Discord OAuth link/login callbacks refresh `avatars/<discordId>.png` in MinIO; OAuth
   start redirects are `no-store` because their CSRF state is single-use.
 
@@ -105,11 +104,11 @@ their normal Redis-store failure behaviour. Defined in `middleware/rateLimiter.t
 | `playerListLimiter` | `POST /api/player-list` | 30 | 1 min | token or IP |
 | `debugReportLimiter` | `POST /api/debug/overlay-report` | 10 | 1 min | IP |
 | `applicationsLimiter` | `POST /api/applications` | 3 | 1 hour | IP |
-| `partiesListLimiter` | `GET /api/parties`, public party list | 120 | 1 min | token or IP |
-| `partyCreateLimiter` | `POST /api/parties` | 4 | 1 min | token |
-| `partyJoinLimiter` | `POST /api/parties/:id/join` | 8 | 1 min | token |
-| `partyInviteLimiter` | `POST /api/parties/:id/invite*` | 15 | 1 min | token |
-| `partyImageUploadLimiter` | `POST /api/parties/upload-image` | 10 | 1 min | token |
+| `guildsListLimiter` | `GET /api/guilds*` reads, public guild directory | 120 | 1 min | token or IP |
+| `guildCreateLimiter` | `POST /api/guilds` | 4 | 1 min | token |
+| `guildJoinLimiter` | join, apply, withdraw, answer invite, leave | 8 | 1 min | token |
+| `guildInviteLimiter` | invite, review, settings, rank and leadership changes | 15 | 1 min | token |
+| `guildEmblemUploadLimiter` | `POST /api/guilds/upload-emblem` | 10 | 1 min | token |
 | `cosmeticsWriteLimiter` | `PATCH /api/users/:id/chat-name` | 20 (200 unpackaged dev overlay) | 5 min | IP |
 | `cosmeticsAppearanceLimiter` | cosmetic profile and Electron-overlay PATCH routes | 120 (500 unpackaged dev overlay) | 5 min | IP |
 
@@ -144,7 +143,7 @@ golden-build version lock; see [hosted-dev-environment.md](../deployment/hosted-
 | `POST` | `/api/dev/login-as` | loopback or `X-Dev-Persona-Key`, DEV-only | Issues an immediate synthetic persona session for an unpackaged local or hosted DEV overlay (`{ persona, installToken }`) |
 | `GET` | `/auth/discord/dev-login` | none (state CSRF + dual developer-role gate) | Legacy hosted DEV OAuth for a selected synthetic persona; not used by the overlay DevAccount buttons |
 | `GET` | `/auth/dev-login/:persona` | loopback, or an existing owner/admin session | Browser-only DEV persona alias; hosted DEV does not expose it on the public login page |
-| `GET` | `/auth/dev-login` | loopback, or an existing owner/admin session | Legacy browser alias for the admin persona; DEV-only |
+| `GET` | `/auth/dev-login` | loopback, or an existing owner/admin session | Legacy browser alias for the admin persona; DEV-only. Like `/auth/dev-login/:persona` and `/auth/dev-public/:intent`, it sits behind the general API rate limiter |
 | `GET` | `/api/auth/dev-login-status/:installToken` | none | Legacy polling endpoint for the hosted OAuth persona flow |
 | `POST` | `/api/admin/qa/active-version` | `x-admin-api-key` | Sets the active QA build version (`QA_ACTIVE_VERSION` in Redis) |
 | `GET` | `/api/admin/qa/active-version` | `x-admin-api-key` | Returns the currently-active QA build version |

@@ -26,19 +26,11 @@ const KEYBIND_ROWS: KeybindRow[] = [
   { action: 'toggle',       default: 'Delete',   description: 'Show / hide the overlay'                              },
   { action: 'focus',        default: 'Insert',   description: 'Open the chat input and start typing'                 },
   { action: 'clickThrough', default: 'End',      description: 'Toggle click-through mode (overlay ignores clicks)'   },
-  { action: 'nextChannel',  default: 'PageDown', description: 'Cycle to the next channel tab (overlay focused only)' },
-  { action: 'prevChannel',  default: 'PageUp',   description: 'Cycle to the previous channel tab (overlay focused)'  },
+  { action: 'nextChannel',  default: 'PageDown', description: 'Cycle forward: Fallout 76 channels, Guild chat, Roster, Settings, Directory, then PM (overlay focused only)' },
+  { action: 'prevChannel',  default: 'PageUp',   description: 'Cycle backward: PM, Guild views, then Fallout 76 channels (overlay focused)'  },
   { action: 'settings',     default: 'Home',     description: 'Open the settings panel (overlay focused only)'       },
-  { action: 'recentParty',  default: '(unbound)', description: 'Switch to your most recently active party tab'       },
+  { action: 'guildChat',    default: '(unbound)', description: 'Open your guild chat (directory if you have no guild)' },
   { action: 'goFo76',       default: '(unbound)', description: 'Jump to the Fallout 76 main channel tab'             },
-  { action: 'party1',       default: '(unbound)', description: 'Switch to party slot 1'                             },
-  { action: 'party2',       default: '(unbound)', description: 'Switch to party slot 2'                             },
-  { action: 'party3',       default: '(unbound)', description: 'Switch to party slot 3'                             },
-  { action: 'party4',       default: '(unbound)', description: 'Switch to party slot 4'                             },
-  { action: 'party5',       default: '(unbound)', description: 'Switch to party slot 5'                             },
-  { action: 'party6',       default: '(unbound)', description: 'Switch to party slot 6'                             },
-  { action: 'party7',       default: '(unbound)', description: 'Switch to party slot 7'                             },
-  { action: 'party8',       default: '(unbound)', description: 'Switch to party slot 8'                             },
 ];
 
 const VALID_KEYS = [
@@ -75,16 +67,8 @@ clickThrough=End
 nextChannel=PageDown
 prevChannel=PageUp
 settings=Home
-recentParty=
-goFo76=
-party1=
-party2=
-party3=
-party4=
-party5=
-party6=
-party7=
-party8=`;
+guildChat=
+goFo76=`;
 
 // ── Prop types ─────────────────────────────────────────────────────────────────
 

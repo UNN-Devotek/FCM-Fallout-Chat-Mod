@@ -152,9 +152,14 @@ const unknown=()=>new Error('fixture required mutation response unknown');
   await handler({user:{id:'fixture-user'},params:{provider},sessionToken:'synthetic-token'},response(facts),err=>{throw err;});return facts.response;
  }));
 
- for(const kind of ['ephemeral','persistent'])results.push(await scenario('party-reap-'+kind+'-audit',async facts=>{
-  const deps={prisma:{party:{findMany:async({where})=>where.reapPolicy===kind?[{id:'fixture-party'}]:[],update:async()=>{facts.partySoftDeleted=true;return{};}},partyMember:{findMany:async()=>[],count:async()=>0},partyInvite:{updateMany:async()=>({count:0})},auditLog:{create:async()=>{facts.auditAttempted=true;throw unknown();}}},getOnlineUserIds:()=>new Set(),broadcastToPartyMembers:async()=>0};
-  return actual('jobs/partyReap.ts').runPartyReap(deps);
+ for(const kind of ['succession','staff'])results.push(await scenario('guild-'+kind+'-disband-audit',async facts=>{
+  const guildId='20000000-0000-0000-0000-000000000002';
+  const guild={id:guildId,name:'Fixture Guild',nameNormalized:'fixture guild',tag:'FX',tagNormalized:'FX',masterId:null,disbandedAt:null};
+  const tx={guildNameHold:{create:async()=>({})},guild:{updateMany:async()=>{facts.guildDisbandCommitted=true;return{count:1};}},guildMember:{deleteMany:async()=>({count:0})},guildInvite:{updateMany:async()=>({count:0})},guildApplication:{updateMany:async()=>({count:0})}};
+  prisma={guild:{findUnique:async()=>guild},guildMember:{findUnique:async()=>null,findFirst:async()=>null,findMany:async()=>[]},auditLog:{create:async()=>{facts.auditAttempted=true;throw unknown();}},$transaction:async fn=>fn(tx)};
+  const guilds=vmFull('services/guilds/guildService.ts',{'../autoModService':{findProhibitedPhrase:async()=>null},'../avatarService':{buildAvatarUrl:()=>null},'../blockService':{getBlockedIds:async()=>new Set()},'../cosmetics/cosmeticsService':{refreshCosmeticsFor:async()=>{}}});
+  // Callers (the activity job / staff route) log or forward the rejection; the runtime keeps the failure.
+  return (kind==='succession'?guilds.resolveSuccession(guildId):guilds.disbandGuild(guildId,null,{staff:true,reason:'fixture'})).catch(()=>({forwarded:true}));
  }));
  results.push(await scenario('relay-cursor-backfill-advance',async facts=>{
   prisma={$executeRaw:async()=>{facts.backfillCommitted=true;return 1;},$queryRaw:async()=>[{max:42n}]};

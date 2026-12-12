@@ -80,7 +80,7 @@ This is enforced on all three evidence surfaces:
 
 TimescaleDB hypertable (`backend/db/init.sql:154-177`). Composite PK `(id, created_at)`. **90-day retention** policy via `add_retention_policy`.
 
-`actor_id` is `NULL` for system-generated entries (auto-mod, sweeps). `target_id` is **polymorphic** — it can reference a user, party, message, or other entity. There is **no FK constraint** on `target_id` (the FK was dropped in `20260601_drop_audit_target_fkey` to prevent P2003 errors when the target was a party or message). `target_type` identifies the entity class.
+`actor_id` is `NULL` for system-generated entries (auto-mod, sweeps). `target_id` is **polymorphic** — it can reference a user, guild, message, or other entity. There is **no FK constraint** on `target_id` (the FK was dropped in `20260601_drop_audit_target_fkey` to prevent P2003 errors when the target was a party or message). `target_type` identifies the entity class.
 
 Common `action` values:
 
@@ -90,6 +90,7 @@ Common `action` values:
 | `mute` | `moderationActionsService.muteUser()` |
 | `unmute` | `moderationActionsService.unmuteUser()` |
 | `ban` | `moderationActionsService.createBan()` |
+| `ban_edit` | `moderationActionsService.editBan()` |
 | `unban` | `moderationActionsService.reverseBan()` |
 | `automod_violation` | `autoModEngine.engineEvaluate()` |
 | `auto_shadow_mute` | `autoModService.shadowMute()` |
@@ -108,7 +109,7 @@ All matching is case-insensitive.
 |---|---|
 | `exact` | `trim().toLowerCase() === pattern.toLowerCase()` |
 | `contains` | `lower.includes(pattern.toLowerCase())` |
-| `regex` | Compiled with `i` flag via `compileUserRegex()` (ReDoS-protected) |
+| `regex` | Canonical form compiled via `compileNameBlacklistRegex()` (`compileUserRegex()` guards: 200-character cap, nested-quantifier rejection). Every write path applies the same rule (`isUnusableBlacklistEntry()` in `utils/safeRegex.ts`; `services/nameBlacklistGuard.ts` adds the stored-row lookup for updates) before storing: the admin API (create and `PATCH`), the MCP `name-blacklist.add` / `name-blacklist.update` actions and `POST /api/mcp-admin/name-blacklist`. A pattern it rejects is refused (HTTP 400, or a tool error over MCP), so an entry is never stored and then silently skipped by the cache. An update that changes only the pattern, or only the match type, is judged against the stored half of the entry |
 
 ### Caching
 

@@ -34,7 +34,7 @@ test.each(['natural-timeout', 'cancel-before-fire', 'repeated-cancel', 'teardown
 });
 
 const callers = [
-  ['server.ts', ['wsHeartbeat']], ['jobs/partyReap.ts', ['interval']], ['websocket/bridgeConnection.ts', ['this.nativeTimer', 'this.nativeTimer']],
+  ['server.ts', ['wsHeartbeat']], ['jobs/guildActivity.ts', ['interval']], ['websocket/bridgeConnection.ts', ['this.nativeTimer', 'this.nativeTimer']],
   ['routes/simUsers.ts', ['timer']], ['websocket/handlers.ts', ['pd.timer', 'heartbeat', 'heartbeat', 'heartbeat', 'prior.timer', 'heartbeat']],
   ['routes/mcp.ts', ['timer']], ['services/relay/localExportBridge.ts', ['this.softLeaveTimer']], ['services/relay/relayHandler.ts', ['pingTimer']],
   ['services/giveawayService.ts', ['reminderTimer', 'timer', 'reminderTimer']], ['services/supporterSyncService.ts', ['intervalHandle', 'firstRunHandle']],

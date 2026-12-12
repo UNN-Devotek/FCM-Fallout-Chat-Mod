@@ -5,7 +5,7 @@ import env from '../config/environment';
 import {
   kickUserHandler, muteUserHandler, unmuteUserHandler, getHudAutoEventMuteHandler, setHudAutoEventMuteHandler,
   getGlobalHudAutoEventMuteHandler, setGlobalHudAutoEventMuteHandler,
-  createBanHandler, listBansHandler, getBanHandler, reverseBanHandler,
+  createBanHandler, listBansHandler, getBanHandler, editBanHandler, reverseBanHandler,
   streamBanEvidenceHandler, listEvidenceHandler, lookupUserHandler,
 } from '../controllers/moderationActionsController';
 
@@ -34,6 +34,7 @@ router.put('/hud-auto-event-mute', requireClientOrDiscordRole('admin'), setGloba
 router.post('/bans', mod, upload.array('evidenceFiles', 5), createBanHandler);
 router.get('/bans', mod, listBansHandler);
 router.get('/bans/:id', mod, getBanHandler);
+router.patch('/bans/:id', mod, editBanHandler);
 router.post('/bans/:id/reverse', mod, reverseBanHandler);
 router.get('/bans/:id/evidence/:fileId', mod, streamBanEvidenceHandler);
 

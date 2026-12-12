@@ -7,6 +7,7 @@ import {
   tokenCapabilityKey,
   tokenSupportsCosmeticsDurable,
   tokenSupportsHudCosmeticsTransportDurable,
+  tokenSupportsHudPrivateMessagesDurable,
 } from '../clientCapabilityStore';
 
 type FakeRedis = {
@@ -77,5 +78,19 @@ describe('durable relay client capability handoff', () => {
       ),
       false,
     );
+  });
+
+  test('private messages need the PM widget version and fail closed otherwise', async () => {
+    const redis = fakeRedis();
+    redis.values.set(tokenCapabilityKey('pm-durable-new'), '2.10.155');
+    redis.values.set(tokenCapabilityKey('pm-durable-old'), '2.10.154');
+    assert.equal(await tokenSupportsHudPrivateMessagesDurable('pm-durable-new', async () => redis), true);
+    assert.equal(await tokenSupportsHudPrivateMessagesDurable('pm-durable-old', async () => redis), false);
+    assert.equal(await tokenSupportsHudPrivateMessagesDurable('pm-durable-missing', async () => redis), false);
+    assert.equal(await tokenSupportsHudPrivateMessagesDurable(undefined, async () => redis), false);
+    assert.equal(await tokenSupportsHudPrivateMessagesDurable('pm-durable-error', async () => ({
+      get: async () => { throw new Error('offline'); },
+      set: async () => 'OK',
+    })), false);
   });
 });

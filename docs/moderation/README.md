@@ -2,7 +2,7 @@
 
 The moderation subsystem covers: role-based access control, content filtering (AI classifier + word filter + automod rules), spam detection, user reports, ban management with evidence storage, audit logging, and name validation.
 
-> **AI content moderation:** chat, usernames, and party names are classified by the
+> **AI content moderation:** chat, usernames, and guild names/tags are classified by the
 > [OpenAI Moderation API](https://developers.openai.com/api/docs/guides/moderation). While enabled
 > and reachable it is the **primary** content check, but chat enforcement is limited to
 > high-confidence targeted attacks; ordinary Fallout profanity and gameplay violence are not
@@ -103,6 +103,10 @@ chat message to access the per-player action or, for admins and owners, the serv
 
 **Ban** — Requires at least one piece of evidence. Applies Discord lockdown: strips all manageable roles (below bot's highest), disconnects from voice, and for permanent bans applies a guild-level Discord ban. Strips roles are saved in `users.saved_discord_roles` for restoration on unban. Permanent bans also revoke the user's device keypair(s) in the `devices` table.
 
+**Edit Ban** — `editBan()` changes an active ban's category, reason and/or length; a reversed or expired ban, or one the user is no longer held by, is refused (409). A new end time must be in the future (ending a ban now is a reversal). The user row holds one effective ban state, so it is recomputed from all of that user's active bans: a permanent ban wins, otherwise the one that ends last, and the response carries a warning when another active ban still keeps the user out. A ban that becomes permanent gets the permanent treatment (Discord guild ban, device and relay-token revocation). One that stops being permanent keeps its guild ban and revoked devices until it ends, because shortening a ban never restores access early. Each edit writes a `ban_edit` audit row with the before and after values and posts a "Ban Edited" mod-log embed. Edits are staff-only: `ban_edit` is not one of the public moderation log's actions. The dashboard edits from the ban list and the ban detail page; Discord uses `/moderate edit-ban`.
+
+**Ban mod-log embeds** — The "User Banned", "Ban Edited" and "Ban Reversed" embeds link to the ban's dashboard page (`FCM_PUBLIC_BASE_URL` + `/moderation/bans/:id`): the embed title is the link and a "Ban Page" field repeats it. The link is left out when no public base URL is configured.
+
 **Reverse Ban** — Clears `users.is_banned` flags, restores saved Discord roles, and lifts the guild ban if one was applied.
 
 **Sweep** — `sweepExpired()` runs via node-cron every 5 minutes. It clears expired temp bans and mutes, restores Discord roles/timeouts, and clears `kicked_until` entries.
@@ -113,25 +117,60 @@ See [automod.md](./automod.md) for the full engine description.
 
 ## Reports
 
-## Party Chat Visibility (Moderation)
+## Guild Chat Visibility and Staff Tools
 
-Users with role `owner`, `admin`, or `moderator` receive **all party chat messages from every party** over their WebSocket connection — including parties they are not members of. This is enforced entirely server-side.
+Users with role `owner`, `admin`, or `moderator` receive **all guild chat from every guild** over
+their WebSocket connection, including guilds they are not members of. This is enforced entirely
+server-side.
 
 ### How it works
 
 - At connect-time the backend calls `getEffectiveRole(userId)` (Redis-cached) and stores the result on the `ClientEntry`. Default is `'user'` if resolution fails (fail-safe).
-- When a `party:send` frame is processed, members receive the normal `chat:message` frame. After that, the handler walks the local `clients` map and delivers the same frame to any connected privileged non-member with `_modObserver: true` added at the top level.
-- On multi-instance deployments: the Redis pub/sub party-scope subscriber on each instance performs the same local privileged fan-out, so no privileged client is missed.
+- When a guild message is sent (`guild:send` or `/c`), members receive the normal `chat:message` frame. The handler then delivers the same frame to any connected privileged non-member with `_modObserver: true` inside `payload`. Edits, deletes and typing for guild chat follow the same rule; roster and settings frames do not.
+- On multi-instance deployments the Redis pub/sub `scope:'guild'` subscriber on each instance performs the same local privileged fan-out.
 - **Double-send prevention:** if a privileged user IS a member, the member path delivers the message (without `_modObserver`) and the observer path skips them.
+- **In-game HUD (widget 2.10.156+).** A staff subscriber (role checked at relay subscribe and
+  again as rows arrive, reused for 30 seconds, so a demotion takes effect within that time; a
+  failed lookup is not treated as a demotion) that is
+  not a member receives each guild row as a private observed event (`gm=obs`, guild tag or name in
+  `gt`). The widget shows it in General only, never on the GUILD tab and never as unread. Rows from
+  senders the moderator blocked are skipped. History replay is not observed.
+
+### Muting guild chats
+
+Moderators can hide one guild's chat from their General feed:
+
+- **Overlay and website:** Settings -> GUILD FEED, or `/guild mute <TAG>` / `/guild unmute <TAG>`
+  in the chat input. The list is stored in the local overlay settings (`mutedGuildIds`). A muted
+  guild still shows on its own Guild tab.
+- **HUD, Discord and any text surface:** `/guild mute <TAG>`, `/guild unmute <TAG>` and
+  `/guild muted` (list). The relay stores this list per moderator in the Redis set
+  `guild:observer-mutes:<userId>` (at most 200 guilds; `guildObserverMutes.ts`) and filters
+  observed HUD rows with it. The overlay command also sends the verb so both lists match.
+  `/guild unmute` also finds a disbanded guild on the moderator's own list by its former tag or
+  name, and disbanded guilds are dropped from the list.
+  Non-staff get `Only moderators can mute guild chats.`
+- **Banned accounts** cannot run any `/guild` command on any surface, including Discord.
+- **Rate limits:** HUD and Discord `/guild` actions spend per-account budgets with the same limits
+  as the REST routes (create 4, join/leave 8, other changes 15 per minute; `guildActionRateLimit.ts`).
 
 ### Hard authorization boundaries
 
-- Privileged observers are **never** inserted into `party_members`.
-- They **never** appear in `party:member-update` frames.
-- They **never** appear in `GET /api/parties/:id/members`.
-- `GET /api/parties` returns ALL parties (including private) for privileged users so party names can be resolved for moderation; regular users see only their own/public/invited parties.
+- Privileged observers are **never** inserted into `guild_members`.
+- They **never** appear in `guild:member-update` frames or `GET /api/guilds/:id/members`.
 
-See [`docs/realtime/websocket-protocol.md`](../realtime/websocket-protocol.md) — Party Chat section — for the full wire contract and `_modObserver` flag specification.
+### Staff actions
+
+Owners, admins and moderators manage guilds through `/api/admin/guilds/*` (see the
+[API reference](../backend/api-reference.md#guilds-apiguilds)): delete a guild message, reset a tag,
+replace a name with a neutral placeholder, remove a member, change the member cap, disband, and
+edit the extra reserved-tag list. Every action writes an audit log entry. Guild names, tags,
+descriptions and MOTDs go through `findProhibitedPhrase()` (word filter plus the AI identifier
+screen); tags also check a built-in reserved list, a leet-folded blocklist and the staff list.
+Guild chat runs AutoMod with the guild id as the channel, and guild messages can be reported like
+other chat.
+
+See [`docs/realtime/websocket-protocol.md`](../realtime/websocket-protocol.md) — Guild Chat section — for the full wire contract.
 
 See [reports-and-evidence.md](./reports-and-evidence.md) for player reports, ban evidence, audit logs, and name blacklist.
 
@@ -158,11 +197,12 @@ Key moderation REST routes (all require `requireDiscordRole` middleware):
 | GET/PUT | `/api/moderation/users/:userId/hud-auto-event-mute` | Read or change an account's automatic HUD event mute |
 | GET/PUT | `/api/moderation/hud-auto-event-mute` | Read or change the server-wide automatic HUD event mute |
 | POST | `/api/moderation/bans` | Create a ban with evidence |
+| PATCH | `/api/moderation/bans/:id` | Edit an active ban: `category`, `reasonText`, `bannedUntil` (ISO 8601 time, `null` = permanent, omitted = unchanged) |
 | POST | `/api/moderation/bans/:id/reverse` | Reverse a ban |
 | GET/PUT | `/api/moderation/voice-settings` | Temp VC config |
 | GET/POST/PUT/DELETE | `/api/moderation/discord-embeds` | Embed templates |
 | GET | `/api/moderation/discord-roles` | Available Discord roles |
 | GET/DELETE | `/api/moderation/reaction-role-panels` | Reaction role panels |
 | GET | `/api/moderation/audit-logs` | Audit log viewer |
-| GET/POST/PUT/DELETE | `/api/admin/name-blacklist` | Name blacklist management |
+| GET/POST/PATCH/DELETE | `/api/admin/name-blacklist` | Name blacklist management |
 | GET/POST/PUT/DELETE | `/api/admin/automod-rules` | AutoMod rule management |

@@ -52,7 +52,7 @@ These are set up in `backend/db/init.sql` (lines 94-105, 166-177). The Prisma sc
 
 Every column named in the Prisma schema carries an explicit `@map("snake_case_name")` so the generated client uses camelCase while the DB stores snake_case. Tables carry `@@map("plural_snake_case")`.
 
-User-authored channel, party, and private messages persist an optional `edited_at` timestamp.
+User-authored channel, guild, and private messages persist an optional `edited_at` timestamp.
 The overlay displays this as an `(edited)` marker; ownership and moderation checks remain
 server-side.
 

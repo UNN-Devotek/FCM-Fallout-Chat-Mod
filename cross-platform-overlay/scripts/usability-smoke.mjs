@@ -622,7 +622,8 @@ try {
   await expect(fontButton).toBeFocused();
   await page.keyboard.press('Escape');
 
-  for (const name of [...standardTabs.slice(1), 'General']) {
+  // The cycle continues through the Guild tab (directory only, no guild) and PM before wrapping.
+  for (const name of [...standardTabs.slice(1), 'Guild', 'PM', 'General']) {
     await command('channel:next');
     await expect(page).toHaveTitle(new RegExp(name));
   }

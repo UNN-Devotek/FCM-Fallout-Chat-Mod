@@ -7,6 +7,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
+  HOSTED_DEV_HTTP,
   buildHostedDevEnvironment,
   findHostedDevSecret,
 } from './hosted-dev-config.mjs';
@@ -63,7 +64,8 @@ const electronEnv = buildHostedDevEnvironment(process.env, secret, userDataDir);
 const rendererEnv = { ...electronEnv };
 delete rendererEnv.DEV_PERSONA_LOGIN_SECRET;
 
-console.log(`[dev:cloud] hosted Dev relay: ${electronEnv.RELAY_HTTP}`);
+// The fixed relay address, not a value read back from the environment object that also carries the login key.
+console.log(`[dev:cloud] hosted Dev relay: ${HOSTED_DEV_HTTP}`);
 console.log(`[dev:cloud] isolated user data: ${userDataDir}`);
 
 const renderer = spawn(npmCommand, ['run', 'dev:renderer'], {

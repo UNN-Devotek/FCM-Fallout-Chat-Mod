@@ -35,7 +35,7 @@ Source: [handlers.ts](../../backend/src/websocket/handlers.ts), `ClientEntry` an
 | `worldSessionId` | optional `string\|null` | Retained compatibility field; not populated by the current connection path |
 | `blockedIds` | `Set<string>` | UserIds this client has blocked; loaded on connect |
 | `inGame` | `boolean` | Whether FO76 process is currently running (v1.4.0) |
-| `role` | effective role | Resolved on connection for moderation/party observer behavior |
+| `role` | effective role | Resolved on connection for moderation/guild observer behavior |
 
 Endpoint candidates, nearby-player state and world-detection FSM flags are not current
 `ClientEntry` fields. Process-running status alone does not establish world membership.
@@ -197,7 +197,7 @@ retired deferred server-room announcement. There is no current 45-second `server
 
 ## In-Game Status & Presence
 
-`inGame` (default `false`) is set via `client:status` frames whenever FO76 starts or stops. Only users with at least one socket that has `inGame: true` count as "online" for party member counts and online-dot indicators. WS-connected alone is not sufficient.
+`inGame` (default `false`) is set via `client:status` frames whenever FO76 starts or stops. Only users with at least one socket that has `inGame: true` count as "online" for guild member counts and online-dot indicators. WS-connected alone is not sufficient.
 
 `handlers.ts:1290–1316`
 

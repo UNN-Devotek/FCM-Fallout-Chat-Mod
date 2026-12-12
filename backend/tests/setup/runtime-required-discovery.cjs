@@ -10,8 +10,6 @@ const cases = [
   ['ban', 'redis-delete', true], ['ban', 'db-delete', true], ['ban', 'audit', true],
   ['ban', 'invalid-id', false], ['ban', 'primary-refusal', false], ['ban', 'held', false],
   ['unmute', 'healthy', false], ['unmute', 'redis-discovery', true], ['unmute', 'redis-set', true], ['unmute', 'audit', true], ['unmute', 'primary-refusal', false],
-  ['party', 'last', false], ['party', 'count', true], ['party', 'owner', false], ['party', 'owner-discovery', true], ['party', 'owner-fallback', true],
-  ['party', 'absent', false], ['party', 'optional-notify', false], ['party', 'audit', true],
   ['discord', 'healthy', false], ['discord', 'redis-discovery', true], ['discord', 'no-token-discovery', true], ['discord', 'cache-delete', true], ['discord', 'db-delete', true], ['discord', 'relay', true], ['discord', 'absent', false],
   ['steam', 'healthy', false], ['steam', 'redis-discovery', true], ['steam', 'no-token-discovery', true], ['steam', 'remaining-provider', false], ['steam', 'absent', false],
   ['generic', 'healthy', false], ['generic', 'last-provider', false], ['generic', 'no-change', false],
@@ -98,10 +96,7 @@ async function execute(root, spec) {
   let handler;
   if (spec.group === 'ban') handler = fn('controllers/usersController', 'banUser');
   else if (spec.group === 'unmute') { const immunity = fn('services/autoModService', 'setSpamImmunity', { SPAM_IMMUNITY_TTL_SECONDS: 3600 }); handler = fn('controllers/usersController', 'unmuteUser', { setSpamImmunity: immunity, autoModService_1: { setSpamImmunity: immunity } }); }
-  else if (spec.group === 'party') {
-    const notifyBindings = { importHandlers: () => ({ broadcastToPartyMembers: async () => {} }), resolveOnlineCheck: () => () => false };
-    handler = fn('controllers/partiesController', 'leaveParty', { emitMemberUpdate: fn('controllers/partiesController', 'emitMemberUpdate', notifyBindings), emitPartyDeleted: fn('controllers/partiesController', 'emitPartyDeleted', notifyBindings) });
-  } else if (['discord', 'steam', 'generic'].includes(spec.group)) {
+  else if (['discord', 'steam', 'generic'].includes(spec.group)) {
     if (spec.group === 'generic') prisma.user.findUnique = async () => ({ discordId: spec.mode === 'last-provider' ? null : '100000000000000001' });
     const hasLinkedProvider = fn('services/linkedIdentityService', 'hasLinkedProvider');
     const unlinkProviderIdentity = fn('services/linkedIdentityService', 'unlinkProviderIdentity', { hasLinkedProvider });
@@ -127,7 +122,8 @@ async function execute(root, spec) {
     });
   } else if (spec.group === 'blacklist') {
     const refreshBlacklist = fn('services/nameBlacklistService', 'refreshBlacklist', { loadBlacklist: async () => {}, PUBSUB_CHANNEL: 'fixture:blacklist' });
-    handler = fn('controllers/nameBlacklistController', 'createBlacklistEntry', { refreshBlacklist, nameBlacklistService_1: { refreshBlacklist }, createSchema: { safeParse: () => ({ success: true, data: { pattern: 'synthetic', matchType: 'exact', enabled: true } }) } });
+    const safeRegex = modules.load('utils/safeRegex');
+    handler = fn('controllers/nameBlacklistController', 'createBlacklistEntry', { refreshBlacklist, nameBlacklistService_1: { refreshBlacklist }, isUnusableBlacklistEntry: safeRegex.isUnusableBlacklistEntry, UNUSABLE_BLACKLIST_REGEX: safeRegex.UNUSABLE_BLACKLIST_REGEX, safeRegex_1: safeRegex, createSchema: { safeParse: () => ({ success: true, data: { pattern: 'synthetic', matchType: 'exact', enabled: true } }) } });
   } else if (spec.group === 'relay-notice') {
     prisma.hudPairingToken.findFirst = async () => ({ linkedUserId: userId });
     const local = fn('services/relay/relayHandler', 'pushLinkCompleteLocal', { subscribers: new Set(), flushLocalPresenceToRedis: () => {}, onlinePresenceService_1: { flushLocalPresenceToRedis: () => {} }, sendRaw: () => true });

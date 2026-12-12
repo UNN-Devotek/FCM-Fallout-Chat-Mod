@@ -259,6 +259,21 @@ async function clearDiscordTimeout(discordId: string | null): Promise<void> {
   }
 }
 
+/** The dashboard page for one ban, linked from the ban's mod-log embeds; null with no public base URL. */
+export function banPageUrl(banId: string): string | null {
+  const base = (env.FCM_PUBLIC_BASE_URL ?? '').replace(/\/$/, '');
+  return base ? `${base}/moderation/bans/${banId}` : null;
+}
+
+/**
+ * The embed title link plus a visible field, so the link is found either way.
+ * Empty without a base URL: a link is never worth failing or losing the embed over.
+ */
+function banPageLink(banId: string): { url?: string; fields: Array<{ name: string; value: string }> } {
+  const url = banPageUrl(banId);
+  return url ? { url, fields: [{ name: 'Ban Page', value: `[Open in the dashboard](${url})` }] } : { fields: [] };
+}
+
 async function displayNameOf(userId: string): Promise<string> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: DISPLAY_NAME_SELECT });
   return resolveUserDisplayName(u);
@@ -404,6 +419,32 @@ export async function setHudAutoEventsMuted(targetId: string, actorId: string, m
     }), { confirmedRollback: isPrismaAtomicRefusal });
 }
 
+/**
+ * Permanent ban → revoke this user's device key(s) so a re-install can't
+ * immediately re-auth under the old keypair. They'd have to re-enroll (TOFU),
+ * which we can keep blocking while the ban stands. Temp bans don't revoke —
+ * the device is fine again once the ban lifts. Matched by install_token via
+ * the user row. Best-effort (non-fatal). Also revokes linked relay tokens.
+ */
+async function revokePermanentBanAccess(targetId: string): Promise<void> {
+  try {
+    const u = await runRequiredLookup('moderation', 'permanent-ban:device-discovery', () => prisma.user.findUnique({ where: { id: targetId }, select: { installToken: true } }));
+    if (u?.installToken) {
+      await runRequiredEffect('moderation:device-revoke', { targetId, stage: 'permanent-ban-device-revocation-unconfirmed' }, () => prisma.device.updateMany({
+        where: { installToken: u.installToken, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }));
+    }
+  } catch (err) {
+    logger.warn({ err, targetId }, 'failed to revoke device key on permanent ban');
+  }
+  try {
+    await runRequiredEffect('moderation:relay-revoke', { targetId, stage: 'permanent-ban-relay-revocation-unconfirmed' }, () => revokeTokensForLinkedUser(targetId));
+  } catch (err) {
+    logger.warn({ err, targetId }, 'failed to revoke relay token on permanent ban');
+  }
+}
+
 export interface NewBanEvidence {
   type: 'text' | 'image';
   textContent?: string;
@@ -465,29 +506,7 @@ export async function createBan(
     },
   });
 
-  // Permanent ban → revoke this user's device key(s) so a re-install can't
-  // immediately re-auth under the old keypair. They'd have to re-enroll (TOFU),
-  // which we can keep blocking while the ban stands. Temp bans don't revoke —
-  // the device is fine again once the ban lifts. Matched by install_token via
-  // the user row. Best-effort (non-fatal).
-  if (bannedUntil === null) {
-    try {
-      const u = await runRequiredLookup('moderation', 'permanent-ban:device-discovery', () => prisma.user.findUnique({ where: { id: targetId }, select: { installToken: true } }));
-      if (u?.installToken) {
-        await runRequiredEffect('moderation:device-revoke', { targetId, stage: 'permanent-ban-device-revocation-unconfirmed' }, () => prisma.device.updateMany({
-          where: { installToken: u.installToken, revokedAt: null },
-          data: { revokedAt: new Date() },
-        }));
-      }
-    } catch (err) {
-      logger.warn({ err, targetId }, 'failed to revoke device key on permanent ban');
-    }
-    try {
-      await runRequiredEffect('moderation:relay-revoke', { targetId, stage: 'permanent-ban-relay-revocation-unconfirmed' }, () => revokeTokensForLinkedUser(targetId));
-    } catch (err) {
-      logger.warn({ err, targetId }, 'failed to revoke relay token on permanent ban');
-    }
-  }
+  if (bannedUntil === null) await revokePermanentBanAccess(targetId);
 
   // Notify before close — the overlay can render "You were banned (perm/until X): <reason>"
   const disconnected = notifyAndDisconnect(
@@ -507,8 +526,10 @@ export async function createBan(
   const [actorName, targetName] = await Promise.all([displayNameOf(actorId), displayNameOf(targetId)]);
   const dur = bannedUntil ? formatDuration(bannedUntil.getTime() - Date.now()) : 'permanent';
   // Mod-log alert (fire-and-forget — never throws)
+  const page = banPageLink(ban.id);
   postModAlert({
     title: '🔨 User Banned',
+    url: page.url,
     color: '#FF0000',
     fields: [
       { name: 'Actor', value: actorName, inline: true },
@@ -518,6 +539,7 @@ export async function createBan(
       { name: 'Evidence Count', value: String(evidence.length), inline: true },
       { name: 'Reason', value: reasonText.slice(0, 1024) },
       ...(lockdown.warnings.length > 0 ? [{ name: 'Discord Warnings', value: lockdown.warnings.slice(0, 3).join('\n').slice(0, 1024) }] : []),
+      ...page.fields,
     ],
     timestamp: true,
     footerText: `Ban ID: ${ban.id} | Target ID: ${targetId}`,
@@ -598,17 +620,175 @@ export async function reverseBan(banId: string, actorId: string, reverseReason: 
   await audit(actorId, 'unban', ban.userId, reverseReason, { banId });
   const [actorName, targetName] = await Promise.all([displayNameOf(actorId), displayNameOf(ban.userId)]);
   // Mod-log alert (fire-and-forget — never throws)
+  const page = banPageLink(banId);
   postModAlert({
     title: '✅ Ban Reversed',
+    url: page.url,
     color: '#00FF7F',
     fields: [
       { name: 'Actor', value: actorName, inline: true },
       { name: 'Target', value: targetName, inline: true },
       { name: 'Reason', value: reverseReason.slice(0, 1024) || 'No reason given' },
+      ...page.fields,
     ],
     timestamp: true,
     footerText: `Ban ID: ${banId} | Target ID: ${ban.userId}`,
   }).catch(() => {});
+
+  });
+}
+
+export interface BanEdit {
+  category?: string;
+  reasonText?: string;
+  /** Omitted = leave the length alone, null = permanent, a Date = the new end time. */
+  bannedUntil?: Date | null;
+}
+
+export interface BanEditResult {
+  banId: string;
+  userId: string;
+  category: string;
+  reasonText: string;
+  bannedUntil: Date | null;
+  /** When the user's access actually returns, across every active ban they have (null = never). */
+  effectiveUntil: Date | null;
+  warnings: string[];
+}
+
+/** A ban edit the caller can fix; `status` is the HTTP status the REST layer answers with. */
+export class BanEditError extends Error {
+  constructor(public status: 404 | 409 | 422, message: string) {
+    super(message);
+    this.name = 'BanEditError';
+  }
+}
+
+interface ActiveBan { id: string; reasonCategory: string; reasonText: string; bannedUntil: Date | null }
+
+/**
+ * The ban that decides when a user's access returns: a permanent ban wins,
+ * otherwise the one that ends last. Bans are passed newest first, so the newest
+ * wins a tie.
+ */
+export function governingBan<B extends { bannedUntil: Date | null }>(active: readonly B[]): B | null {
+  let governing: B | null = null;
+  for (const ban of active) {
+    if (!governing) { governing = ban; continue; }
+    if (governing.bannedUntil === null) break;
+    if (ban.bannedUntil === null || ban.bannedUntil.getTime() > governing.bannedUntil.getTime()) governing = ban;
+  }
+  return governing;
+}
+
+/**
+ * Change an active ban's category, reason and/or length. The user row carries
+ * one effective ban state, so it is recomputed from all of that user's active
+ * bans: shortening one ban does not let the user back in while another still
+ * stands. Ending a ban now is reverseBan's job, not an edit.
+ */
+export async function editBan(banId: string, actorId: string, edit: BanEdit): Promise<BanEditResult> {
+  return runRequiredBundle('moderation', 'moderationActionsService:155c645c46bb', async () => {
+  const before = await prisma.ban.findUnique({
+    where: { id: banId },
+    select: { userId: true, reasonCategory: true, reasonText: true, bannedUntil: true, reversedAt: true },
+  });
+  if (!before) throw new BanEditError(404, 'Ban not found');
+  const now = new Date();
+  if (before.reversedAt) throw new BanEditError(409, 'Ban already reversed');
+  if (before.bannedUntil && before.bannedUntil.getTime() <= now.getTime()) throw new BanEditError(409, 'Ban has already expired');
+  const user = await prisma.user.findUnique({
+    where: { id: before.userId },
+    select: { isBanned: true, bannedUntil: true, discordId: true, savedDiscordRoles: true },
+  });
+  if (!user?.isBanned) throw new BanEditError(409, 'Ban is no longer in effect');
+  if (edit.bannedUntil instanceof Date && !(edit.bannedUntil.getTime() > now.getTime())) {
+    throw new BanEditError(422, 'The new end time must be in the future; reverse the ban to end it now');
+  }
+
+  const category = edit.category ?? before.reasonCategory;
+  const reasonText = (edit.reasonText ?? before.reasonText).slice(0, 4000);
+  const bannedUntil = edit.bannedUntil === undefined ? before.bannedUntil : edit.bannedUntil;
+  const lengthChanged = (bannedUntil?.getTime() ?? null) !== (before.bannedUntil?.getTime() ?? null);
+  if (category === before.reasonCategory && reasonText === before.reasonText && !lengthChanged) {
+    throw new BanEditError(422, 'Nothing to change');
+  }
+
+  // Same compare-and-swap as reverseBan: an edit must not resurrect a ban that
+  // was reversed between the read above and this write.
+  const { count } = await runRequiredMutation('moderation', '2409e695946911893fc8dd75', { stage: 'primary-write-unconfirmed', rowId: banId }, () => prisma.ban.updateMany({
+    where: { id: banId, reversedAt: null },
+    data: { reasonCategory: category, reasonText, bannedUntil },
+  }), isPrismaAtomicRefusal, undefined, isRowCountNoChange);
+  if (count === 0) throw new BanEditError(409, 'Ban already reversed');
+
+  const active: ActiveBan[] = await prisma.ban.findMany({
+    where: { userId: before.userId, reversedAt: null, OR: [{ bannedUntil: null }, { bannedUntil: { gt: now } }] },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, reasonCategory: true, reasonText: true, bannedUntil: true },
+  });
+  const governing = governingBan(active) ?? { id: banId, reasonCategory: category, reasonText, bannedUntil };
+  const warnings: string[] = [];
+  if (governing.id !== banId) {
+    warnings.push(governing.bannedUntil
+      ? `Another active ban keeps this user banned until ${governing.bannedUntil.toISOString()}`
+      : 'Another active ban keeps this user banned permanently');
+  }
+
+  // A ban that becomes permanent gets the permanent-ban treatment it would have
+  // had at creation. One that stops being permanent keeps its Discord guild ban
+  // and revoked devices until it ends: shortening a ban never restores access early.
+  const becamePermanent = governing.bannedUntil === null && user.bannedUntil !== null;
+  let savedRoles = Array.isArray(user.savedDiscordRoles) ? (user.savedDiscordRoles as unknown as string[]) : [];
+  if (becamePermanent) {
+    const lockdown = await applyDiscordBanLockdown(user.discordId, true, `${governing.reasonCategory}: ${governing.reasonText}`);
+    savedRoles = [...new Set([...savedRoles, ...lockdown.stripped])];
+    warnings.push(...lockdown.warnings);
+  }
+  await runRequiredMutation('moderation', 'bfc998525b4902904fb55a24', { stage: 'primary-write-unconfirmed', rowId: before.userId }, () => prisma.user.update({
+    where: { id: before.userId },
+    data: {
+      bannedUntil: governing.bannedUntil,
+      banReason: governing.reasonText.slice(0, 500),
+      banCategory: governing.reasonCategory,
+      savedDiscordRoles: savedRoles as any,
+    },
+  }), isPrismaAtomicRefusal, undefined, undefined);
+  if (becamePermanent) await revokePermanentBanAccess(before.userId);
+
+  const describeEnd = (until: Date | null) => (until ? until.toISOString() : 'permanent');
+  const changes = [
+    ...(category !== before.reasonCategory ? [`Category: ${before.reasonCategory} -> ${category}`] : []),
+    ...(lengthChanged ? [`Ends: ${describeEnd(before.bannedUntil)} -> ${describeEnd(bannedUntil)}`] : []),
+    ...(reasonText !== before.reasonText ? ['Reason updated'] : []),
+  ];
+  await audit(actorId, 'ban_edit', before.userId, `${category}: ${reasonText}`, {
+    banId,
+    before: { category: before.reasonCategory, reasonText: before.reasonText, until: before.bannedUntil?.toISOString() ?? null },
+    after: { category, reasonText, until: bannedUntil?.toISOString() ?? null },
+    effectiveUntil: governing.bannedUntil?.toISOString() ?? null,
+    warnings,
+  });
+  const [actorName, targetName] = await Promise.all([displayNameOf(actorId), displayNameOf(before.userId)]);
+  // Mod-log alert (fire-and-forget — never throws)
+  const page = banPageLink(banId);
+  postModAlert({
+    title: 'Ban Edited',
+    url: page.url,
+    color: '#FFA500',
+    fields: [
+      { name: 'Actor', value: actorName, inline: true },
+      { name: 'Target', value: targetName, inline: true },
+      { name: 'Ends', value: describeEnd(bannedUntil), inline: true },
+      { name: 'Changes', value: changes.join('\n').slice(0, 1024) },
+      { name: 'Reason', value: reasonText.slice(0, 1024) },
+      ...(warnings.length > 0 ? [{ name: 'Warnings', value: warnings.slice(0, 3).join('\n').slice(0, 1024) }] : []),
+      ...page.fields,
+    ],
+    timestamp: true,
+    footerText: `Ban ID: ${banId} | Target ID: ${before.userId}`,
+  }).catch(() => {});
+  return { banId, userId: before.userId, category, reasonText, bannedUntil, effectiveUntil: governing.bannedUntil, warnings };
 
   });
 }
@@ -672,5 +852,5 @@ function formatDuration(ms: number): string {
   return `${Math.round(ms / 86_400_000)} days`;
 }
 
-export default { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError };
-module.exports = { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError };
+export default { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, governingBan, banPageUrl, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError, BanEditError };
+module.exports = { kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, governingBan, banPageUrl, reverseBan, deleteMessageById, sweepExpired, REASON_CATEGORIES, ProtectedTargetError, BanEditError };

@@ -27,8 +27,13 @@ async function submitReport(req: Request, res: Response, next: NextFunction): Pr
       bindRequiredTransactionClient(tx);
       if (messageId) {
         // FOR SHARE locks the row, preventing concurrent soft-deletes from racing
-        const msgCheck = await tx.$queryRaw<any[]>`
+        let msgCheck = await tx.$queryRaw<any[]>`
           SELECT id FROM messages WHERE id = ${messageId}::uuid AND NOT is_deleted FOR SHARE`;
+        if (msgCheck.length === 0) {
+          // Guild chat is stored separately; its message ids are reportable too.
+          msgCheck = await tx.$queryRaw<any[]>`
+            SELECT id FROM guild_messages WHERE id = ${messageId}::uuid AND NOT is_deleted FOR SHARE`;
+        }
         if (msgCheck.length === 0) {
           const err: any = new Error('Referenced message not found or already deleted');
           err.status = 404;
@@ -165,6 +170,33 @@ async function getReport(req: Request, res: Response, next: NextFunction): Promi
           [channel_id, created_at, report.messageId]
         );
         context = ctxResult.rows;
+      } else {
+        // Guild message: context is the surrounding guild chat (staff only route).
+        const guildFlagged = await dbQuery(
+          'SELECT guild_id, created_at FROM guild_messages WHERE id = $1',
+          [report.messageId]
+        );
+        if (guildFlagged.rows.length > 0) {
+          const { guild_id, created_at } = guildFlagged.rows[0];
+          const guildCtx = await dbQuery(
+            `(SELECT m.id, m.content, u.username, m.created_at, 'flagged' AS role
+              FROM guild_messages m JOIN users u ON u.id = m.user_id
+              WHERE m.id = $3)
+             UNION ALL
+             (SELECT m.id, m.content, u.username, m.created_at, 'context' AS role
+              FROM guild_messages m JOIN users u ON u.id = m.user_id
+              WHERE m.guild_id = $1 AND m.created_at < $2 AND NOT m.is_deleted
+              ORDER BY m.created_at DESC LIMIT 5)
+             UNION ALL
+             (SELECT m.id, m.content, u.username, m.created_at, 'context' AS role
+              FROM guild_messages m JOIN users u ON u.id = m.user_id
+              WHERE m.guild_id = $1 AND m.created_at > $2 AND NOT m.is_deleted
+              ORDER BY m.created_at ASC LIMIT 5)
+             ORDER BY created_at`,
+            [guild_id, created_at, report.messageId]
+          );
+          context = guildCtx.rows;
+        }
       }
     }
 

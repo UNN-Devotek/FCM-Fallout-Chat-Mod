@@ -142,9 +142,14 @@ const unknown=()=>new Error('fixture required mutation response unknown');
   await handler({user:{id:'fixture-user'},params:{provider},sessionToken:'synthetic-token'},response(facts),err=>{throw err;});return facts.response;
  }));
 
- for(const kind of ['ephemeral','persistent'])results.push(await scenario('party-reap-'+kind+'-audit',async facts=>{
-  const deps={prisma:{party:{findMany:async({where})=>where.reapPolicy===kind?[{id:'fixture-party'}]:[],update:async()=>{facts.partySoftDeleted=true;return{};}},partyMember:{findMany:async()=>[],count:async()=>0},partyInvite:{updateMany:async()=>({count:0})},auditLog:{create:async()=>{facts.auditAttempted=true;throw unknown();}}},getOnlineUserIds:()=>new Set(),broadcastToPartyMembers:async()=>0};
-  return actual('jobs/partyReap.ts').runPartyReap(deps);
+ for(const kind of ['succession','staff'])results.push(await scenario('guild-'+kind+'-disband-audit',async facts=>{
+  const guildId='20000000-0000-0000-0000-000000000002';
+  const guild={id:guildId,name:'Fixture Guild',nameNormalized:'fixture guild',tag:'FX',tagNormalized:'FX',masterId:null,disbandedAt:null};
+  const tx={guildNameHold:{create:async()=>({})},guild:{updateMany:async()=>{facts.guildDisbandCommitted=true;return{count:1};}},guildMember:{deleteMany:async()=>({count:0})},guildInvite:{updateMany:async()=>({count:0})},guildApplication:{updateMany:async()=>({count:0})}};
+  prisma={guild:{findUnique:async()=>guild},guildMember:{findUnique:async()=>null,findFirst:async()=>null,findMany:async()=>[]},auditLog:{create:async()=>{facts.auditAttempted=true;throw unknown();}},$transaction:async fn=>fn(tx)};
+  const guilds=vmFull('services/guilds/guildService.ts',{'../autoModService':{findProhibitedPhrase:async()=>null},'../avatarService':{buildAvatarUrl:()=>null},'../blockService':{getBlockedIds:async()=>new Set()},'../cosmetics/cosmeticsService':{refreshCosmeticsFor:async()=>{}}});
+  // Callers (the activity job / staff route) log or forward the rejection; the runtime keeps the failure.
+  return (kind==='succession'?guilds.resolveSuccession(guildId):guilds.disbandGuild(guildId,null,{staff:true,reason:'fixture'})).catch(()=>({forwarded:true}));
  }));
  results.push(await scenario('relay-cursor-backfill-advance',async facts=>{
   prisma={$executeRaw:async()=>{facts.backfillCommitted=true;return 1;},$queryRaw:async()=>[{max:42n}]};
@@ -302,13 +307,14 @@ const unknown=()=>new Error('fixture required mutation response unknown');
   prisma={release:{updateMany:async()=>{facts.counterAttempted=true;throw unknown();}}};
   await vmFull('controllers/releasesController.ts',{},'\nmodule.exports.incrementDownloadCount = incrementDownloadCount;').incrementDownloadCount('fixture-version');return{completed:true};
  }));
- results.push(await scenario('party-invite-full-known-rollback',async facts=>{
-  const userId='10000000-0000-0000-0000-000000000001',partyId='20000000-0000-0000-0000-000000000002',inviteId='30000000-0000-0000-0000-000000000003';
-  const invite={id:inviteId,inviteeId:userId,partyId,status:'pending',party:{id:partyId,maxMembers:2}};
-  const tx={$queryRaw:async()=>[],partyInvite:{update:async()=>{facts.inviteStatementResolved=true;invite.status='accepted';return invite;}},partyMember:{findFirst:async()=>null,count:async()=>2}};
-  prisma={partyInvite:{findUnique:async()=>invite},user:{findUnique:async()=>({isBanned:false,isMuted:false})},partyMember:{findFirst:async()=>null,count:async()=>0},$transaction:async fn=>{try{return await fn(tx);}catch(error){invite.status='pending';facts.rollbackConfirmed=true;throw error;}}};
-  await vmFull('controllers/partiesController.ts',{'../config/features':{PARTIES_ENABLED:true}}).acceptInvite({user:{id:userId},params:{id:inviteId}},response(facts),error=>{facts.publicStatus=error.status;});
-  facts.inviteRemainsPending=invite.status==='pending';return{status:facts.publicStatus};
+ results.push(await scenario('guild-invite-full-known-rollback',async facts=>{
+  const userId='10000000-0000-0000-0000-000000000001',guildId='20000000-0000-0000-0000-000000000002',inviteId='30000000-0000-0000-0000-000000000003';
+  const invite={id:inviteId,inviteeId:userId,guildId,status:'pending',createdAt:new Date()};
+  const tx={$queryRaw:async()=>{facts.rowLockTaken=true;return[{max_members:2,disbanded_at:null}];},guildMember:{count:async()=>2,create:async()=>{facts.memberWritten=true;return{};}},guild:{update:async()=>({})},guildInvite:{update:async()=>{invite.status='accepted';return invite;},updateMany:async()=>({count:0})},guildApplication:{updateMany:async()=>({count:0})}};
+  prisma={guildInvite:{findUnique:async()=>invite},guild:{findUnique:async()=>({id:guildId,disbandedAt:null,maxMembers:2})},user:{findUnique:async()=>({createdAt:new Date(0),isBanned:false,isMuted:false,muteExpiresAt:null,discordId:'100000000000000001'})},guildMember:{findUnique:async()=>null},$transaction:async fn=>{try{return await fn(tx);}catch(error){invite.status='pending';facts.rollbackConfirmed=true;throw error;}}};
+  const guilds=vmFull('services/guilds/guildService.ts',{'../autoModService':{findProhibitedPhrase:async()=>null},'../avatarService':{buildAvatarUrl:()=>null},'../blockService':{getBlockedIds:async()=>new Set()},'../cosmetics/cosmeticsService':{refreshCosmeticsFor:async()=>{}}});
+  await guilds.respondToInvite(userId,inviteId,'accept').catch(error=>{facts.publicStatus=error.status;});
+  facts.inviteRemainsPending=invite.status==='pending';facts.memberWritten=facts.memberWritten===true;return{status:facts.publicStatus};
  }));
  for(const result of results){result.blockingTask1Finding=result.label!=='shared-image-put';if(!result.blockingTask1Finding)result.classification='Existing optional mirror/source-URL cache fallback; excluded from blocking verdict.';}
  const r={at:new Date().toISOString(),sourceOnly:true,syntheticBoundariesOnly:true,noProductionServicesOrCredentials:true,results};

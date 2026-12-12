@@ -2,6 +2,7 @@ import { bindRequiredTransactionClient, isPrismaAtomicRefusal, runRequiredBundle
 import prisma from '../config/prisma';
 import { Prisma } from '@prisma/client';
 import { getBlockedIds, getBlockerIds } from './blockService';
+import { resolveGuildIdentities } from './cosmetics/cosmeticsService';
 
 export const PRIVATE_MESSAGE_MAX_LENGTH = 255;
 export const PRIVATE_CONVERSATION_LIST_MAX = 50;
@@ -231,11 +232,20 @@ export async function listPrivateConversations(userId: string, limit = PRIVATE_C
   });
 
   const unreadCounts = await getUnreadCounts(userId, visible.map((conversation) => conversation.id));
-  return visible.map((conversation) => conversationSummaryForUser(
+  const summaries = visible.map((conversation) => conversationSummaryForUser(
     userId,
     conversation,
     unreadCounts.get(conversation.id) ?? 0,
   ));
+  // The other participant's [GUILD] chip. Additive and omitted without a tagged
+  // guild, so the inbox stays byte-identical for everyone else.
+  let identities = new Map<string, { guildTag: string; guildColor?: string }>();
+  try { identities = await resolveGuildIdentities(summaries.map(summary => summary.otherUserId)); } catch { /* non-fatal */ }
+  return summaries.map((summary) => {
+    const identity = identities.get(summary.otherUserId);
+    if (!identity) return summary;
+    return { ...summary, otherGuildTag: identity.guildTag, ...(identity.guildColor ? { otherGuildColor: identity.guildColor } : {}) };
+  });
 }
 
 export async function getPrivateHistory(userId: string, conversationId: string, limit = 100, offset = 0) {

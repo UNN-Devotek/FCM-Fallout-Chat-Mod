@@ -1,0 +1,4 @@
+## FcmPrivateMessage unit tests — PM carrier parsing, row labels and unread count.
+## Run from the hudmodloader-chat/ directory: haxe test-private-message.hxml
+--main TestFcmPrivateMessage
+--interp

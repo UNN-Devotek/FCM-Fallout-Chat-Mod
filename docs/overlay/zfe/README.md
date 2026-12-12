@@ -14,6 +14,44 @@ its upstream default. The 0.4.31 files are backed up in `xscal-backup-0.4.31/` i
 game folder. The HUD under test is 2.10.154 (installed 2026-11-20). In-game acceptance on
 0.5.38 is pending.
 
+**HUD 2.10.157 candidate (2026-12-10)** combines the 2.10.156 guild and PM main tabs
+and full guild system with the xScal open-key release fix. The native xScal session starts
+after the open key settles on release. Native game acceptance is pending. See the
+[text input contract](text-input-contracts.md#the-session-begins-on-the-open-keys-release).
+
+**HUD 2.10.159 candidate (2026-12-11):** guild and PM rows carry the shown player's supporter
+cosmetics (star, star colour, name colour, tag; PM rows also the guild tag) in the public-row
+carrier keys, and the relay no longer answers a successful `/c`, `/w` or `/re` with a "sent"
+notice. Needs the matching relay. See the
+[widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#guild-chat).
+
+**HUD 2.10.158 PM-tab candidate (2026-12-11):** plain text typed on the PM tab (or `/p <text>`)
+is sent as `/re <text>`, a reply to the latest PM conversation; it was previously never sent.
+PM rows in both directions now show on every tab, not only received PMs in General. Widget-only;
+no relay change. See the
+[widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#private-messages).
+
+**HUD 2.10.156 guild-chat and main-tabs candidate (2026-12-09):** the widget now has the
+overlay's main tab row, FALLOUT 76 | GUILD | PM, with the channel sub-tabs shown only under
+FALLOUT 76. The GUILD tab shows the player's guild chat (`[TAG] Name` header, unread count,
+mirrored into General); plain text typed there, or `/c <message>` from any tab, is sent through
+the same guild chat service as the overlay. Bare `c` opens GUILD. The GUILD tab also carries the
+overlay's guild system: CHAT / ROSTER / SETTINGS / DIRECTORY sub-tabs (DIRECTORY alone for a
+player in no guild, with application or invite counts as badges), relay-rendered roster,
+settings and directory views, and `/guild <verb>` actions (join, apply, invite, accept, kick,
+promote, MOTD, recruitment, leave, disband and more) run through the same `guildService` rules
+as the overlay. Guild events reach only 2.10.156+ widgets. See the
+[widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#guild-chat) and the
+[protocol spec](native-chat-relay/protocol-spec.md#guild-chat-widget-v210156). Local gates only;
+in-game acceptance is pending.
+
+**HUD 2.10.155 private-messages candidate (2026-12-02):** `/w <name> <message>` and `/re <message>`
+send private messages through the relay's governed PM path (one history with the overlay); a new
+PM tab with a local unread count shows them, and received PMs are mirrored into General. PM events
+reach only 2.10.155+ widgets. See the [widget README](../../../game-mods/FCMBridge/hudmodloader-chat/README.md#private-messages)
+and the [protocol spec](native-chat-relay/protocol-spec.md#private-messages-widget-v210155).
+Local gates only; in-game acceptance is pending.
+
 **HUD 2.10.154 responsiveness candidate (2026-11-20):** the 2.10.153 field test delivered HUD
 sends to Discord in 1-2 s, but confirmations and incoming messages took up to 5 s (the `pollMs`
 interval), and each new message rebuilt every feed row (62-81 ms). 2.10.154 polls xScal every

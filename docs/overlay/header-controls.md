@@ -5,7 +5,7 @@ Desktop-only changes (September 2026):
 The online total includes Discord-only activity as well as connected HUD/overlay
 accounts; see [community presence](../realtime/README.md#community-online-count).
 
-- PM uses the same split main-tab divider as channel and Party tabs.
+- PM uses the same split main-tab divider as channel and Guild tabs.
 - Hover, keyboard-focus or click **Live** for unique connected FCM-account counts.
   With a backend-confirmed bridge binding, it also shows **observed server players**.
   This includes observed game accounts, not just FCM users, but is not an
@@ -20,7 +20,7 @@ accounts; see [community presence](../realtime/README.md#community-online-count)
   centered 16×16px target and 12×12px SVG match the close control's dimensions.
   It points up while
   open. Escape/outside click closes it; arrow keys/Home/End navigate actions.
-  Close and the Party member-panel button remain separate. Header controls do not
+  Close remains separate. Header controls do not
   drag the window; portals prevent main-row clipping.
   Popovers use the selected theme's background at full opacity, independent of
   the chat chrome transparency setting.

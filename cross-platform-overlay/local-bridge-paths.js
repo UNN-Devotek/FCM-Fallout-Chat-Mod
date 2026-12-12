@@ -12,7 +12,8 @@ const APP_ID = '1151340';
 function steamLibraries(text, pathApi = path) {
   const values = [];
   for (const match of (text || '').matchAll(/"path"\s+"((?:\\.|[^"\\])*)"/g)) {
-    const value = match[1].replace(/\\\\/g, '\\').replace(/\\"/g, '"');
+    // One pass, so an unescaped backslash can never pair with the next character and be unescaped again.
+    const value = match[1].replace(/\\(["\\])/g, '$1');
     if (pathApi.isAbsolute(value) && !values.includes(value)) values.push(value);
     if (values.length === 16) break;
   }

@@ -16,6 +16,7 @@ import { SHORT_ALPHA_BLACKLIST, LOOKS_LIKE_PROVIDER, LOOKS_LIKE_CAMELCASE_METHOD
 import { DISPLAY_NAME_SELECT, resolveFo76Name, resolveUserDisplayName } from '../utils/userDisplayName';
 import { setSpamImmunity, findProhibitedPhrase } from '../services/autoModService';
 import { buildAvatarUrl } from '../services/avatarService';
+import { resolveGuildIdentities } from '../services/cosmetics/cosmeticsService';
 import { refreshClientIdentity, resolveDisplayName } from '../websocket/handlers';
 import { mergeUserInto } from '../utils/mergeUser';
 import { setChatName } from '../services/chatNameService';
@@ -713,7 +714,9 @@ async function getUserProfile(req: Request, res: Response, next: NextFunction): 
       if (adminRow?.role) role = adminRow.role;
     }
 
-    res.json({ data: { ...user, role } });
+    // [GUILD] chip on the profile header; omitted without a tagged guild.
+    const guildIdentity = (await resolveGuildIdentities([user.id])).get(user.id);
+    res.json({ data: { ...user, role, ...(guildIdentity ?? {}) } });
   } catch (err) {
     next(err);
   }

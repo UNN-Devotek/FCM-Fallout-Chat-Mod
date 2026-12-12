@@ -128,12 +128,12 @@ Three broadcast scopes exist:
 | Scope | Envelope field | Routing |
 |-------|---------------|---------|
 | Global | none | All connected clients on all instances |
-| Party | `scope: 'party'`, `memberUserIds: string[]` | Only members of that party |
+| Guild | `scope: 'guild'`, `memberUserIds: string[]` | Only members of that guild (plus privileged observers for chat frames) |
 | Session | `scope: 'session'`, `sessionId: string` | Only clients on the matching world session (server/virtual channel) |
 
 When Redis pub/sub is unavailable at startup, `initPubSub` schedules automatic retries every 30 s — it will re-activate as soon as Redis becomes reachable. Until then the backend falls back to local-only broadcast; other instances simply don't receive those frames.
 
-**Presence is per-instance.** The `isUserConnected()` / `isUserInGame()` helpers only see clients connected to the local instance. Multi-instance deployments that need accurate cross-instance presence (e.g. exact party online counts) require either Redis-backed presence or sticky sessions at the load balancer.
+**Presence is per-instance.** The `isUserConnected()` / `isUserInGame()` helpers only see clients connected to the local instance. Multi-instance deployments that need accurate cross-instance presence (e.g. exact guild online counts) require either Redis-backed presence or sticky sessions at the load balancer.
 
 ---
 

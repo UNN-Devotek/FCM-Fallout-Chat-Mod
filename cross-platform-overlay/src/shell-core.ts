@@ -193,6 +193,49 @@ export function mergeKeybindDefaults<T extends Record<string, string>>(
   return out;
 }
 
+// ── Parties -> guilds migration ────────────────────────────────────────────────
+
+/** Retired party keybind actions (replaced by the single `guildChat` bind). */
+export const LEGACY_PARTY_KEYBINDS = [
+  'recentParty', 'party1', 'party2', 'party3', 'party4', 'party5', 'party6', 'party7', 'party8',
+] as const;
+
+/**
+ * Replace the retired party keybinds with the single "Guild chat" bind. The
+ * user's `guildChat` wins; otherwise the old `recentParty` (then `party1`)
+ * accelerator carries over so a bound key keeps doing the closest thing. Every
+ * legacy key is dropped. Idempotent and non-mutating; mirrors
+ * overlay-core.js `migrateGuildKeybinds` (main-process copy).
+ */
+export function migrateGuildKeybinds<T extends Record<string, unknown>>(
+  kb: T | null | undefined,
+): Omit<T, (typeof LEGACY_PARTY_KEYBINDS)[number]> & { guildChat: string } {
+  const src: Record<string, unknown> = kb && typeof kb === 'object' ? kb : {};
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(src)) {
+    if (!(LEGACY_PARTY_KEYBINDS as readonly string[]).includes(k)) out[k] = v;
+  }
+  const pick = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v : '');
+  out.guildChat = pick(src.guildChat) || pick(src.recentParty) || pick(src.party1);
+  return out as Omit<T, (typeof LEGACY_PARTY_KEYBINDS)[number]> & { guildChat: string };
+}
+
+/**
+ * Drop the retired moderator `mutedPartyIds` setting (party ids do not map to
+ * guilds) and sanitise `mutedGuildIds`. Idempotent and non-mutating.
+ */
+export function migrateGuildShellSettings<T extends Record<string, unknown>>(
+  s: T,
+): Omit<T, 'mutedPartyIds'> & { mutedGuildIds: string[] } {
+  const { mutedPartyIds: _dropped, ...rest } = s as T & { mutedPartyIds?: unknown };
+  void _dropped;
+  const raw = (rest as { mutedGuildIds?: unknown }).mutedGuildIds;
+  const mutedGuildIds = Array.isArray(raw)
+    ? [...new Set(raw.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+    : [];
+  return { ...(rest as Omit<T, 'mutedPartyIds'>), mutedGuildIds };
+}
+
 // ── Channel normalization ──────────────────────────────────────────────────────
 
 /**
@@ -358,7 +401,7 @@ export interface WebMirrorInput {
   timestampFormat: '12h' | '24h';
   disableNameMotion: boolean;
   channelFilters: string[];
-  mutedPartyIds?: string[];
+  mutedGuildIds?: string[];
   notifyKeywords: string[];
   showTypingWhenCollapsed: boolean;
   notifySoundEnabled: boolean;
@@ -378,7 +421,7 @@ export interface WebMirrorSettings {
   timestampFormat: '12h' | '24h';
   disableNameMotion: boolean;
   channelFilters: string[];
-  mutedPartyIds: string[];
+  mutedGuildIds: string[];
   notifyKeywords: string[];
   showTypingWhenCollapsed: boolean;
   notifySoundEnabled: boolean;
@@ -409,9 +452,9 @@ export function shellToWebSettings(s: WebMirrorInput): WebMirrorSettings {
     // Hidden-channel names — the component filters these out of the feed and
     // per-channel views (case-insensitive). Copied so the array can't alias.
     channelFilters: Array.isArray(s.channelFilters) ? s.channelFilters.slice() : [],
-    // Moderator-only party IDs muted from the aggregate General/feed. Keep a
+    // Moderator-only guild IDs muted from the aggregate General/feed. Keep a
     // defensive copy so shell and renderer state cannot alias one another.
-    mutedPartyIds: Array.isArray(s.mutedPartyIds) ? s.mutedPartyIds.slice() : [],
+    mutedGuildIds: Array.isArray(s.mutedGuildIds) ? s.mutedGuildIds.slice() : [],
     // Words that highlight a message like an @mention of you (#422). Copied so
     // the array can't alias back into shell state.
     notifyKeywords: Array.isArray(s.notifyKeywords) ? s.notifyKeywords.slice() : [],

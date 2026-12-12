@@ -12,8 +12,10 @@ import { isPrismaAtomicRefusal, isRowCountNoChange, runRequiredBundle, runRequir
  * `mergeUserInto(canonicalId, placeholderId, tx)` is called inside a Prisma
  * interactive-transaction block.  It:
  *   1. Re-points ALL FK tables from placeholder → canonical.
- *   2. Handles @@unique collision tables (party_members, party_invites, blocks,
- *      user_aliases) with ON CONFLICT skip so we never violate a unique constraint.
+ *   2. Handles @@unique collision tables (guild_members, guild_invites,
+ *      guild_applications, blocks, user_aliases) with ON CONFLICT skip so we never
+ *      violate a unique constraint. Party tables are emptied at the guild launch
+ *      and no longer re-pointed.
  *   3. Deletes the placeholder row.
  *
  * Safe to re-run: if canonical === placeholder it's a no-op.
@@ -54,36 +56,49 @@ export async function mergeUserInto(
   await runRequiredMutation('identity', 'd02572ec778de86c684b0f30', { stage: 'primary-write-unconfirmed' }, () => tx.report.updateMany({ where: { reporterUserId: placeholderId }, data: { reporterUserId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
   await runRequiredMutation('identity', 'dde99632407f78ab0bb61f49', { stage: 'primary-write-unconfirmed' }, () => tx.report.updateMany({ where: { targetUserId: placeholderId }, data: { targetUserId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
   await runRequiredMutation('identity', 'c234abbe688971232a23d7f9', { stage: 'primary-write-unconfirmed' }, () => tx.report.updateMany({ where: { resolvedBy: placeholderId }, data: { resolvedBy: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
-  // Party messages and ownership
-  await runRequiredMutation('identity', 'c7624c3d457c111e0c4020c5', { stage: 'primary-write-unconfirmed', userId: canonicalId }, () => tx.partyMessage.updateMany({ where: { userId: placeholderId }, data: { userId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
-  await runRequiredMutation('identity', '99722485f1686039d5ac5311', { stage: 'primary-write-unconfirmed' }, () => tx.party.updateMany({ where: { ownerId: placeholderId }, data: { ownerId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
+  // Guild messages follow the account.
+  await runRequiredMutation('identity', 'e81e8466b0c9bc6b218cb278', { stage: 'primary-write-unconfirmed', userId: canonicalId }, () => tx.guildMessage.updateMany({ where: { userId: placeholderId }, data: { userId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
 
   // ── Collision-safe re-points (@@unique constraints) ───────────────────────
 
-  // party_members @@unique([partyId, userId])
-  // For each membership row owned by the placeholder, upsert under canonical
-  // (skip if canonical is already a member of that party).
-  const placeholderMemberships = await tx.partyMember.findMany({ where: { userId: placeholderId } });
-  for (const pm of placeholderMemberships) {
-    const existing = await tx.partyMember.findUnique({ where: { partyId_userId: { partyId: pm.partyId, userId: canonicalId } } });
-    if (existing) {
-      await runRequiredMutation('identity', '3d9f8fcb3ec17b199a41825c', { stage: 'primary-write-unconfirmed', rowId: pm.id }, () => tx.partyMember.delete({ where: { id: pm.id } }), isPrismaAtomicRefusal, tx, undefined);
-    } else {
-      await runRequiredMutation('identity', 'bf18d984c2aa96886c7f9294', { stage: 'primary-write-unconfirmed', rowId: pm.id, userId: canonicalId }, () => tx.partyMember.update({ where: { id: pm.id }, data: { userId: canonicalId } }), isPrismaAtomicRefusal, tx, undefined);
-    }
+  // guild_members.user_id is unique (one guild per user). Keep the surviving
+  // account's guild; otherwise move the placeholder's membership across. A
+  // placeholder that was Guild Master of a guild it no longer belongs to leaves
+  // master_id null, and the activity job's succession sweep promotes the
+  // longest-serving Officer (or disbands a guild with none).
+  const canonicalGuild = await tx.guildMember.findUnique({ where: { userId: canonicalId } });
+  const placeholderGuild = await tx.guildMember.findUnique({ where: { userId: placeholderId } });
+  if (placeholderGuild && canonicalGuild) {
+    await runRequiredMutation('identity', '1621e0b174dd0b6b256b127e', { stage: 'primary-write-unconfirmed', rowId: placeholderGuild.id }, () => tx.guildMember.delete({ where: { id: placeholderGuild.id } }), isPrismaAtomicRefusal, tx, undefined);
+    await runRequiredMutation('identity', 'ed172c82647a6de058d549c8', { stage: 'primary-write-unconfirmed', rowId: placeholderGuild.guildId }, () => tx.guild.update({ where: { id: placeholderGuild.guildId }, data: { memberCount: { decrement: 1 } } }), isPrismaAtomicRefusal, tx, undefined);
+  } else if (placeholderGuild) {
+    await runRequiredMutation('identity', '37535472af80f64c5bf6516e', { stage: 'primary-write-unconfirmed', rowId: placeholderGuild.id, userId: canonicalId }, () => tx.guildMember.update({ where: { id: placeholderGuild.id }, data: { userId: canonicalId } }), isPrismaAtomicRefusal, tx, undefined);
   }
+  await runRequiredMutation('identity', 'd23b5599b3935afc7c8d4311', { stage: 'primary-write-unconfirmed' }, () => tx.guild.updateMany({ where: { masterId: placeholderId }, data: { masterId: canonicalGuild ? null : canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
 
-  // party_invites @@unique([partyId, inviteeId])
-  const placeholderInviteesOf = await tx.partyInvite.findMany({ where: { inviteeId: placeholderId } });
-  for (const pi of placeholderInviteesOf) {
-    const existing = await tx.partyInvite.findUnique({ where: { partyId_inviteeId: { partyId: pi.partyId, inviteeId: canonicalId } } });
+  // guild_invites @@unique([guildId, inviteeId]) and guild_applications
+  // @@unique([guildId, applicantId]): drop the placeholder's row when the
+  // canonical account already has one for that guild, otherwise re-point it.
+  const placeholderGuildInvites = await tx.guildInvite.findMany({ where: { inviteeId: placeholderId } });
+  for (const gi of placeholderGuildInvites) {
+    const existing = await tx.guildInvite.findUnique({ where: { guildId_inviteeId: { guildId: gi.guildId, inviteeId: canonicalId } } });
     if (existing) {
-      await runRequiredMutation('identity', '5bcff5eea17c9264fbd8d80b', { stage: 'primary-write-unconfirmed', rowId: pi.id }, () => tx.partyInvite.delete({ where: { id: pi.id } }), isPrismaAtomicRefusal, tx, undefined);
+      await runRequiredMutation('identity', '92986224ca4bc171b22bec6d', { stage: 'primary-write-unconfirmed', rowId: gi.id }, () => tx.guildInvite.delete({ where: { id: gi.id } }), isPrismaAtomicRefusal, tx, undefined);
     } else {
-      await runRequiredMutation('identity', '2e28cea8bce5d681aefa0257', { stage: 'primary-write-unconfirmed', rowId: pi.id }, () => tx.partyInvite.update({ where: { id: pi.id }, data: { inviteeId: canonicalId } }), isPrismaAtomicRefusal, tx, undefined);
+      await runRequiredMutation('identity', '0844f96dfa165098f923260d', { stage: 'primary-write-unconfirmed', rowId: gi.id }, () => tx.guildInvite.update({ where: { id: gi.id }, data: { inviteeId: canonicalId } }), isPrismaAtomicRefusal, tx, undefined);
     }
   }
-  await runRequiredMutation('identity', 'e5a72c69f51afe525cbb17ed', { stage: 'primary-write-unconfirmed' }, () => tx.partyInvite.updateMany({ where: { inviterId: placeholderId }, data: { inviterId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
+  await runRequiredMutation('identity', '1288a3f85903d3c90cef882b', { stage: 'primary-write-unconfirmed' }, () => tx.guildInvite.updateMany({ where: { inviterId: placeholderId }, data: { inviterId: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
+  const placeholderGuildApps = await tx.guildApplication.findMany({ where: { applicantId: placeholderId } });
+  for (const ga of placeholderGuildApps) {
+    const existing = await tx.guildApplication.findUnique({ where: { guildId_applicantId: { guildId: ga.guildId, applicantId: canonicalId } } });
+    if (existing) {
+      await runRequiredMutation('identity', '381e40fe3ac8604dab6a34de', { stage: 'primary-write-unconfirmed', rowId: ga.id }, () => tx.guildApplication.delete({ where: { id: ga.id } }), isPrismaAtomicRefusal, tx, undefined);
+    } else {
+      await runRequiredMutation('identity', 'e2d90162986e5f376d30eea2', { stage: 'primary-write-unconfirmed', rowId: ga.id }, () => tx.guildApplication.update({ where: { id: ga.id }, data: { applicantId: canonicalId } }), isPrismaAtomicRefusal, tx, undefined);
+    }
+  }
+  await runRequiredMutation('identity', '0c6b3aedbb70815e17d7eed8', { stage: 'primary-write-unconfirmed' }, () => tx.guildApplication.updateMany({ where: { reviewedById: placeholderId }, data: { reviewedById: canonicalId } }), isPrismaAtomicRefusal, tx, isRowCountNoChange);
 
   // blocks @@unique([blockerId, blockedId])
   const placeholderBlocksMade = await tx.block.findMany({ where: { blockerId: placeholderId } });
