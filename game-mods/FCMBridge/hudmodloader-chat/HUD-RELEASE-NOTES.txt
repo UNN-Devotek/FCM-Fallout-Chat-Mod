@@ -1,5 +1,5 @@
-FCM HUD 2.10.159 test candidate
-===============================
+FCM HUD 2.10.159
+================
 
 Supporter look on GUILD and PM rows
 -----------------------------------
