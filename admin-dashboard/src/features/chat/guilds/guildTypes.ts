@@ -30,7 +30,12 @@ export interface GuildSummary {
 /** The caller's own guild (`GET /api/guilds/me` -> `guild`). */
 export interface GuildDetail extends GuildSummary {
   motd: string | null;
+  /** The change holding the tag lock (null while changes remain). */
   tagChangedAt: string | null;
+  /** Tag changes left in the rolling 30-day window; null from servers that predate the limit of 3. */
+  tagChangesLeft: number | null;
+  /** When the tag may change again; null when it may change now (or from older servers). */
+  nextTagChangeAt: string | null;
   createdAt: string | null;
 }
 

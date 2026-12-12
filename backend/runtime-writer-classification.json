@@ -35136,7 +35136,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 451,
+      "originalLine": 456,
       "sdkReference": "tx.guild.create",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35168,7 +35168,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 457,
+      "originalLine": 462,
       "sdkReference": "tx.guildMember.create",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35200,7 +35200,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 460,
+      "originalLine": 465,
       "sdkReference": "tx.guildInvite.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35232,7 +35232,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 463,
+      "originalLine": 468,
       "sdkReference": "tx.guildApplication.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35259,11 +35259,11 @@
       },
       "family": "prisma-sdk-mutation",
       "operationFingerprint": "f66723c191437870d2341b547c73fc1399ac8c8a139533b61fb77432d78078ae",
-      "ownerFingerprint": "12fb2645e633dd3bc1778bf504c546113a02403e94e66062ec20b158992a93b9",
+      "ownerFingerprint": "853d2a9caba7889299f06b44d03cf8b8d1cc7f46785de4886d01684fe66282e9",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 543,
+      "originalLine": 548,
       "sdkReference": "@prisma:default.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35293,7 +35293,7 @@
       "boundaries": [
         "runRequiredTransaction"
       ],
-      "originalLine": 584,
+      "originalLine": 589,
       "disposition": "delegated",
       "reason": "Awaited outer SQL transaction owns lazy PrismaPromise statements or identity merge; actual callback client binding and rollback/commit semantics are guarded.",
       "caller": "joinWithCapacity",
@@ -35330,7 +35330,7 @@
               "file": "backend/src/services/guilds/guildService.ts",
               "owner": "<module>"
             },
-            "fingerprint": "d0e2e962ced49c392fa08210b3f7d5dbb48c8ee4c2a0655b162d5de04a829457",
+            "fingerprint": "0d4c59ec4a4b58b6b208332f5ff61c3e10699f6c9a4f0fe6fa07a167190df4e6",
             "calls": []
           }
         ]
@@ -35351,7 +35351,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 589,
+      "originalLine": 594,
       "sdkReference": "tx.guildMember.create",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35383,7 +35383,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 592,
+      "originalLine": 597,
       "sdkReference": "tx.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35415,7 +35415,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 596,
+      "originalLine": 601,
       "sdkReference": "tx.guildInvite.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35447,7 +35447,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 601,
+      "originalLine": 606,
       "sdkReference": "tx.guildApplication.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35479,7 +35479,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 605,
+      "originalLine": 610,
       "sdkReference": "tx.guildInvite.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35511,7 +35511,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 608,
+      "originalLine": 613,
       "sdkReference": "tx.guildApplication.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35542,7 +35542,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 662,
+      "originalLine": 667,
       "sdkReference": "@prisma:default.guildApplication.upsert",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35572,7 +35572,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 706,
+      "originalLine": 711,
       "sdkReference": "@prisma:default.guildApplication.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35602,7 +35602,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 729,
+      "originalLine": 734,
       "sdkReference": "@prisma:default.guildApplication.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35632,7 +35632,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 785,
+      "originalLine": 790,
       "sdkReference": "@prisma:default.guildInvite.upsert",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35662,7 +35662,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 811,
+      "originalLine": 816,
       "sdkReference": "@prisma:default.guildInvite.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35693,7 +35693,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 833,
+      "originalLine": 838,
       "sdkReference": "tx.guildMember.deleteMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35725,7 +35725,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 837,
+      "originalLine": 842,
       "sdkReference": "tx.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35756,7 +35756,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 887,
+      "originalLine": 892,
       "sdkReference": "@prisma:default.guildMember.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35787,7 +35787,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 901,
+      "originalLine": 906,
       "sdkReference": "tx.guildMember.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35819,7 +35819,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 905,
+      "originalLine": 910,
       "sdkReference": "tx.guildMember.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35851,7 +35851,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 909,
+      "originalLine": 914,
       "sdkReference": "tx.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35883,7 +35883,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 968,
+      "originalLine": 973,
       "sdkReference": "tx.guildNameHold.create",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35915,7 +35915,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 971,
+      "originalLine": 976,
       "sdkReference": "tx.guild.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35947,7 +35947,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 976,
+      "originalLine": 981,
       "sdkReference": "tx.guildMember.deleteMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -35979,7 +35979,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 979,
+      "originalLine": 984,
       "sdkReference": "tx.guildInvite.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -36011,7 +36011,7 @@
         "runRequiredMutation",
         "runRequiredTransaction"
       ],
-      "originalLine": 982,
+      "originalLine": 987,
       "sdkReference": "tx.guildApplication.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -36042,7 +36042,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1050,
+      "originalLine": 1055,
       "sdkReference": "@prisma:default.guildMember.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -36072,7 +36072,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1117,
+      "originalLine": 1122,
       "sdkReference": "@prisma:default.guildMessage.updateMany",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -36097,12 +36097,12 @@
         "occurrence": 1
       },
       "family": "prisma-sdk-mutation",
-      "operationFingerprint": "5d33ea43d1198beb3d70f9dfd4d1f344786c5c1837128c040697404d27a04a4b",
-      "ownerFingerprint": "ae074d88e9fa2eec7f864146491419aed520a7bb4842dd2ec27623b7e2273498",
+      "operationFingerprint": "6aa0267af0cfe892c7f78b56eca0bf0d30359869ea0fa841133df2363ed08ec9",
+      "ownerFingerprint": "c9b451be18808c3baa76082b0fef3ed947585cd04df3681fbed5a1cef707b70d",
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1133,
+      "originalLine": 1138,
       "sdkReference": "@prisma:default.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -36132,7 +36132,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1147,
+      "originalLine": 1152,
       "sdkReference": "@prisma:default.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -36162,7 +36162,7 @@
       "boundaries": [
         "runRequiredMutation"
       ],
-      "originalLine": 1175,
+      "originalLine": 1180,
       "sdkReference": "@prisma:default.guild.update",
       "disposition": "required",
       "reason": "Explicit current caller-owned admission, awaited lifecycle and unresolved required disposition. Operation/result/refusal predicates, transaction-client binding and intervening catches are bound to the current AST; behavioral probes supplement the guard.",
@@ -37973,7 +37973,7 @@
         "file": "backend/src/services/guilds/guildService.ts",
         "owner": "<module>"
       },
-      "fingerprint": "d0e2e962ced49c392fa08210b3f7d5dbb48c8ee4c2a0655b162d5de04a829457",
+      "fingerprint": "0d4c59ec4a4b58b6b208332f5ff61c3e10699f6c9a4f0fe6fa07a167190df4e6",
       "contract": "Current whole-module semantic binding of writer imports, aliases, receiver initialization, callback registration/catches, required funnel implementation or CI runner/detector. Comment/line-only changes are ignored; semantic changes require explicit classification review and behavioral evidence."
     },
     {

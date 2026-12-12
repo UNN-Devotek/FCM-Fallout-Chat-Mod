@@ -145,10 +145,20 @@ describe('timing rules', () => {
     expect(policy.accountOldEnough(ago(3), NOW)).toBe(true);
   });
 
-  test('tag changes are limited to one per 30 days', () => {
-    expect(policy.nextTagChangeAt(null, NOW)).toBeNull();
-    expect(policy.nextTagChangeAt(ago(29), NOW)).toEqual(new Date(ago(29).getTime() + 30 * DAY));
-    expect(policy.nextTagChangeAt(ago(30), NOW)).toBeNull();
+  test('tag changes are limited to 3 in any rolling 30 days', () => {
+    expect(policy.tagChangeAllowance([], null, NOW)).toEqual({ recent: [], changesLeft: 3, nextChangeAt: null });
+    expect(policy.tagChangeAllowance([ago(5), ago(1)], null, NOW)).toMatchObject({ changesLeft: 1, nextChangeAt: null });
+    expect(policy.tagChangeAllowance([ago(1), ago(29), ago(5)], null, NOW)).toEqual({
+      recent: [ago(29), ago(5), ago(1)], changesLeft: 0, nextChangeAt: new Date(ago(29).getTime() + 30 * DAY),
+    });
+    // A change exactly 30 days old has left the window.
+    expect(policy.tagChangeAllowance([ago(30), ago(5), ago(1)], null, NOW)).toMatchObject({ recent: [ago(5), ago(1)], changesLeft: 1, nextChangeAt: null });
+  });
+
+  test('a legacy tag_changed_at counts as one change only when there is no history', () => {
+    expect(policy.tagChangeAllowance([], ago(2), NOW)).toMatchObject({ recent: [ago(2)], changesLeft: 2 });
+    expect(policy.tagChangeAllowance(null, ago(31), NOW)).toMatchObject({ recent: [], changesLeft: 3 });
+    expect(policy.tagChangeAllowance([ago(3), ago(2)], ago(2), NOW)).toMatchObject({ changesLeft: 1 });
   });
 });
 

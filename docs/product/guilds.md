@@ -34,7 +34,7 @@ Status: approved spec (owner decisions 2026-12-02). Implementation lands in phas
 | Leaving | No cooldown before joining another guild |
 | Name | 3-24 characters, unique ignoring case, zero-tolerance profanity check (same as parties used) |
 | Tag | 2-5 characters, `A-Z` and `0-9` only, stored and shown uppercase, unique |
-| Tag changes | At most once every 30 days (staff resets do not count) |
+| Tag changes | At most 3 in any rolling 30 days (staff resets do not count and clear the count) |
 | Name/tag hold | A disbanded guild's name and tag cannot be reused for 30 days |
 | Color | One of the free name-color presets (`FREE_COLORS` in `backend/src/services/cosmetics/presets.ts`), stored as the preset id |
 | Description | Up to 300 characters, profanity checked |
@@ -141,7 +141,7 @@ All tables follow the existing conventions (`snake_case` plural, uuid ids, `time
   (unique among live guilds, nullable until a tag is chosen), `color_preset_id`, `description`,
   `motd`, `emblem_url`, `recruitment` (`open|apply|invite`), `max_members` (default 50),
   `master_id`, `member_count`, `active_members_7d`, `messages_7d`, `activity_score`,
-  `activity_computed_at`, `tag_changed_at`, `last_message_at`, `disbanded_at`, `created_at`,
+  `activity_computed_at`, `tag_changed_at`, `tag_change_times`, `last_message_at`, `disbanded_at`, `created_at`,
   `updated_at`.
 - `guild_members`: `id`, `guild_id`, `user_id` (unique: one guild per user), `rank`
   (`master|officer|member`), `joined_at`, `last_active_at`.

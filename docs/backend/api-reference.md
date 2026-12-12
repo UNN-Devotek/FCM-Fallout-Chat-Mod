@@ -183,8 +183,8 @@ signed-in website share them):
 | POST | `/api/guilds/:id/transfer` | guildInviteLimiter | Hand Guild Master to `userId` |
 | POST | `/api/guilds/:id/claim` | guildInviteLimiter | Claim leadership after the Guild Master is inactive 60 days (Officer) |
 
-Accounts younger than 3 days cannot use guilds (403). Rule outcomes worth knowing: a full guild is **409 "This guild is full."**; a tag change inside
-the cooldown is **429**; an expired (7-day) invite or application is **410**; a reserved,
+Accounts younger than 3 days cannot use guilds (403). Rule outcomes worth knowing: a full guild is **409 "This guild is full."**; a 4th tag change inside
+any rolling 30 days is **429** (`tag_cooldown`; serialized guilds carry `tagChangesLeft` and `nextTagChangeAt`); an expired (7-day) invite or application is **410**; a reserved,
 blocklisted or prohibited name/tag is **400**.
 
 Problem `code` values (`GuildError` third argument; `errorHandler` emits a string `code` only on

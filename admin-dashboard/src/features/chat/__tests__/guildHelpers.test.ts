@@ -49,7 +49,7 @@ describe('guildErrorMessage (server rejection reasons)', () => {
     ['tag_prohibited', /not allowed/i],
     ['tag_taken', /already uses that tag/i],
     ['tag_held', /on hold/i],
-    ['tag_cooldown', /once every 30 days/i],
+    ['tag_cooldown', /3 times every 30 days/i],
     ['name_taken', /already uses that name/i],
     ['name_held', /on hold/i],
     ['name_blocked', /not allowed/i],
@@ -179,7 +179,8 @@ describe('guild payload normalizers', () => {
   const serialized = {
     id: 'g1', name: 'Raiders', tag: 'RAID', color: 'mutagen', colorHex: '#8CDB57', description: null,
     emblemUrl: '/party-images/e.png', recruitment: 'apply', memberCount: 4, maxMembers: 30,
-    activeMembers7d: 2, messages7d: 9, activityScore: 59, tagChangedAt: null, createdAt: '2026-11-01T00:00:00.000Z',
+    activeMembers7d: 2, messages7d: 9, activityScore: 59, tagChangedAt: null, tagChangesLeft: 3, nextTagChangeAt: null,
+    createdAt: '2026-11-01T00:00:00.000Z',
   };
 
   it('normalizes a serializeGuild directory row (preset id in `color`, hex in `colorHex`)', () => {
@@ -207,7 +208,11 @@ describe('guild payload normalizers', () => {
     expect(me.guild?.motd).toBe('Hi');
     expect(me.guild?.color).toBe('#57DBDB');
     expect(me.guild?.colorPresetId).toBe('cryo');
+    expect(me.guild?.tagChangesLeft).toBe(3);
     expect(me.rank).toBe('officer');
+    // A server that predates the 3-change limit sends no allowance fields.
+    const legacy = normalizeGuildMe({ guild: { ...serialized, tagChangesLeft: undefined, nextTagChangeAt: undefined }, rank: 'master' });
+    expect(legacy.guild).toMatchObject({ tagChangesLeft: null, nextTagChangeAt: null });
     expect(me.pendingApplicationCount).toBe(2);
     expect(me.invites).toHaveLength(1);
     expect(me.invites[0].guildColor).toBe('#ABBFED');
@@ -246,11 +251,17 @@ describe('guild payload normalizers', () => {
 
 describe('tag change lock', () => {
   const now = Date.parse('2026-12-02T00:00:00Z');
-  it('locks tag changes for 30 days after the last change', () => {
-    expect(nextGuildTagChangeAt('2026-11-20T00:00:00Z', now)?.toISOString()).toBe('2026-12-20T00:00:00.000Z');
-    expect(nextGuildTagChangeAt('2026-10-01T00:00:00Z', now)).toBeNull();
-    expect(nextGuildTagChangeAt(null, now)).toBeNull();
-    expect(nextGuildTagChangeAt('not a date', now)).toBeNull();
+  it('uses the server-sent next change time', () => {
+    expect(nextGuildTagChangeAt({ tagChangedAt: '2026-11-20T00:00:00Z', nextTagChangeAt: '2026-12-20T00:00:00Z' }, now)?.toISOString()).toBe('2026-12-20T00:00:00.000Z');
+    expect(nextGuildTagChangeAt({ tagChangedAt: null, nextTagChangeAt: null }, now)).toBeNull();
+    expect(nextGuildTagChangeAt({ tagChangedAt: null, nextTagChangeAt: '2026-12-01T00:00:00Z' }, now)).toBeNull();
+  });
+
+  it('falls back to 30 days after tagChangedAt for older servers', () => {
+    expect(nextGuildTagChangeAt({ tagChangedAt: '2026-11-20T00:00:00Z' }, now)?.toISOString()).toBe('2026-12-20T00:00:00.000Z');
+    expect(nextGuildTagChangeAt({ tagChangedAt: '2026-10-01T00:00:00Z' }, now)).toBeNull();
+    expect(nextGuildTagChangeAt({ tagChangedAt: null }, now)).toBeNull();
+    expect(nextGuildTagChangeAt({ tagChangedAt: 'not a date' }, now)).toBeNull();
   });
 });
 

@@ -146,7 +146,7 @@ Guilds replaced parties (spec: [docs/product/guilds.md](../product/guilds.md); m
 | Column | Notes |
 |---|---|
 | `name` / `name_normalized` | Display name and its unique folded form |
-| `tag` / `tag_normalized` | Optional 2-5 character chat tag; unique folded form. `tag_changed_at` drives the change cooldown |
+| `tag` / `tag_normalized` | Optional 2-5 character chat tag; unique folded form. `tag_change_times` holds recent tag changes (at most 3 in any rolling 30 days); `tag_changed_at` is the latest change. A guild with an empty history and a `tag_changed_at` counts that as one change |
 | `color_preset_id` | One of the fixed guild colour presets (`guildPolicy.ts`) |
 | `description`, `motd`, `emblem_url` | Profile text; MOTD is members-only; emblem lives under the MinIO `party-images/` prefix |
 | `recruitment` | `open` \| `apply` \| `invite` (enum `guild_recruitment`) |

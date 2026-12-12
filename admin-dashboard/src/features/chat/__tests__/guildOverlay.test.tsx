@@ -47,7 +47,7 @@ const emit = (frame: Frame) => lastSocket().onmessage?.({ data: JSON.stringify(f
 const myGuild = {
   id: 'g-1', name: 'Night Raiders', tag: 'RAID', color: 'mutagen', colorHex: '#8CDB57', description: null, emblemUrl: null,
   recruitment: 'open', memberCount: 4, maxMembers: 50, activeMembers7d: 1, messages7d: 3, activityScore: 28,
-  tagChangedAt: null, createdAt: '2026-11-01T00:00:00.000Z', motd: 'Raid at 8',
+  tagChangedAt: null, tagChangesLeft: 3, nextTagChangeAt: null, createdAt: '2026-11-01T00:00:00.000Z', motd: 'Raid at 8',
 };
 let guildMe: unknown;
 
