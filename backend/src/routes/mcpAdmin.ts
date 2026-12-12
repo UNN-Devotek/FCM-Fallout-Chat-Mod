@@ -19,6 +19,8 @@ import { ingestMessage } from '../services/ingestMessage';
 import prisma from '../config/prisma';
 import logger from '../config/logger';
 import { paramStr } from '../utils/reqParams';
+import { summarizeGuilds } from '../services/guilds/guildService';
+import { UNUSABLE_BLACKLIST_REGEX, isBlacklistMatchType, isUnusableBlacklistEntry } from '../utils/safeRegex';
 
 const router = express.Router();
 
@@ -321,19 +323,10 @@ router.get('/messages/search', async (req, res, next) => {
   }
 });
 
-// GET /api/mcp-admin/parties
-router.get('/parties', async (_req, res, next) => {
+// GET /api/mcp-admin/guilds (replaced /parties when guilds replaced parties)
+router.get('/guilds', async (_req, res, next) => {
   try {
-    const parties = await prisma.party.findMany({
-      where: { isDeleted: false },
-      orderBy: { lastMessageAt: 'desc' },
-      take: 100,
-      select: {
-        id: true, name: true, color: true, isPrivate: true, category: true,
-        description: true, maxMembers: true, lastMessageAt: true, createdAt: true,
-      },
-    });
-    res.json({ data: parties });
+    res.json({ data: await summarizeGuilds(100) });
   } catch (err) {
     next(err);
   }
@@ -719,6 +712,8 @@ router.post('/name-blacklist', async (req: Request, res: Response, next: NextFun
   try {
     const { pattern, matchType } = req.body || {};
     if (!pattern || typeof pattern !== 'string') return next(createError(400, 'pattern is required'));
+    if (matchType !== undefined && matchType !== null && !isBlacklistMatchType(matchType)) return next(createError(400, 'matchType must be exact, contains or regex'));
+    if (isUnusableBlacklistEntry(pattern.trim(), matchType ?? 'exact')) return next(createError(400, UNUSABLE_BLACKLIST_REGEX));
     const entry = await runRequiredMutation('identity', 'e9a600d5c68ebe57131d5807', { stage: 'primary-write-unconfirmed' }, () => prisma.nameBlacklistEntry.create({
       data: { pattern: pattern.trim(), matchType: matchType ?? 'exact' },
       select: { id: true, pattern: true, matchType: true, createdAt: true },

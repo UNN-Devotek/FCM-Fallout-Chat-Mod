@@ -62,7 +62,7 @@ interface CmdRow {
 
 // NOTE: these lists are user-facing documentation. The backend is the source of truth
 // (`commandService.ts` CHANNEL_SHORTCUTS + trigger branches) — keep them in sync.
-// Channel shortcuts are PUBLIC and relay to Discord; the party shortcuts below are private.
+// Channel shortcuts are PUBLIC and relay to Discord; the guild shortcut below is private.
 export const CHANNEL_CMDS: CmdRow[] = [
   { trigger: '/g', args: '<message>', description: 'Send to General' },
   { trigger: '/t', args: '<message>', description: 'Send to Trading' },
@@ -71,11 +71,21 @@ export const CHANNEL_CMDS: CmdRow[] = [
   { trigger: '/i', args: '<message>', description: 'Send to Infests' },
 ];
 
-export const PARTY_CMDS: CmdRow[] = [
-  { trigger: '/recent', args: '<message>', description: 'Send to your most recent party', note: 'alias: /rp' },
-  { trigger: '/p1', args: '<message>', description: 'Send to your 1st joined party (Party-tab order, left to right)' },
-  { trigger: '/p2', args: '<message>', description: 'Send to your 2nd joined party' },
-  { trigger: '/p3', args: '<message>', description: 'Send to your 3rd joined party' },
+export const GUILD_CMDS: CmdRow[] = [
+  { trigger: '/c', args: '<message>', description: 'Send to your guild' },
+  { trigger: '/guild', description: 'List every guild command (private reply)', note: 'also /guild help' },
+  { trigger: '/guild roster', description: 'Open your guild roster; settings and directory work the same way' },
+  { trigger: '/guild find', args: '<text>', description: 'Search the guild directory' },
+  { trigger: '/guild join', args: '<TAG>', description: 'Join an open guild, or apply with /guild apply <TAG> [message]' },
+  { trigger: '/guild invite', args: '<name>', description: 'Invite a player (officers); also approve, deny, kick, promote, demote' },
+  { trigger: '/guild leave', args: 'confirm', description: 'Leave your guild; disband and claim also need confirm' },
+];
+
+/** Staff only: guild chats appear in General for moderators. */
+export const GUILD_MOD_CMDS: CmdRow[] = [
+  { trigger: '/guild mute', args: '<TAG>', description: 'Hide one guild\'s chat from your General feed (overlay and HUD)' },
+  { trigger: '/guild unmute', args: '<TAG>', description: 'Show that guild\'s chat in General again' },
+  { trigger: '/guild muted', description: 'List the guild chats you have muted on the HUD' },
 ];
 
 export const FO76_CMDS: CmdRow[] = [
@@ -111,12 +121,11 @@ const KEYBIND_ROWS: KbRow[] = [
   { action: 'toggle',       default: 'Delete',    description: 'Show / hide the overlay' },
   { action: 'focus',        default: 'Insert',    description: 'Open the chat input and start typing' },
   { action: 'clickThrough', default: 'End',       description: 'Toggle click-through mode (overlay ignores all clicks)' },
-  { action: 'nextChannel',  default: 'PageDown',  description: 'Cycle to the next channel tab (overlay focused only)' },
-  { action: 'prevChannel',  default: 'PageUp',    description: 'Cycle to the previous channel tab (overlay focused)' },
+  { action: 'nextChannel',  default: 'PageDown',  description: 'Cycle forward: Fallout 76 channels, then Guild chat, Roster, Settings and Directory, then PM (overlay focused only)' },
+  { action: 'prevChannel',  default: 'PageUp',    description: 'Cycle backward through the same order (overlay focused)' },
   { action: 'settings',     default: 'Home',      description: 'Open the settings panel (overlay focused only)' },
-  { action: 'recentParty',  default: '(unbound)', description: 'Switch to your most recently active party tab' },
+  { action: 'guildChat',    default: '(unbound)', description: 'Open your guild chat (the guild directory if you have no guild)' },
   { action: 'goFo76',       default: '(unbound)', description: 'Jump to the Fallout 76 main channel tab' },
-  { action: 'party1–8',     default: '(unbound)', description: 'Switch directly to party slots 1 through 8' },
 ];
 
 // ── Sub-component: command table ──────────────────────────────────────────────
@@ -172,11 +181,17 @@ export default function PublicCommandsKeybindsPage() {
       </p>
       <CmdTable rows={CHANNEL_CMDS} />
 
-      <p style={sSection}>PARTY SHORTCUTS</p>
+      <p style={sSection}>GUILD CHAT</p>
       <p style={{ fontSize: '12px', color: MUTED, marginBottom: '10px' }}>
-        Private — only members of that party see the message. These never relay to Discord.
+        Private — only members of your guild see guild chat, and guild command replies are only
+        shown to you. Nothing relays to Discord. The same commands work in the overlay, on the website,
+        in the HUD mod and on Discord (<code style={sCode}>/guild</code> and <code style={sCode}>/c</code>).
       </p>
-      <CmdTable rows={PARTY_CMDS} />
+      <CmdTable rows={GUILD_CMDS} />
+      <p style={{ fontSize: '12px', color: MUTED, margin: '10px 0' }}>
+        Moderators see every guild&apos;s chat in General and can mute one guild at a time:
+      </p>
+      <CmdTable rows={GUILD_MOD_CMDS} />
 
       <p style={sSection}>FALLOUT 76 TOOLS</p>
       <p style={{ fontSize: '12px', color: MUTED, marginBottom: '10px' }}>

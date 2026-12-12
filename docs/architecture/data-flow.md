@@ -141,7 +141,7 @@ can then redeem a HUD device code at `/link`.
 
 ## Discord Bridge
 
-The Discord bridge is **bidirectional** but scoped to a single configured text channel (`DISCORD_CHANNEL_ID`). Parties are **not** bridged.
+The Discord bridge is **bidirectional** but scoped to a single configured text channel (`DISCORD_CHANNEL_ID`). Guild chat is **not** bridged.
 
 ```
 Game client

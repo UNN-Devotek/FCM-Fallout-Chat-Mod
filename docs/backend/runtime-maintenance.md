@@ -139,6 +139,14 @@ session keys. Read failures, pre-write serialization refusal and disabled TTL to
 normal middleware behavior. A new write after freeze receives its ordinary maintenance
 callback error before any SDK command. Repeated callbacks cannot release work twice.
 
+Release publication probes each artifact with a bodiless `HEAD` request. On Node 22 such a fetch
+keeps one internal promise pending after the response has settled, and there is no body to consume
+or cancel. Started inside the publish handler, every probe therefore left one promise accounted to
+`domain:bundle` for the life of the process, so the next deploy could not drain and the backend
+booted into maintenance. `verifyDownload` now isolates only the initiation of that request
+(`runtime.initializeSdkLifetime`); the response is still awaited and checked inside the handler.
+`releasesController.test.js` runs real `HEAD` probes and asserts that no work stays active.
+
 Remote embed-image DNS deadlines use one settled result rather than leaving a canceled
 `Promise.race` timeout unresolved. A timed-out underlying lookup and an in-flight request or
 response callback remain accepted until their actual work settles. HTTPS, public-address DNS
@@ -216,7 +224,7 @@ truncated request/archive/entry also enters the failure journal, including when 
 previous object was stored successfully. Ordinary rejected keys stay distinct
 from required-effect failures. Existing restore response formats are unchanged.
 
-Database/storage dumps, avatars, party images, moderation evidence and embed-asset delivery are read-only work. Output
+Database/storage dumps, avatars, guild emblems/party images, moderation evidence and embed-asset delivery are read-only work. Output
 disconnect cancels their child/body reads, while the handler awaits actual child
 closure or stream teardown. A canceled read creates no required-write failure;
 unknown or still-pending read completion remains outstanding work.
@@ -336,7 +344,7 @@ actual container state; do not infer success from an empty job array or an exite
 | Discord messages/edits, commands/interactions, reactions, members/boost roles, tickets and voice | One shared client event boundary; fresh interactions receive an ephemeral retry refusal. Accepted handler descendants and every Discord REST mutation remain accounted for. |
 | Retention purge, moderation sweep, session cleanup, online snapshots and purge | Registered cron/interval callbacks stop on freeze; in-flight passes finish with stores available. |
 | Wiki full/incremental ingestion and CAMP startup/periodic ingestion | Registered startup and scheduled callbacks; detached admin ingestion stays accounted for after HTTP 202. |
-| Party reap and invite expiry | Registered startup reconcile/interval; direct party-message persistence errors remain visible to the drain. |
+| Guild activity (invite/application expiry, holds, succession, ranking) | Registered startup reconcile/interval; direct guild-message persistence errors remain visible to the drain. |
 | Giveaways | Draw/reminder/reconcile timers stop; due giveaway rows remain in the database. Draw/publication failures are journaled. |
 | Scheduled Discord events | Reconcile timer stops; accepted event/subscriber/deletion projections and failed effects remain accounted for. |
 | Supporter and admin-role reconciliation | First-run and recurring timers stop; accepted membership/entitlement work completes or records failure. |
@@ -491,7 +499,7 @@ separate rollback cannot erase earlier commits. Traced no-change contracts can e
 confirmed false/null/zero/count-zero or empty transaction results. Fulfilled required writes
 default to committed progress: DDL/TRUNCATE may change state while returning zero.
 Nested compound callers retain completion failures before a caller can catch them.
-After a confirmed commit, discovery needed for session revocation, party ownership,
+After a confirmed commit, discovery needed for session revocation, guild membership/leadership,
 account-name propagation or required publication uses `runRequiredLookup`. A failed
 lookup records `required-discovery-unconfirmed` before HTTP or logging error handling
 continues. Reads add no committed stages; optional reads, pre-write validation and
@@ -502,7 +510,7 @@ acquisition, including canonical messages whose receipt is owned by the message 
 without a compound scope. Optional scheduled-event subscriber snapshot reads precede
 their inner required reconciliation boundary, so a transient fetch can retain the last
 known count; accepted subscriber writes and later projections still retain failures.
-Party send/edit member discovery also uses required retention: accepted detached writes
+Guild send/edit member discovery also uses required retention: accepted detached writes
 can commit after a discovery failure. History resync, blacklist publication and bridge
 rebind keep their required publication contract across sibling runtime scopes.
 Native layout/nameplate replies, link-code recovery and HUD receipt replay use
@@ -632,7 +640,7 @@ an optional last-used update or cache key into authority state, adding a swallow
 removing a required owner forces classification review. Inventory rows supplement behavioral
 failure/refusal tests; they do not establish a required boundary or production readiness alone.
 
-Managed party, embed and moderation-evidence writes retain their own completion and safe disposition evidence. A confirmed first-attempt object-store permission refusal proves that attempt did not write; a final denial after an earlier retry does not prove whether the earlier PUT committed. Object evidence records a fixed stage, object key and expected SHA-256, never uploaded bytes or SDK error messages. Existing SDK retries are unchanged. Read caches, avatar mirroring and download counters keep their optional fallback behavior. Accepted moderation audits remain required even when their write is definitively refused; this is distinct from an atomic business transaction that intentionally rolls back on a known capacity or constraint refusal.
+Managed guild-emblem, embed and moderation-evidence writes retain their own completion and safe disposition evidence. A confirmed first-attempt object-store permission refusal proves that attempt did not write; a final denial after an earlier retry does not prove whether the earlier PUT committed. Object evidence records a fixed stage, object key and expected SHA-256, never uploaded bytes or SDK error messages. Existing SDK retries are unchanged. Read caches, avatar mirroring and download counters keep their optional fallback behavior. Accepted moderation audits remain required even when their write is definitively refused; this is distinct from an atomic business transaction that intentionally rolls back on a known capacity or constraint refusal.
 
 Canonical room/roster and bridge bindings, room history and publications retain their mutation leases through completion and safe disposition, including accepted work finishing after freeze. Coordination locks, diagnostics, rate-limit counters, optional capability cache and the ordinary best-effort relay cursor remain separate from those accepted writes. Direct message fallback owns its SQL outcome; the existing durable queue retains retry attempts, failed jobs and canonical-row verification before a clean drain.
 

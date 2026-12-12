@@ -18,7 +18,7 @@ def sanitize(line: str) -> str:
     line = re.sub(r"(?i)(authorization|token|secret|password)(\s*[:=]\s*)([^\s,;]+)", r"\1\2<redacted>", line)
     line = re.sub(r"(?i)wss?://[^/\s]+", "wss://<redacted-host>", line)
     line = re.sub(r"(?i)https?://[^/\s]+", "https://<redacted-host>", line)
-    line = re.sub(r'(?i)"(body|content|displayName|username|userId|linkedUserId)"\s*:\s*"(?:\\.|[^"])*"', r'"\1":"<redacted>"', line)
+    line = re.sub(r'(?i)"(body|content|displayName|username|userId|linkedUserId)"\s*:\s*"(?:\\.|[^"\\])*\\?"', r'"\1":"<redacted>"', line)
     line = re.sub(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b", "<redacted-uuid>", line)
     return re.sub(r"\b\d{15,22}\b", "<redacted-id>", line)
 

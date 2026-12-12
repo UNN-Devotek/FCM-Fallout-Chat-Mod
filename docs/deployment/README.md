@@ -104,12 +104,16 @@ No client release is needed for backend/dashboard-only changes.
 > the prod `.env` defines all three before the next `dev` → `prod` promotion, or the backend will refuse to
 > boot. (`MINIO_BUCKET` may be any non-empty name, including `avatars`.)
 
-> **Persistent supporter-tier configuration:** the Prod Dokploy Compose project's saved Environment
-> must contain `SUPPORTER_TIER_ENABLED` (explicitly `true` or `false`), `SUPPORTER_ROLE_ID`, and
-> `OVERSEER_CIRCLE_ROLE_ID`. Dokploy regenerates the checkout's `.env` from that saved store on
-> every redeploy; editing the generated file or only the running container is not persistent. The
-> backend now refuses to boot when the switch is missing or malformed, preventing a deploy from
-> silently hiding existing supporter cosmetics and entitlements.
+> **Persistent supporter-tier configuration:** Prod's backend environment comes from the rendered
+> runtime file `/etc/dokploy/compose/fcm-return-prod-20261030/files/autodeploy-runtime.json`
+> (`services.backend.environment`, an array of `KEY=value` strings; root-only, mode 0600). The
+> Dokploy Compose command runs `compose --env-file /dev/null ... -f <that file> up ... backend`, so
+> the Dokploy saved Environment and the checkout's `.env` are not read for these keys. The file must
+> contain `SUPPORTER_TIER_ENABLED` (explicitly `true` or `false`), `SUPPORTER_ROLE_ID`, and
+> `OVERSEER_CIRCLE_ROLE_ID`. Edit it in place (back it up first, keep ownership and mode); the
+> running container keeps its old values until the next deploy recreates it. The backend refuses to
+> boot when the switch is missing or malformed, preventing a deploy from silently hiding existing
+> supporter cosmetics and entitlements.
 
 **Electron overlay changes** — require a full packaging and publish pipeline. See [releasing-the-overlay.md](releasing-the-overlay.md).
 

@@ -1,4 +1,40 @@
-# FCM Server Bridge 0.2.20 source candidate
+# FCM Server Bridge 0.2.21 source candidate
+
+0.2.21 (2026-12-07) is an unreleased source candidate for the frequent
+"Server bridge is not connected" reports. Production relay logs for 4-7 December
+2026 show every active bridge account dropping repeatedly while still in a world.
+Two causes were found.
+
+- **Quiet-world expiry.** The game publishes a roster list only when it changes.
+  The bridge treated a roster as evidence for 30 seconds after its last
+  publication, so a player whose lists did not change for longer than that was
+  exported as inactive until the next change. 0.2.21 continues a list the game
+  published or changed while the bridge was watching, for as long as the player
+  stays in the world with no loading screen, main menu or gap in sampling.
+  Only the selected roster list is continued, at most every twelve seconds, and
+  only by a sample that read both the menu and that list cleanly. A list the
+  bridge has only ever read from the cache, a list or menu that cannot be read,
+  an emptied roster waiting for recovery, and anything observed before a
+  loading screen are not continued and expire as before.
+- **Holding an unwritten observation.** When a loading screen started while the
+  newest observation was not yet written (xScal write coalescing, the
+  one-second write budget or a failed save), the bridge wrote `holding` with an
+  observation sequence the desktop had never read as active. The desktop reader
+  rejects that as `invalid_export`, a hard leave. 0.2.21 writes the pinned
+  observation once as `active`, with its true age, before it holds.
+
+The export schema, storage paths and write budget are unchanged, and the
+Overlay 1.4.4 reader and the backend need no change. A quiet ZFE world adds one
+write about every twelve seconds to its five-second heartbeats; xScal is
+unchanged. Heartbeats
+and file writes still never renew evidence. Pure tests, the package tests and
+the complete Ruffle suite cover the change; native two-client acceptance,
+including repeated fast travel and a true world hop, has not been done. The
+published bridge remains 0.2.20 until a new candidate is built, accepted and
+pinned in the release scripts. See the
+[bridge guide](../../../docs/overlay/zfe/background-server-bridge.md#in-world-evidence-continuation-0221).
+
+## 0.2.20
 
 0.2.20 (2026-11-20) versions the self-alias/evidence-sequence recovery changes
 (including #631) that source previously shipped under the published 0.2.19 label.

@@ -151,6 +151,15 @@ worldwide) and grants the tier role natively, so no payment webhook endpoint exi
 `supporter_entitlements.source` (`discord_sub | patreon | stripe | manual`) keeps a
 future provider change an adapter rather than a rewrite.
 
+**Prod roles are now plain, staff-assigned roles (2026-12-11).** On 2026-12-03 Discord's own
+system (audit-log entries with no acting user) removed the subscription-managed Supporter,
+Premium Members, and Overseer's Circle roles from every paying member. Those roles are managed by
+the subscription integration, so neither staff nor the bot can assign them. Prod now points
+`SUPPORTER_ROLE_ID` and `OVERSEER_CIRCLE_ROLE_ID` at two new non-managed roles with the same
+names and colours. Staff grant and remove them by hand in Discord; nothing else changes, because
+entitlement is derived only from whichever role ID is configured. The old managed roles are no
+longer referenced and can be deleted by the server owner.
+
 ---
 
 ## Files
@@ -252,11 +261,11 @@ role could ever match. `DISCORD_SERVER_SHOP_URL` is optional; when it is unset, 
 purchase CTA is omitted and cosmetics still work. Guard:
 `collectSupporterTierProductionErrors()`.
 
-For Prod, save all three supporter settings in the Dokploy Compose project's persistent
-Environment editor (`SUPPORTER_TIER_ENABLED`, `SUPPORTER_ROLE_ID`, and
-`OVERSEER_CIRCLE_ROLE_ID`). Do not edit the generated `.env` inside Dokploy's checkout:
-Dokploy regenerates that file on redeploy from its saved environment, so an ad-hoc edit is
-lost on the next deployment.
+For Prod, all three supporter settings (`SUPPORTER_TIER_ENABLED`, `SUPPORTER_ROLE_ID`, and
+`OVERSEER_CIRCLE_ROLE_ID`) live in the backend environment of the rendered runtime file that
+the Prod Compose command deploys with `--env-file /dev/null`; the Dokploy saved Environment and
+the checkout's `.env` are not read for them. See the "Persistent supporter-tier configuration"
+note in [docs/deployment/README.md](../deployment/README.md) for the path and edit procedure.
 
 Requires the **`GuildMembers` privileged intent**, enabled per Discord application —
 dev and prod are separate apps, so twice.

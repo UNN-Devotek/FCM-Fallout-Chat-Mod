@@ -12,7 +12,7 @@ export type McpMetric = 'oauth' | 'role_denial' | 'refresh' | 'tool_call' | 'med
 const ALLOWED_LABELS = {
   oauth: { outcome: ['success', 'failure'] },
   role_denial: { reason: ['missing_role', 'banned', 'verification_unavailable', 'unknown'] },
-  refresh: { outcome: ['success', 'failure', 'reuse'] },
+  refresh: { outcome: ['success', 'failure', 'reuse', 'replay'] },
   tool_call: { outcome: ['success', 'failure', 'partial', 'denied'] },
   media_rejection: { reason: ['scheme', 'dns', 'private_address', 'redirect', 'content_type', 'size', 'decode', 'upstream', 'unknown'] },
   discord_latency: { outcome: ['success', 'failure'] },

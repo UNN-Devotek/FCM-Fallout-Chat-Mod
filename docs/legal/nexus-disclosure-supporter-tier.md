@@ -1,6 +1,9 @@
 # Nexus Mods disclosure — Supporter tier (DRAFT, not yet sent)
 
 **Status:** draft for the project owner to review and send.
+**Outdated billing section (2026-12-11):** Supporter status is no longer sold through Discord
+Server Subscriptions; staff assign the roles by hand (see `docs/TERMS.md` §11.2). Revise the
+"How it is billed" paragraph below before sending.
 **Must be sent before** `SUPPORTER_TIER_ENABLED=true` in production.
 
 ## Why send this

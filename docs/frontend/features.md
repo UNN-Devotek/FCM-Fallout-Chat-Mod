@@ -25,7 +25,7 @@ never passed through `OutletContext` — this is what triggers `isPublicMode`.
 |------|---------|
 | `ChatOverlay.tsx` | **The** single shared chat overlay component. Three surfaces, one file. Includes the inline `WikiPanel`, `WikiAcThumb`, and wiki autocomplete. Full documentation: [chat-overlay.md](./chat-overlay.md). |
 | `LiveFeed.tsx` | Staff-only raw message feed (`/feed` route). Shows all channels unfiltered; requires `moderator` role or higher. |
-| `EmojiPicker.tsx` | Emoji picker popup used by `ChatOverlay`'s input box. "Recent" (max `RECENT_EMOJI_LIMIT` = 16, newest-first, in `localStorage` `fcm-recent-emojis`) is populated both by picker clicks **and** by emoji actually sent in messages — `extractEmojiTokens()` pulls native + custom `<:name:id>` tokens from outgoing chat/party/PM sends. |
+| `EmojiPicker.tsx` | Emoji picker popup used by `ChatOverlay`'s input box. "Recent" (max `RECENT_EMOJI_LIMIT` = 16, newest-first, in `localStorage` `fcm-recent-emojis`) is populated both by picker clicks **and** by emoji actually sent in messages — `extractEmojiTokens()` pulls native + custom `<:name:id>` tokens from outgoing chat/guild/PM sends. |
 | `GifPicker.tsx` | GIF search / picker popup. |
 | `usePickerInsert.ts` | Hook coordinating emoji/GIF selection → cursor-aware insertion into the message input. |
 
@@ -40,9 +40,10 @@ certain user actions) do a secondary `ADMIN_ROLES` check inside the component.
 | File | Route | Purpose |
 |------|-------|---------|
 | `Users.tsx` | `/users` | Search, view, mute, and ban users. Shows Discord link, Steam ID, ban/mute status. |
-| `Bans.tsx` | `/moderation/bans` | Paginated ban list with search. Links to BanDetail. |
+| `Bans.tsx` | `/moderation/bans` | Ban list. Links to BanDetail; active bans have EDIT (opens `BanEditForm` in a dialog) and UNBAN. |
 | `BanForm.tsx` | `/moderation/bans/new` | Create a new ban (user lookup, reason, duration). |
-| `BanDetail.tsx` | `/moderation/bans/:id` | View / edit / lift a specific ban. Embeds evidence uploads. |
+| `BanDetail.tsx` | `/moderation/bans/:id` | View, edit or reverse a specific ban, with its evidence. The edit section shows while the ban is active. |
+| `BanEditForm.tsx` | (component) | Edit an active ban's category, reason and length (keep, a new number of days from now, or permanent) through `PATCH /api/moderation/bans/:id`. Sends only changed fields and shows warnings the server returns. |
 | `Evidence.tsx` | `/moderation/evidence` | Evidence file browser (images/files attached to ban cases). |
 | `PlayerReports.tsx` | `/player-reports` | Open to all authenticated users. Staff see full admin table; regular users see their own submitted reports (self-service view). |
 | `BugReports.tsx` | `/bug-reports` | Same dual-view pattern as PlayerReports. |

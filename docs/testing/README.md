@@ -48,7 +48,7 @@ the exact commands you run locally. Deeper material lives in sibling docs:
 4. **Respect the hard rules.** Tests must not fork `ChatOverlay.tsx` (mock its import to isolate the
    Electron shell, never duplicate it) and must assert the **public-mode lockdown** as a
    first-class behavior: in public mode the authed WebSocket is never opened and private
-   party/member/invite data is never rendered.
+   guild membership/invite/application data and guild actions are never rendered (only the read-only public guild directory).
 5. **Assert side effects, not throws.** Much of the overlay main process is fire-and-forget with
    swallowed errors. Tests spy on the side effect (IPC send, `setBounds`, `register`) rather than
    expecting a thrown error or return value.
@@ -80,7 +80,7 @@ Narrow renders of one component with its external seams mocked (`api` singleton,
 context). High-value targets:
 
 - **`ChatOverlay.tsx` public-mode lockdown** — composer absent, mod context-menu items absent,
-  authed `WebSocket` constructor never called, party queries disabled.
+  authed `WebSocket` constructor never called, authed guild queries disabled.
 - **`ChatOverlay.tsx` surface parity** — `isPublicMode` is derived from **both** `user` (outlet
   context) and the shell global; tests must control both.
 - Sub-components once exported — `Avatar`, `BlockManagerBody`, `SettingsModal`.
@@ -131,6 +131,13 @@ aliases, and a parallel build graph that drifts from the real build.
 `src/testRunner.ts` (`node:test` + tsx) and need a **separate** `npm run test:unit`. Until the
 backend is consolidated onto one runner, CI must run **both** or the wiki TS units go unexecuted. See
 [ci-cd-pipeline.md](ci-cd-pipeline.md).
+
+The runner fails unless every suite file reports its own summary. It does not use node:test's
+`forceExit`: on Node 22 that can end a child between suites, so a file (most often
+`cosmetics/__tests__/presets.test.ts`) reported only some of its tests and the run failed. Each child
+instead preloads `src/testChildExit.ts`, which, after every test in the file has run, invokes
+node:test's exit handler to report the summary and then exits, so Redis/Prisma handles opened by
+fixtures cannot keep a finished child alive.
 
 **Don't clobber `test` in the dashboard.** `admin-dashboard`'s `test` script is already Playwright.
 Add a **new** `test:unit = vitest run`; the Vitest config must `test.exclude` the `./tests`

@@ -12,8 +12,8 @@ import { DISPLAY_NAME_SELECT } from '../utils/userDisplayName';
 import { paramStr } from '../utils/reqParams';
 import { createError } from '../middleware/errorHandler';
 import {
-  kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, reverseBan, ProtectedTargetError,
-  type NewBanEvidence, REASON_CATEGORIES,
+  kickUser, muteUser, unmuteUser, setHudAutoEventsMuted, createBan, editBan, reverseBan, ProtectedTargetError,
+  type BanEdit, type NewBanEvidence, REASON_CATEGORIES,
 } from '../services/moderationActionsService';
 import { uploadEvidence, downloadEvidence } from '../services/banEvidenceStorage';
 import { getGlobalHudAutoEventMute, setGlobalHudAutoEventMute } from '../services/hudAutoEventMute';
@@ -284,6 +284,40 @@ export async function getBanHandler(req: Request, res: Response, next: NextFunct
     }
 
     res.json({ data: row });
+  } catch (err) { next(err); }
+}
+
+// ── PATCH /api/moderation/bans/:id  { category?, reasonText?, bannedUntil? } ──
+// bannedUntil: an ISO 8601 time = the new end, null = permanent, omitted = unchanged.
+export async function editBanHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    requireUuid(req.params.id, 'id');
+    const { category, reasonText, bannedUntil } = req.body ?? {};
+    const edit: BanEdit = {};
+    if (category !== undefined) {
+      if (!REASON_CATEGORIES.includes(category)) throw createError(400, `category must be one of: ${REASON_CATEGORIES.join(', ')}`);
+      edit.category = category;
+    }
+    if (reasonText !== undefined) {
+      requireString(reasonText, 'reasonText', 4000);
+      edit.reasonText = reasonText.trim();
+    }
+    if (bannedUntil !== undefined) {
+      const until = bannedUntil === null ? null : new Date(typeof bannedUntil === 'string' ? bannedUntil : NaN);
+      if (until && Number.isNaN(until.getTime())) throw createError(400, 'bannedUntil must be an ISO 8601 time, or null for permanent');
+      edit.bannedUntil = until;
+    }
+    if (Object.keys(edit).length === 0) throw createError(400, 'Provide category, reasonText or bannedUntil');
+    // BanEditError carries its own status (404 / 409 / 422) for the error handler.
+    const result = await editBan(req.params.id, await actorUserId(req), edit);
+    res.json({ data: {
+      banId: result.banId,
+      category: result.category,
+      reasonText: result.reasonText,
+      bannedUntil: result.bannedUntil?.toISOString() ?? null,
+      effectiveUntil: result.effectiveUntil?.toISOString() ?? null,
+      warnings: result.warnings,
+    } });
   } catch (err) { next(err); }
 }
 

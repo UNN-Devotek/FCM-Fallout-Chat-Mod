@@ -1,5 +1,124 @@
 # FCMChatWidget build, install, and verification
 
+## Supporter look on GUILD and PM rows, no sent notices 2.10.159 — 2026-12-11
+
+**Widget version:** 2.10.159. Local test candidate; native acceptance pending.
+
+- Player report (2026-12-11, GUILD tab): a guild row showed no supporter star/colour, and each send
+  added `[Vault-Tec]: Sent to your guild.`. The relay now appends the shown player's cosmetics to
+  the guild (`gm=`) and PM (`pm=`) carriers with the public-row keys `n`, `s`, `c`, `t` (PM rows
+  also `gt`/`gc`); `acceptGuildMessage`, `acceptPrivateMessage` and `acceptObservedGuildMessage`
+  read them with the existing `FcmConfig.hudTransport*` helpers. Guild rows omit the guild chip
+  (always the viewer's guild); observed rows keep `gt` as the guild label. PM rows keep the whisper
+  colour for the message, but a supporter's name keeps their name colour.
+- The relay answers a successful `/c`, `/w` or `/re` with a bare `FCMHUD/1` (no `g=`), so no
+  success notice is added; refusals still arrive on `g=`. Older widgets are unaffected (they ignore
+  the extra keys and simply stop seeing the notice).
+- Simulator: the mock relay mirrors both changes; the `guild-main-tabs` and `pm` scenarios assert
+  the row cosmetics, the rendered tag and that no sent notice appears. Pure Haxe:
+  `test-private-message.hxml` and `test-guild-chat.hxml` cover the styled carriers.
+
+## PM-tab replies, PMs on every tab and GUILD view fix 2.10.158 — 2026-12-11
+
+**Widget version:** 2.10.158. Local test candidate; native acceptance pending.
+
+- Player report (2026-12-11, xScal): on the PM tab, Insert opened the editor but the message never
+  sent. Cause: PM-tab text was deliberately kept local with a `/w`/`/re` hint. Plain text on the
+  PM tab, or `/p <text>` from any tab, is now sent as `/re <text>` on the General transport
+  (`FcmPrivateMessage.replyCommand`), so it replies to the latest conversation, sent or received,
+  and the relay answers on `g=` as before. Empty text still shows the hint.
+- PM rows in both directions now show on every chat tab (`FcmCommand.recordVisible`); before,
+  only received PMs were mirrored, into General. The PM tab and its unread count are unchanged.
+- Widget-only; the relay already accepts `/re` from any channel.
+- GUILD views fix: the 2.10.157 game log showed `isolated timer exception phase=render error=TypeError:
+  Error #1006` right after a guild view request. `FcmGuildViewAssembler` used `Array.remove`, which
+  compiles to Flash 19 `removeAt`; Fallout's GFx lacks it, so a multi-part view never completed. It
+  now splices by index. The `guild-system` scenario replaces `remove` on the assembler's pending
+  array and fails if completing a view calls it (verified to fail against the old code).
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml` and `test-private-message.hxml` (all `test-*.hxml`), the complete simulator
+  suite (`pm` scenario extended on xScal and ZFE), `test_package.py`, `test_artifact_freshness.py`.
+
+## Guild and PM tabs with xScal open-key release fix 2.10.157 — 2026-12-10
+
+**Widget version:** 2.10.157. Local test candidate; native acceptance pending.
+
+This build combines the GUILD and PM main tabs and full guild system from 2.10.156 (#718)
+with the xScal open-key release fix.
+
+- Player report (2026-12-06): on xScal, opening chat with Insert left Fallout switching between
+  controller and keyboard/mouse until alt-tab; disabling the widget in xScal removed it.
+- Cause: xScal's `Input.BeginInput` session consumes every raw keyboard record (`WM_INPUT`)
+  until `EndInput` (`InputState::FilterKeyboardMessage`, xScal `src/input/input_state.cpp`).
+  The physical open-key poll began the session on key-down, so the open key's release
+  never reached Fallout and the game kept it held.
+- The xScal native route now arms on the open key's key-down and calls `BeginInput` after its
+  key-up (`_xscalOpenOnReleaseKey`). A 16 ms watch begins the session once the key has read up
+  on three consecutive ticks, so the release's `WM_INPUT` break code is pumped to Fallout first
+  and the first typed character is not left to the 75 ms poll. Arming is skipped in blocked HUD
+  modes and under Pip-Boy ownership (and never falls through to a key-down `BeginInput`), and
+  any `openInput` call disarms it. A settled watch records the key as up for the 75 ms poll.
+  The diagnostic one-shot `BeginInput` retry after a refused key-down begin is removed: native
+  probes had shown refusal does not depend on key timing, and no key-down begin remains.
+  ZFE and `xscalInputMode=shared` still open on key-down.
+- Gates: pure Haxe tests, the complete simulator suite (`xscal-period-native` asserts no
+  `BeginInput` while the key is held or before the release settles, a renewed press restarts
+  the settle, a fast busy tap settling before the poll makes one attempt and no retry, a named
+  open plus quick close does not reopen, stopping navigation while armed disarms, and a
+  ContainerMode press does not arm; `xscal-home-rebind` asserts a held Home does not begin), `test_package.py`,
+  `test_artifact_freshness.py`.
+
+## Guild chat, guild system and main tabs test candidate 2.10.156 — 2026-12-09
+
+**Widget version:** 2.10.156. Local test candidate; native acceptance pending.
+
+- Overlay-style main tab row FALLOUT 76 | GUILD | PM, outlined active tab; channel sub-tabs
+  appear only under FALLOUT 76. PM moved from a channel tab to a main tab.
+- New GUILD tab (slug index 7): guild rows in `#5FD3A5`, `[TAG] Name` header, unread count,
+  General mirror. Plain text on GUILD and `/c <message>` anywhere go through the relay's guild
+  command path; bare `c` opens GUILD.
+- The relay sends guild rows (carrier keys `gm`, `gn`, `gh`) and the membership marker
+  (`gs`, `gst`, `gsn`, pending count `gp`) only to widgets at 2.10.156+, within a 25-row
+  private snapshot budget.
+- Guild system: GUILD sub-tabs CHAT / ROSTER / SETTINGS / DIRECTORY (DIRECTORY alone without a
+  guild) with pending badges; relay-rendered `FCMGUILDVIEW/1;` views reassembled by
+  `FcmGuildViewAssembler.hx`; `/guild <verb>` actions (join, apply, invite, accept, kick,
+  promote, demote, transfer, approve, deny, MOTD and other settings, leave, disband, claim);
+  local `/guild help`; Up/Down scroll an open view. `/guild` is never sent before a marker.
+- `/guild help` lines are at most 40 characters so none wraps mid-command; moderators get an
+  extra MODERATORS section (`/guild mute|unmute <TAG>`, `/guild muted`).
+- Staff HUDs outside a guild receive observed guild rows (`gm=obs`, label `gt`) for that
+  guild's live messages. They are stored on the `guildobs` slug, shown only in General as
+  `[TAG] sender`, never counted as unread and never change membership. `/guild mute <TAG>`
+  stops them for that moderator (server-side list `guild:observer-mutes:<userId>`).
+- Simulator mock: approving an applicant now removes them from the pending list, and the
+  `guild-system` scenario also covers the help width, moderator section, observed rows and mute.
+- Review fixes: each relay view and each snapshot is assembled separately
+  (`FcmGuildViewAssembler`), so two views, or two snapshots of one view, whose parts arrive
+  interleaved all complete, and an older snapshot never replaces a newer one; an unchanged marker
+  (someone else kicked, promoted or changed the MOTD) refreshes an open view, throttled to three
+  seconds, with a change inside the window deferred to its end rather than dropped
+  (`FcmGuildChat.refreshDelay`); once a marker has
+  arrived a guild row no longer sets membership (`FcmGuildChat.stateAfterRow`), so a row sent just
+  before a kick cannot undo it. Covered by `test-guild-chat.hxml` and the `guild-system` scenario.
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml`, `test-private-message.hxml` and `test-guild-chat.hxml`, the complete
+  simulator suite (new `guild`, `guild-legacy` and `guild-system` scenarios on xScal and ZFE),
+  `test_package.py`, `test_artifact_freshness.py`.
+
+## Private messages test candidate 2.10.155 — 2026-12-02
+
+**Widget version:** 2.10.155. Local test candidate; native acceptance pending.
+
+- `/w <name> <message>` (`/pm`, `/msg`, `/whisper`) and `/re <message>` (`/reply`) send
+  private messages through the relay's governed PM path; the relay answers privately on `g=`.
+- New PM tab (slug index 6, last in the strip) with a local unread count; received PMs are
+  mirrored into General. PM rows use the whisper colour `#E38AFF`.
+- The relay sends PM events (carrier keys `pm`, `pn`, `ph`) only to widgets at 2.10.155+.
+- Rebuilt with `python3 rebuild_widget.py`; `HUD-ARTIFACTS.json` re-stamped. Gates: pure Haxe
+  `test-command.hxml` and `test-private-message.hxml`, the complete simulator suite (new `pm`
+  and `pm-legacy` scenarios on xScal and ZFE), `test_package.py`, `test_artifact_freshness.py`.
+
 ## Responsiveness test candidate 2.10.154 — 2026-11-20
 
 **Widget version:** 2.10.154. Local test candidate; native frame-time acceptance pending.

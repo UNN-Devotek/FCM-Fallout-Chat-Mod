@@ -72,6 +72,19 @@ class TestFcmConfig {
         eqb("HUD transport rejects ordinary target", FcmConfig.hudTransportHasStar("user_123"), false);
         eqs("HUD transport rejects invalid color",
             FcmConfig.hudTransportStarColor("FCMHUD/1;c=url%28evil%29"), "");
+        var guildWire:String = "FCMHUD/1;m=m-2;gt=ABC;gc=%23FF8800;t=VIP";
+        eqs("HUD guild tag carrier", FcmConfig.hudTransportGuildTag(guildWire), "ABC");
+        eqs("HUD guild color carrier", FcmConfig.hudTransportGuildColor(guildWire), "#FF8800");
+        eqs("HUD guild key is not the supporter tag", FcmConfig.hudTransportTag(guildWire), "VIP");
+        eqs("HUD feedback g= is never a guild tag", FcmConfig.hudTransportGuildTag("FCMHUD/1;g=ABC"), "");
+        eqs("HUD guild tag key does not leak into feedback", FcmConfig.hudTransportValue(guildWire, "g"), "");
+        eqs("HUD guild tag rejects lowercase", FcmConfig.hudTransportGuildTag("FCMHUD/1;gt=abc"), "");
+        eqs("HUD guild tag rejects long", FcmConfig.hudTransportGuildTag("FCMHUD/1;gt=ABCDEF"), "");
+        eqs("HUD guild tag rejects short", FcmConfig.hudTransportGuildTag("FCMHUD/1;gt=A"), "");
+        eqs("HUD guild tag rejects punctuation", FcmConfig.hudTransportGuildTag("FCMHUD/1;gt=A%5DB"), "");
+        eqs("HUD guild color needs a tag", FcmConfig.hudTransportGuildColor("FCMHUD/1;gc=%23FF8800"), "");
+        eqs("HUD guild color rejects unsafe", FcmConfig.hudTransportGuildColor("FCMHUD/1;gt=ABC;gc=url%28x%29"), "");
+        eqs("HUD guild absent", FcmConfig.hudTransportGuildTag(hudWire), "");
         eqs("json string compact", FcmConfig.extractJsonString('{"tag":"X"}', "tag"), "X");
         eqs("json string whitespace", FcmConfig.extractJsonString('{ "tag" : \"X\" }', "tag"), "X");
         eqs("json string newline whitespace", FcmConfig.extractJsonString('{\n tag\t:\n \"X\"\n}', "tag"), "X");

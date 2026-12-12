@@ -9,6 +9,11 @@ them. See the
 [release readiness assessment](../../deployment/hud-bridge-release-readiness-20261103.md)
 for the compatibility proof, test status and publication gates.
 
+**Unreleased source candidate: FCMServerBridge 0.2.21** (2026-12-07) addresses
+repeated "Server bridge is not connected" drops while the player is still in a
+world. See [in-world evidence continuation](#in-world-evidence-continuation-0221).
+It is not built, natively accepted or pinned for release; 0.2.20 stays published.
+
 ### Historical 0.2.8-0.2.18 release and candidate evidence
 
 FCMServerBridge 0.2.8 was published as a separate, optional
@@ -189,10 +194,104 @@ world, self-name, and active/holding/inactive changes still export promptly;
 ZFE keeps its existing observation-write cadence. This candidate is not the
 published 0.2.8 release and still needs native lag and room-continuity acceptance.
 Heartbeats increase sequence, never observation freshness. Holding
-pins the last active roster/age and cannot activate a new binding. Thirty-second
-observation expiry remains; startup loading cannot invent a world. Existing
+pins the last active roster/age and cannot activate a new binding. Evidence still
+expires thirty seconds after it was last confirmed; from 0.2.21 a settled in-world
+sample can confirm it (next section). Startup loading cannot invent a world. Existing
 split roster decoding, ready/live provenance, source precedence, fast-travel
 overlap and old-world cache rejection remain.
+
+### In-world evidence continuation (0.2.21)
+
+Production relay logs for 4-7 December 2026 showed every active bridge account
+(builds 0.2.8, 0.2.19 and 0.2.20) leaving the Server room repeatedly while still
+in a world, at every roster size. About four in five of those leaves were
+`observation_timeout` or `explicit_inactive`; the rest were `invalid_export`.
+
+**Cause 1: quiet-world expiry.** The game publishes a roster list only when it
+changes. Rereading an unchanged cache is deliberately not evidence, so thirty
+seconds after the last publication the bridge exported `inactive` (or the desktop
+deadline fired first) until the next change. A solo or stationary player alternated
+between connected and not connected indefinitely.
+
+From 0.2.21 the bridge continues the selected roster list from settled
+two-second samples, and `observationAgeMs` counts from the last such
+confirmation. All of these must hold:
+
+- The sample read both the menu and that list cleanly since the previous
+  sample, and the latest read of each succeeded. A provider that is missing,
+  not ready, a test provider, damaged, throwing (including its retry backoff)
+  or diverged from its last publication for thirty seconds (`expired push`) is
+  not a sample, for the menu as well as for the list. Evidence then keeps only
+  its remaining window, exactly as before 0.2.21.
+- The list is the one the roster policy selected (`rosterSource`). Nearby,
+  party, voice and unselected roster lists are never continued; they keep
+  their own thirty-second age and cannot stand in for the selected list later.
+- The game published or changed that list while this bridge instance was
+  watching. A list it has only ever read from the cache is trusted for thirty
+  seconds as before and is not continued. The same applies again after the
+  roster reader restarts (data-manager or account change).
+- The player is in the world and no loading screen is showing. A loading screen
+  or main menu, whether polled or pushed, ends continuation for every list.
+  Evidence then keeps only its remaining window, and an unchanged cache after
+  the load cannot renew it; the game must publish or change a list again.
+- Settled samples were at most ten seconds apart. A longer gap may have hidden
+  a loading screen, so it ends continuation the same way.
+- The roster is not waiting for recovery. A populated roster that becomes empty
+  is still held for its thirty-second grace and then retired; it cannot turn
+  into a solo world without a new publication.
+- The evidence has not already expired, and the snapshot is not a blocked
+  old-world cache.
+
+Continuation advances at most every twelve seconds. Every continuation is a new
+observation, and the backend answers a new observation with a full room
+assignment (coordination lock, room computation, rebind and history replay), not
+the cheap heartbeat path, so the interval is a backend cost setting. Twelve
+seconds is below the rate of a bridge in a busy world (about seven seconds
+between observations in production diagnostics) and leaves the next
+continuation and its write eighteen seconds inside the window. The price is the
+loading window: evidence can be up to about twelve seconds old when a loading
+screen starts, so a load is covered for at least about eighteen seconds instead
+of the full thirty. On xScal the five-second unchanged-roster write interval is
+unchanged; on ZFE a continuation adds one write about every twelve seconds to
+the five-second heartbeats. Heartbeats, file writes and cached rereads still
+never renew evidence.
+
+**Cause 2: holding an unwritten observation.** xScal write coalescing, the
+one-second write budget or a failed save can leave the newest observation
+unwritten when a loading screen or roster grace begins. The bridge then wrote
+`holding` with an `observationSequence` the desktop had never read as active. The
+desktop reader accepts holding only for an observation it already holds live, so
+it reported `invalid_export`, which is a hard leave, and stayed not live until the
+next real observation. From 0.2.21 the bridge first writes that pinned observation
+once as `active`, with its true age and outside the coalescing interval, and
+writes `holding` only after that save succeeded.
+
+Neither change alters the schema, the desktop reader or the backend.
+
+**Not fixed.** After a loading screen (fast travel, an interior, a raid instance)
+the bridge needs one new publication from the game. If none arrives within the
+remaining window the player still drops until one does. A first sighting that is
+never republished also expires once, as before, even when that first sighting
+was itself a publication. If the game's getter keeps returning a different
+object from the one it last published, continuation stops thirty seconds after
+that publication and the player drops as in 0.2.20; the loader menu then shows
+`expired push` for that list or for the menu. A rebuilt HUD (raid stages, score
+screens) still starts a new bridge session and a short hard leave.
+
+**Verification.** `TestFcmBridgeState.hx` and `TestFcmBridgeExport.hx` cover each
+rule above, and each rule was removed in turn to confirm a test fails. The
+`quiet world` packaged-bridge Ruffle case runs the real packaged SWF for longer
+than the evidence window on both providers, and the isolated host now rejects any
+holding document that introduces an observation sequence. The `menu can no
+longer be read` case publishes a roster, then makes the menu getter return an
+unpublished main-menu object while the roster still reads cleanly; the packaged
+SWF must go inactive instead of confirming the roster. Replaying one 200-second
+session (two publications, one eight-second loading screen) through the real
+`ExportCursor` kept the desktop connected for 60 seconds with the 0.2.20 sources
+and 196 seconds with 0.2.21. Native two-client acceptance has not been run:
+repeated fast travel, a true world hop on both providers, and a hop that rebuilds
+the HUD movie remain required before release, because Ruffle cannot prove that a
+world change always shows a loading screen to the bridge.
 
 A separate `--diagnostic` bridge package is available for native performance
 investigation. It preserves the export schema and write cadence but uses the

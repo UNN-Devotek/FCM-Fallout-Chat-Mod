@@ -92,7 +92,7 @@ pipeline with zero extra config). Backend keeps Jest. Electron + browser E2E use
 | ---- | ------------------ | ---- | -------- | -------- |
 | `reevaluateVisibility` userHidden semantics | main.js:1848 | stateful | Mock BrowserWindow spies; show only when canShow && !userHidden; per (canShow,userHidden) combo | P1 |
 | `emitVisibility` 20s hide grace | main.js:337 | stateful | `vi.useFakeTimers`; visible=true immediate+cancels pending; false schedules 20s; double-false ignored | P1 |
-| `registerHotkeys` + accelToAction map | main.js:1985 | stateful | Mock globalShortcut; defaults for missing keys, goFo76 honors '', party blank→unregistered, isChar flags, presets | P1 |
+| `registerHotkeys` + accelToAction map | main.js:1985 | stateful | Mock globalShortcut; defaults for missing keys, goFo76 honors '', guildChat blank→unregistered, legacy party binds migrated into guildChat, isChar flags, presets | P1 |
 | `refreshShortcuts` idempotent gating | main.js:1965 | stateful | Mock globalShortcut + isFocused; stateKey memo no-op, unregister when inactive, char binds skipped while focused; platform branch | P1 |
 | `applyFocusClickThrough`/`desiredTopmost`/`setMouseIgnore` | main.js:2080 | stateful | Extract `desiredTopmost`+ignore-decision pure; fake timers for FOCUS_GUARD_MS; toggle platform | P1 |
 | `registerForToken` response handling | main.js:836 | electron-coupled | Mock http/https req via injectable httpModule; 429→cfTransient, 403 provider `auth_required` (legacy `discord_auth_required` accepted) before CF, Steam link state mapping, success field mapping, 15s timeout | P1 |
@@ -135,7 +135,7 @@ pipeline with zero extra config). Backend keeps Jest. Electron + browser E2E use
 | `persistLocal` WEB mirror | shell.ts:242 | stateful | **Export.** WEB mirror forces windowOpacity:1 + fontSize:14, carries theme/textOpacity/showHints | P1 |
 | `tickIdle` guards | shell.ts:614 | stateful | **Export.** fake timers; no collapse while fade off / panels open / `__fcmMenuOpen` / input focused; collapse after IDLE_FADE_MS=25000 | P1 |
 | `markMessageActivity` debounce | shell.ts:598 | stateful | **Export.** fake timers; burst within 1500ms → one markActivity | P1 |
-| Shared conversation cycling | `channelNavigation.ts`, `overlayStability.test.tsx`, `usability-smoke.mjs` | stateful | Covered: hidden channels, party boundaries, wrap and one command/one transition; removed shell DOM-click navigation | P1 |
+| Shared conversation cycling | `channelNavigation.ts`, `overlayStability.test.tsx`, `usability-smoke.mjs` | stateful | Covered: hidden channels, guild slot, wrap and one command/one transition; removed shell DOM-click navigation | P1 |
 | Shell auth state machine (onStatus) | main.tsx | ui-component | Identity normalization covered by `auth-identity.test.ts`; real Electron smoke checks same-account updates retain state and account changes discard drafts. Login-wall/error/stuck timing remains separate coverage work | P1 |
 | `wireShellInputBehaviour` /hide intercept | main.tsx:146 | stateful | **Export.** mock relayBridge; Enter on editable '/hide'→preventDefault+hideViaSlash; focus-input prefers contenteditable | P1 |
 | `cmpVersions` helper | overlay-core.js | pure | newer/older/equal semver, multi-digit (`1.3.9` vs `1.3.10`), malformed input → P0 |
@@ -198,7 +198,7 @@ pipeline with zero extra config). Backend keeps Jest. Electron + browser E2E use
 | `getOverlayShell` mock seam | ChatOverlay.tsx:166 | electron-coupled | **Export.** returns global or null, never throws — THE surface-selection seam | P0 |
 | `resolveAvatarUrl`/`resolveMediaUrl` | ChatOverlay.tsx:182,204 | electron-coupled | **Export.** null passthrough, absolute as-is, relayBase prefix (slash dedupe), no-shell passthrough | P0 |
 | `backoffDelay` full-jitter (extract from line 2938) | ChatOverlay.tsx:2938 | ipc | **Extract** `backoffDelay(attempt,rand)`; cap 16s, exponential, jittered; seed random | P0 |
-| `channelTag` Trading→Trade (extract from line 5549) | ChatOverlay.tsx:5530 | ui-component | **Extract** `channelTag(msg,channels,parties)`; Discord/Server/party/channel tag+color, Trading→Trade, system→none | P0 |
+| `channelTag` Trading→Trade (extract from line 5549) | ChatOverlay.tsx:5530 | ui-component | **Extract** `channelTag(msg,channels,guilds)`; Discord/Server/guild/channel tag+color, Trading→Trade, system→none | P0 |
 
 ### P1 — public-mode lockdown + computePickerAnchor
 
@@ -207,7 +207,7 @@ pipeline with zero extra config). Backend keeps Jest. Electron + browser E2E use
 | `computePickerAnchor` zoom + clamp | ChatOverlay.tsx:1012 | pure | jsdom; mock innerW/H + getComputedStyle().zoom; zoom=1 no-op, zoom=1.14 scale, viewport clamp | P1 |
 | `isPublicMode` derivation | ChatOverlay.tsx:1618 | ui-component | RTL; toggle user (Outlet ctx) × shell global; validate via observable UI | P1 |
 | Public-mode input lockdown | ChatOverlay.tsx:5674,5873 | ui-component | RTL; composer/emoji row absent in public, present authed | P1 |
-| Public-mode WS/party lockdown | ChatOverlay.tsx:2882,2618 | ipc | RTL + WebSocket constructor spy; never called in public; party queries disabled | P1 |
+| Public-mode WS/guild lockdown | ChatOverlay.tsx:2882,2618 | ipc | RTL + WebSocket constructor spy; never called in public; authed guild queries disabled | P1 |
 | Public-mode mod-action lockdown | ChatOverlay.tsx:6498 | ui-component | RTL contextMenu; mod/admin items only when isMod/isAdmin && !public, across 4 role cases | P1 |
 
 ### P2 — component rendering (RTL, heavier)
@@ -216,7 +216,7 @@ pipeline with zero extra config). Backend keeps Jest. Electron + browser E2E use
 | ---- | ------------------ | ---- | -------- | -------- |
 | Combined-feed channel-tag render | ChatOverlay.tsx:5530 | ui-component | RTL seeded messages; assert tag text per source; Trading→Trade | P2 |
 | Combined-feed filtering | ChatOverlay.tsx:4094 | ui-component | RTL seeded messages+blockedIds; blocked hidden, others present | P2 |
-| Two-row Pip-Boy tab bar | ChatOverlay.tsx:4701,5012 | ui-component | RTL; both rows render, members tab gated by shell+party+!public | P2 |
+| Two-row Pip-Boy tab bar | ChatOverlay.tsx:4701,5012 | ui-component | RTL; both rows render, Guild tab hidden when the guild API is unavailable | P2 |
 | `Avatar` | ChatOverlay.tsx:220 | ui-component | **Export.** img on resolved src, letter fallback on null/onError | P2 |
 | `BlockManagerBody` | ChatOverlay.tsx:328 | ui-component | **Export** + mock api + fake timers; load/search-debounce/add/remove/onBlockChange | P2 |
 | `SettingsModal` | ChatOverlay.tsx:477 | ui-component | **Export** + mock api; slider/toggle onChange payloads, hideShellSliders gating | P2 |
@@ -273,7 +273,7 @@ tests they enable** — otherwise the test depends on an electron mock or a full
 | -------- | -------- | ---- |
 | Add named exports for all pure helpers (or move to `chatOverlay.helpers.ts` re-imported by the component) | 13× P0 helper tests — **highest value per hour in the whole plan** | LOW |
 | Extract `backoffDelay(attempt,rand)` from inline ws.onclose (line 2938) | deterministic backoff test | LOW |
-| Extract `channelTag(msg,channels,parties)` + source→color (5530-5552) | tag logic without full render | LOW |
+| Extract `channelTag(msg,channels,guilds)` + source→color (5530-5552) | tag logic without full render | LOW |
 | Export `Avatar`/`BlockManagerBody`/`SettingsModal`/`BlockManagerModal` | focused RTL P2 tests | LOW |
 | Provide RTL harness: `QueryClientProvider` + `MemoryRouter` with Outlet ctx `{user}` | any component mount | MED — component reads `useOutletContext`/`useQueryClient` at top level; mount throws without both. |
 
@@ -308,7 +308,7 @@ start **non-required** in branch protection; promote once green-stable (~20 runs
 10. **Onboarding-without-game handoff (primary)** — fresh install, FO76 not running, complete 3 steps with free name → `setIdentityName` ok, `applyOnboardingSettings` persists, `notifyOnboardingComplete` engages game-gate, tray drop + notification; then start FO76 → auto-appears.
 11. **Onboarding on older main lacking `notifyOnboardingComplete`** — same flow, assert fallback to `notifyChatActive(true)` still engages gate (no crash).
 12. **FO76 name taken** — first GET STARTED shows warn, keeps open, skipNameOnNextFinish; second completes keeping generated name + same handoff.
-13. **Collapse height correctness across scales** — `?fontsize=16/22`, force collapse → `__fcmHeaderStripHeight` stays in [24,160] DIP, input never reveals; both FO76 and Party sub-tab rows.
+13. **Collapse height correctness across scales** — `?fontsize=16/22`, force collapse → `__fcmHeaderStripHeight` stays in [24,160] DIP, input never reveals; both FO76 and Guild sub-tab rows.
 14. **Resize-while-collapsed re-assert** — force collapse, fire resize → input never peeks, scrollTop reset to 0, re-anchored.
 15. **Linux drag-move / edge-resize** — pointerdown on #shell-bar/header fires move IPC; on .shell-btn/input does NOT; 8 resize zones send correctly-signed deltas + MIN clamp; zones disabled while collapsed/modal/click-through.
 16. **Collapsed overlay pops out on incoming message** — regression guard for commit `efddfad`.
@@ -316,11 +316,11 @@ start **non-required** in branch protection; promote once green-stable (~20 runs
 
 ### Dashboard / shared ChatOverlay (browser)
 
-18. **Public website lockdown** — no auth + no shell → no composer/member panel/party browser/mod actions; authed WS never opened (no `ws://` upgrade).
+18. **Public website lockdown** — no auth + no shell → no composer/guild actions/mod actions (read-only guild directory only); authed WS never opened (no `ws://` upgrade).
 19. **Authed dashboard happy path** — login as member → WS connects, channels load, send in General, appears with correct [Trade]/[Discord]/[Server] tags.
 20. **Mod actions visible only to mods** — moderator right-click shows mute/delete; member does not.
-21. **Self-edit ownership and Discord sync** — an authenticated user can right-click and edit their own channel, party, and PM message; another user's message, bot/system/server message, and public mode do not show Edit. A bridged channel edit mirrors the bot copy in Discord, and a human Discord `messageUpdate` patches the overlay row.
-22. **Reconnect resilience** — kill WS → retries with growing (≤16s) jittered backoff, resubscribes party chat without dup (ID dedup).
+21. **Self-edit ownership and Discord sync** — an authenticated user can right-click and edit their own channel, guild, and PM message; another user's message, bot/system/server message, and public mode do not show Edit. A bridged channel edit mirrors the bot copy in Discord, and a human Discord `messageUpdate` patches the overlay row.
+22. **Reconnect resilience** — kill WS → retries with growing (≤16s) jittered backoff, resubscribes guild chat without dup (ID dedup).
 23. **Block flow** — Settings → block via search → messages disappear; unblock → reappear after refresh.
 24. **Auth state machine via mocked IPC** — authenticated/discord_required/error(429)/stuck-25s → correct screen; second authenticated same identity does NOT remount, changed identity DOES.
 25. **No auto-update artifacts** — packaged build contains no `updater.js`, no `updater-ui.ts`, no `electron-updater` dep, no `app-update.yml`, no `latest*.yml` (asserted by `no-autoupdate.test.js`).
@@ -406,7 +406,7 @@ Estimates are rough engineer-days assuming the listed refactors land alongside t
 - shell.ts/main.tsx: applyScale/applyWindowVisual/persistLocal, tickIdle/markMessageActivity, navChannel,
   auth state machine reducer, /hide intercept.
 - onboarding/bridge: finish() tree, ProxiedWebSocket, fetch shim, discord status/prefill/buttons.
-- ChatOverlay public-mode lockdown RTL (input, WS/party, mod-actions) + computePickerAnchor — the
+- ChatOverlay public-mode lockdown RTL (input, WS/guild, mod-actions) + computePickerAnchor — the
   **hard lockdown** rule, security-critical.
 
 ### Phase 3 — P2 component/layout + E2E (~5–8 days)

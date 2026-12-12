@@ -23,6 +23,8 @@ interface Options {
   enabled?: () => boolean;
   accessTtlSeconds?: number;
   refreshTtlSeconds?: number;
+  refreshReplayGraceSeconds?: number;
+  refreshSuccessorSecret?: string;
 }
 
 export interface IssueCodeInput {
@@ -38,6 +40,14 @@ const opaque = (prefix: string): string => `${prefix}${randomBytes(32).toString(
 const authorizationCodeForConsent = (consentIdempotencyKey: string): string =>
   `fcm_code_${createHmac('sha256', env.MCP_OAUTH_STATE_SECRET).update(`authorization-code:${consentIdempotencyKey}`).digest('base64url')}`;
 const PKCE_VALUE = /^[A-Za-z0-9._~-]{43,128}$/;
+/** A connection lasts at most 30 days before the user signs in again. */
+const MAX_REFRESH_TTL_SECONDS = 2_592_000;
+/** How long after a rotation the token it consumed may be presented again to repeat that rotation. */
+const REFRESH_REPLAY_GRACE_SECONDS = 60;
+const sameScopes = (requested: readonly string[], stored: readonly string[]): boolean =>
+  new Set(requested).size === stored.length && requested.every((scope) => stored.includes(scope));
+type RotationState = { revokedAt: Date | null; refreshTokenHash: string; accessTokenHash: string; accessTokenExpiresAt: Date };
+type SuccessorTokens = { accessToken: string; refreshToken: string; repeatable: boolean };
 const CONSENT_VALUE = /^[A-Za-z0-9_-]{43}$/;
 const normalizeScopes = (scopes: readonly string[]): McpScope[] => [...new Set(scopes)].sort().map((scope) => {
   if (!(MCP_SCOPES as readonly string[]).includes(scope)) throw new McpOAuthError('invalid_scope', `Unsupported scope: ${scope}`);
@@ -55,6 +65,8 @@ export class McpAuthorizationService {
   private readonly enabled: () => boolean;
   private readonly accessTtl: number;
   private readonly refreshTtl: number;
+  private readonly replayGrace: number;
+  private readonly successorSecret: () => string;
 
   constructor(options: Options = {}) {
     this.db = options.prisma ?? prisma;
@@ -62,7 +74,9 @@ export class McpAuthorizationService {
     this.now = options.now ?? (() => new Date());
     this.enabled = options.enabled ?? (() => env.NODE_ENV === 'production' && env.MCP_REMOTE_ENABLED);
     this.accessTtl = Math.min(900, Math.max(60, options.accessTtlSeconds ?? env.MCP_ACCESS_TOKEN_TTL_SECONDS));
-    this.refreshTtl = Math.min(259_200, Math.max(86_400, options.refreshTtlSeconds ?? env.MCP_REFRESH_TOKEN_TTL_SECONDS));
+    this.refreshTtl = Math.min(MAX_REFRESH_TTL_SECONDS, Math.max(86_400, options.refreshTtlSeconds ?? env.MCP_REFRESH_TOKEN_TTL_SECONDS));
+    this.replayGrace = Math.min(120, Math.max(0, options.refreshReplayGraceSeconds ?? REFRESH_REPLAY_GRACE_SECONDS));
+    this.successorSecret = () => options.refreshSuccessorSecret ?? env.MCP_OAUTH_STATE_SECRET;
   }
 
   async issueAuthorizationCode(input: IssueCodeInput): Promise<{ code: string; expiresAt: Date }> {
@@ -149,7 +163,15 @@ export class McpAuthorizationService {
       { refreshTokenHash: refreshHash }, { usedRefreshTokenHashes: { has: refreshHash } },
     ] } });
     if (!grant || grant.clientId !== input.clientId || grant.audience !== input.resource) throw new McpOAuthError('invalid_grant', 'Refresh token binding is invalid');
-    if (grant.usedRefreshTokenHashes.includes(refreshHash)) {
+    const successor = this.successorTokens(grant.id, input.refreshToken);
+    // A refresh response can be lost in transit, and the client then retries with the token it still
+    // holds. That retry repeats the rotation instead of counting as reuse, but only for the token consumed
+    // most recently, moments ago, with the same scopes, while the stored pair is exactly what that
+    // rotation derived from it. Any older token, or the same one later, still revokes the family.
+    const replayed = grant.usedRefreshTokenHashes[grant.usedRefreshTokenHashes.length - 1] === refreshHash
+      && this.isRecentRotation(grant, successor, now)
+      && (input.scopes === undefined || sameScopes(input.scopes, grant.scopes));
+    if (grant.usedRefreshTokenHashes.includes(refreshHash) && !replayed) {
       await runRequiredMutation('oauth', 'd4e5fc3230d33e8cb23272df', { stage: 'primary-write-unconfirmed' }, () => this.db.mcpOAuthGrant.updateMany({ where: { familyId: grant.familyId, revokedAt: null }, data: { revokedAt: now } }), isPrismaAtomicRefusal, undefined, isRowCountNoChange);
       recordMcpMetric('refresh', { outcome: 'reuse' });
       noteMcpSecurityEvent('refresh_reuse');
@@ -180,19 +202,29 @@ export class McpAuthorizationService {
     const requested = normalizeScopes(input.scopes ?? grant.scopes);
     if (requested.some((scope) => !grant.scopes.includes(scope))) throw new McpOAuthError('invalid_scope', 'Refresh cannot increase scope');
     this.authorizeScopes(role, requested);
-    const accessToken = opaque('fcm_at_');
-    const refreshToken = opaque('fcm_rt_');
+    const { accessToken, refreshToken } = successor;
+    if (replayed) {
+      recordMcpMetric('refresh', { outcome: 'replay' });
+      return { accessToken, refreshToken, expiresIn: this.remainingSeconds(grant.accessTokenExpiresAt, now), scopes: requested, tokenType: 'Bearer' as const };
+    }
     const accessTokenExpiresAt = new Date(Math.min(
       now.getTime() + this.accessTtl * 1000,
       grant.refreshTokenExpiresAt.getTime(),
     ));
-    const expiresIn = Math.max(1, Math.ceil((accessTokenExpiresAt.getTime() - now.getTime()) / 1000));
+    const expiresIn = this.remainingSeconds(accessTokenExpiresAt, now);
     const updated = await runRequiredMutation('oauth', 'f2fa7b8449b56c55c7254dab', { stage: 'primary-write-unconfirmed', rowId: grant.id }, () => this.db.mcpOAuthGrant.updateMany({ where: { id: grant.id, refreshTokenHash: refreshHash, revokedAt: null }, data: {
       accessTokenHash: hash(accessToken), accessTokenExpiresAt,
       usedRefreshTokenHashes: [...grant.usedRefreshTokenHashes, refreshHash],
       refreshTokenHash: hash(refreshToken), scopes: requested, lastUsedAt: now,
     } }), isPrismaAtomicRefusal, undefined, isRowCountNoChange);
     if (updated.count !== 1) {
+      // Two refreshes raced with the same token. The winner derived the identical pair, so the loser
+      // returns it; anything else is still treated as reuse.
+      const current = successor.repeatable ? await this.db.mcpOAuthGrant.findUnique({ where: { id: grant.id } }) : null;
+      if (current && this.isRecentRotation(current, successor, now) && sameScopes(requested, current.scopes)) {
+        recordMcpMetric('refresh', { outcome: 'replay' });
+        return { accessToken, refreshToken, expiresIn: this.remainingSeconds(current.accessTokenExpiresAt, now), scopes: requested, tokenType: 'Bearer' as const };
+      }
       await runRequiredMutation('oauth', '05aaede62dcfe6bfd537a4aa', { stage: 'primary-write-unconfirmed' }, () => this.db.mcpOAuthGrant.updateMany({ where: { familyId: grant.familyId, revokedAt: null }, data: { revokedAt: now } }), isPrismaAtomicRefusal, undefined, isRowCountNoChange);
       recordMcpMetric('refresh', { outcome: 'reuse' });
       noteMcpSecurityEvent('refresh_reuse');
@@ -254,6 +286,27 @@ export class McpAuthorizationService {
   }, error => error instanceof McpOAuthError);
 }
 
+  /** The pair a rotation issues is derived from the token it consumes, so repeating the same rotation
+   * (a retry after a lost response, or two concurrent refreshes) yields the same pair without storing a
+   * raw token. Without a real secret the pair could be computed from a stolen token, so the tokens stay
+   * random and a rotation cannot be repeated. */
+  private successorTokens(grantId: string, refreshToken: string): SuccessorTokens {
+    const secret = this.successorSecret();
+    if (secret.length < 32 || this.replayGrace === 0) return { accessToken: opaque('fcm_at_'), refreshToken: opaque('fcm_rt_'), repeatable: false };
+    const derive = (kind: string): string => createHmac('sha256', secret).update(`refresh-successor:${kind}:${grantId}:${refreshToken}`).digest('base64url');
+    return { accessToken: `fcm_at_${derive('access')}`, refreshToken: `fcm_rt_${derive('refresh')}`, repeatable: true };
+  }
+  /** True while the stored pair is the given successor and its rotation is at most the grace period old.
+   * No rotation time is stored: an access token is issued for the full access lifetime at rotation, so its
+   * remaining lifetime gives the age. A pair shortened by the end of the connection never qualifies. */
+  private isRecentRotation(grant: RotationState, successor: SuccessorTokens, now: Date): boolean {
+    return successor.repeatable && !grant.revokedAt
+      && grant.refreshTokenHash === hash(successor.refreshToken) && grant.accessTokenHash === hash(successor.accessToken)
+      && grant.accessTokenExpiresAt.getTime() - now.getTime() >= (this.accessTtl - this.replayGrace) * 1000;
+  }
+  private remainingSeconds(expiresAt: Date, now: Date): number {
+    return Math.max(1, Math.ceil((expiresAt.getTime() - now.getTime()) / 1000));
+  }
   private async requireActiveClient(clientId: string): Promise<void> {
     const client = await this.db.mcpOAuthClient.findUnique({ where: { clientId }, select: { disabledAt: true } });
     if (!client || client.disabledAt) throw new McpOAuthError('invalid_client', 'OAuth client is disabled');

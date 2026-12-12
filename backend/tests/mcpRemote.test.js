@@ -27,6 +27,7 @@ function makeApp(overrides = {}) {
     allowedOrigins: () => ['https://claude.ai'],
     resourceUrl: () => 'https://falloutchatmod.com/mcp',
     rateLimit: async () => true,
+    addressLimiter: (_req, _res, next) => next(),
     ...overrides,
   }));
   return app;
@@ -81,8 +82,24 @@ describe('remote Streamable HTTP MCP', () => {
     expect((await request(makeApp({ enabled: () => false })).post('/mcp').set(headers).send(rpc('tools/list', {}))).status).toBe(404);
     expect((await request(makeApp()).post('/mcp').set({ ...headers, Origin: 'https://evil.example' }).send(rpc('tools/list', {}))).status).toBe(403);
     expect((await request(makeApp()).post('/mcp').set(headers).type('text').send('{}')).status).toBe(415);
-    expect((await request(makeApp()).post('/mcp').set(headers).set('MCP-Protocol-Version', '1900-01-01').send(rpc('tools/list', {}))).status).toBe(400);
+    const unsupported = await request(makeApp()).post('/mcp').set(headers).set('MCP-Protocol-Version', '1900-01-01').send(rpc('tools/list', {}));
+    expect(unsupported.status).toBe(400);
+    expect(unsupported.body).toMatchObject({ jsonrpc: '2.0', error: { code: -32600, message: 'Unsupported MCP-Protocol-Version' } });
     expect((await request(makeApp()).post('/mcp').set(headers).send(rpc('tools/call', { name: 'fcm_context_get', arguments: { padding: 'x'.repeat(14 * 1024 * 1024) } }))).status).toBe(413);
+  });
+
+  test('challenges an unauthenticated client before judging its protocol version', async () => {
+    const { Authorization: _omitted, ...anonymous } = headers;
+    const missing = await request(makeApp()).post('/mcp').set(anonymous).set('MCP-Protocol-Version', '2999-01-01').send(rpc('initialize', {}));
+    expect(missing.status).toBe(401);
+    expect(missing.headers['www-authenticate']).toContain('Bearer resource_metadata="https://falloutchatmod.com/.well-known/oauth-protected-resource/mcp"');
+    expect(auth.verifyAccessToken).not.toHaveBeenCalled();
+
+    const { McpOAuthError } = require('../src/services/mcpAuthorizationService');
+    auth.verifyAccessToken.mockRejectedValueOnce(new McpOAuthError('invalid_token', 'Access token is invalid'));
+    const invalid = await request(makeApp()).post('/mcp').set(headers).set('MCP-Protocol-Version', '2999-01-01').send(rpc('initialize', {}));
+    expect(invalid.status).toBe(401);
+    expect(invalid.headers['www-authenticate']).toContain('error="invalid_token"');
   });
 
   test('returns JSON 405 responses for unsupported stateless GET and DELETE', async () => {
@@ -125,6 +142,29 @@ describe('remote Streamable HTTP MCP', () => {
     expect(limited.status).toBe(429);
     expect(limited.body.error.code).toBe(-32003);
     expect((await request(makeApp({ enabled: () => false })).get('/mcp/health')).status).toBe(503);
+  });
+
+  test('the per-address limiter runs before the bearer token is checked', async () => {
+    const verifyAccessToken = jest.fn();
+    const refuse = (_req, res) => res.status(429).json({ jsonrpc: '2.0', error: { code: -32003, message: 'Rate limit exceeded' }, id: null });
+    const app = makeApp({ authorizationService: { verifyAccessToken }, addressLimiter: refuse });
+    const limited = await request(app).post('/mcp').set(headers).send(rpc('tools/list', {}));
+    expect(limited.status).toBe(429);
+    expect(limited.body.error.code).toBe(-32003);
+    expect(verifyAccessToken).not.toHaveBeenCalled();
+    expect((await request(app).get('/mcp/health')).status).toBe(200);
+  });
+
+  test('uses the shared per-address limiter when none is injected', () => {
+    jest.isolateModules(() => {
+      const mcpTransportLimiter = jest.fn((_req, res) => res.status(429).end());
+      jest.doMock('../src/middleware/rateLimiter', () => ({ mcpTransportLimiter }));
+      const isolated = require('../src/mcp/transport');
+      const stack = isolated.createMcpTransportRouter({ authorizationService: auth }).stack;
+      const post = stack.find(layer => layer.route?.path === '/' && layer.route.methods.post);
+      expect(post.route.stack[0].handle).toBe(mcpTransportLimiter);
+      jest.dontMock('../src/middleware/rateLimiter');
+    });
   });
 
   test('propagates a valid correlation ID and replaces an invalid one', async () => {

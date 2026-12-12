@@ -61,6 +61,45 @@ for (const provider of ['xscal', 'zfe']) {
     await expect(page.locator('#log')).not.toContainText('GIVEAWAY FAIL');
   });
 
+  test(`private messages: PM tab, shown on every tab, unread, /w, /re, PM-tab replies and unknown-name feedback (${provider})`, async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=pm`);
+    await expect(page.locator('#log')).toContainText(/PM (PASS|FAIL)/, { timeout: 65_000 });
+    await expect(page.locator('#log')).toContainText(`PM PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('PM FAIL');
+  });
+
+  test(`a widget below the relay PM gate receives no PM events (${provider})`, async ({ page }) => {
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=pm-legacy`);
+    await expect(page.locator('#log')).toContainText(/PM-LEGACY PASS|PM FAIL/, { timeout: 25_000 });
+    await expect(page.locator('#log')).toContainText(`PM-LEGACY PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('PM FAIL');
+  });
+
+  test(`guild and PM main tabs: membership marker, GUILD feed, unread, /c and plain-text sends, nav order (${provider})`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=guild`);
+    await expect(page.locator('#log')).toContainText(/GUILD (PASS|FAIL)/, { timeout: 80_000 });
+    await expect(page.locator('#log')).toContainText(`GUILD PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('GUILD FAIL');
+  });
+
+  test(`a relay without guild delivery leaves the GUILD tab usable (${provider})`, async ({ page }) => {
+    test.setTimeout(45_000);
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=guild-legacy`);
+    await expect(page.locator('#log')).toContainText(/GUILD-LEGACY PASS|GUILD FAIL/, { timeout: 35_000 });
+    await expect(page.locator('#log')).toContainText(`GUILD-LEGACY PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('GUILD FAIL');
+  });
+
+  test(`guild system: sub-tabs, roster/settings/directory views, actions, leave and join (${provider})`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=guild-system`);
+    await expect(page.locator('#log')).toContainText(/GUILD-SYSTEM (PASS|FAIL)/, { timeout: 80_000 });
+    await expect(page.locator('#log')).toContainText(`GUILD-SYSTEM PASS ${provider}`);
+    await expect(page.locator('#log')).not.toContainText('GUILD-SYSTEM FAIL');
+  });
+
   test(`event help scrolls by line and shortcut announces in Events (${provider})`, async ({ page }) => {
     await page.goto(`/?mode=harness&provider=${provider}&scenario=events`);
     await expect(page.locator('#log')).toContainText(/EVENT (PASS|FAIL)/, { timeout: 25_000 });
@@ -270,6 +309,14 @@ for (const provider of ['xscal', 'zfe']) {
     const log = await page.locator('#log').textContent();
     expect(log).toContain(`COSMETICS-HISTORY PASS ${provider} own=backfilled foreign=unchanged identity=id-only`);
     expect(log).not.toContain('COSMETICS-HISTORY FAIL');
+  });
+
+  test(`renders the guild chip before the supporter tag through ${provider}`, async ({ page }) => {
+    await page.goto(`/?mode=harness&provider=${provider}&scenario=guild-tag`);
+    await expect(page.locator('#log')).toContainText(/GUILD-TAG (PASS|FAIL)/, { timeout: 25_000 });
+    const log = await page.locator('#log').textContent();
+    expect(log).toContain(`GUILD-TAG PASS ${provider} order=guild-tag-name color=solid legacy=identical feedback=ignored echo=own`);
+    expect(log).not.toContain('GUILD-TAG FAIL');
   });
 
   test(`acknowledges contiguous ${provider} retention without weakening gap recovery`, async ({ page }) => {

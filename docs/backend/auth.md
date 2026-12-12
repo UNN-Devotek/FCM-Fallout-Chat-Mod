@@ -69,6 +69,10 @@ Every subsequent request from the desktop client includes `X-Auth-Token: <sessio
 - Same Redis/DB lookup as `requireAuth`.
 - Additionally enforces that `req.body.installToken` (if present) matches the authenticated user's stored `installToken` — prevents a leaked session token from being used to submit records under a different identity.
 
+**`requireClientOrWebUser`** (`middleware/requireClientAuth.ts`, used by `/api/guilds`):
+- With an `X-Auth-Token` header it is exactly `requireClientAuth` (an invalid token is never rescued by a cookie).
+- Without one, it accepts a website Discord session (`req.session.discordUser`) and resolves the game user server-side by `users.discord_id_link`, the same mapping `/auth/ws-ticket` uses. Unlinked accounts get 403, banned users 403, and no session 401. Cookie writes still pass the browser write-origin check below.
+
 ---
 
 ## Browser cookie write origins

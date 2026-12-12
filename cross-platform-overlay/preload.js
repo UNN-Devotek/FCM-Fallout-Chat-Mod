@@ -107,7 +107,7 @@ contextBridge.exposeInMainWorld('relayBridge', {
   // Query main for a pending update version - catches signals that arrived
   // before the onUpdateAvailable listener was registered.
   getPendingUpdate: () => ipcRenderer.invoke('overlay:get-pending-update'),
-  // Main → renderer commands: 'channel:next' | 'channel:prev' | 'settings:open' | 'party:recent'.
+  // Main → renderer commands: 'channel:next' | 'channel:prev' | 'settings:open' | 'tab:fo76' | 'guild:open'.
   onCommand:     (cb) => { const h = (_e, v) => cb(v); ipcRenderer.on('overlay:command',       h); return () => ipcRenderer.removeListener('overlay:command',       h); },
   // Main pushes the live keybind map whenever hotkeys are (re)registered, so the
   // footer help text can show the user's actual bound keys.

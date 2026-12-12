@@ -63,8 +63,18 @@ text-only, so it cannot render images or an overlay inside the picker itself.
 searches linked FCM, Discord, and Steam identities before filing a player report.
 
 `/help` is an ephemeral copy of the complete overlay command reference, including
-all built-in and enabled dynamic commands that apply in Discord. Party-only shortcuts
-are omitted because they are overlay-local. The response is one Discord embed when it
+all built-in and enabled dynamic commands that apply in Discord. Guild commands have their own
+first-class slash commands, and every answer is ephemeral:
+
+- `/c message:` posts to the caller's guild chat and confirms privately (guild chat is never bridged).
+- `/guild command:` runs the shared guild command set (`runGuildTextCommand`, the same verbs as the
+  HUD's `/guild`): `roster`, `settings` and `directory` (or `find <text>`) answer with the view as
+  text; `join`, `apply`, `invite`, `approve`, `kick`, `leave confirm` and the rest answer with the
+  action's result. Without an option it lists the commands, with a MODERATORS section for staff
+  (`mute`, `unmute`, `muted`).
+  Actions spend the same per-account budgets as the HUD (create 4, join/leave 8, other changes 15
+  per minute; `guildActionRateLimit.ts`).
+- `/fcm command:"/guild ..."` and `/fcm command:"/c ..."` are private as well. The response is one Discord embed when it
 fits (with private continuation embeds only if future command growth requires them).
 `/appearance` explains
 the private `/name` and `/cosmetics` controls. `/events` without an option lists
@@ -75,7 +85,10 @@ in FCM history rather than merely as a Discord interaction response.
 Every enabled event announcement is also registered as its own Discord slash
 command (for example `/gu`, `/dc`, `/lits`, `/mj`, `/nw`, `/sbq`, and `/ss`).
 Those shortcuts run the exact same finalization path, so the Events channel,
-overlay, and HUD all receive the same announcement.
+overlay, and HUD all receive the same announcement. Every service on the bot sees
+every interaction, so the shortcut handler answers only a command that maps to a
+configured event; any other command (`/cosmetics`, `/name`) is left to the
+service that registered it, and those names can never become event shortcuts.
 
 First-class FCM slash commands can be invoked from any Discord channel where the
 bot can send messages; the invoking channel does not need an FCM relay mapping.
@@ -91,7 +104,8 @@ commands retain their compact response text and source hyperlink (for example,
 Minerva's “More info at …” link).
 
 `/keybinds` posts the default Electron-overlay and optional HUD-mod controls as
-a public embed. `/giveaway` replies privately in the invoking Discord channel;
+a public embed, including the shared channel cycle (Fallout 76 channels, Guild chat, Roster,
+Settings, Directory, then PM) and the guild commands. `/giveaway` replies privately in the invoking Discord channel;
 the public card and result appear in the mapped Events channel and the FCM
 Events history, including the optional HUD feed.
 
@@ -100,12 +114,12 @@ Events history, including the optional HUD feed.
 Set `DISCORD_BOT_COMMANDS_CHANNEL_ID` to designate a Discord channel as the
 bot-command entry point. On startup, and after each human message in that
 channel, the bot removes its previous help card and posts a fresh compact embed
-that directs users to `/help` and `/events`. User messages are retained. The bot
+that directs users to `/help` and `/events` and lists the guild commands (`/c`, `/guild`). User messages are retained. The bot
 needs **Read Message History** and **Manage Messages** there. Leave the setting
 blank to disable the sticky help card.
 
 `/moderate` is a separate command group: `kick`, `mute`, `unmute`, `ban`,
-`unban`, and `delete-message`. Discord's Moderate Members permission is only an
+`edit-ban`, `unban`, and `delete-message`. Discord's Moderate Members permission is only an
 initial UI gate. Each invocation also requires a linked FCM account whose
 effective FCM role is `moderator`, `admin`, or `owner`; otherwise it is rejected
 ephemerally. Actions call the same `moderationActionsService` methods used by the
@@ -118,6 +132,14 @@ Discord timeout, and `ban` creates a guild ban even when the FCM ban has an
 expiry (the FCM unban/expiry flow removes that guild ban again). If Discord
 rejects an action because of bot permissions or role hierarchy, the response is
 explicitly marked as FCM-only rather than claiming success.
+
+`/moderate edit-ban` takes the FCM ban ID and at least one of `reason`,
+`category`, `minutes` (the new length, counted from now) or `permanent`;
+`minutes` and `permanent` together are refused. It calls
+`moderationActionsService.editBan()`, the same path as the dashboard's ban edit,
+and replies with the new end time plus any warning, for example that another
+active ban still keeps the user out. A refusal the moderator can act on
+(reversed, expired, nothing to change) is shown as such.
 
 The `user` box for `/moderate kick`, `/moderate mute`, `/moderate unmute`, and
 `/moderate ban` is an FCM-backed autocomplete. Moderators can search by FCM chat
@@ -280,6 +302,16 @@ roundtrip probes remain excluded.
   arbitrary badge text is never accepted. The HUD send acknowledgement and live
   event use the same server-resolved identity, so a supporter message typed in-game
   is marked consistently in the HUD, overlay, and Discord relay.
+- Guild tags: when the author belongs to a guild with a tag, the author segment
+  starts with `[TAG] `, before the star: `**[General]** **[ABC] ★ Name**: content`.
+  The tag comes from the server-resolved cosmetics (`relayAuthorCosmetics` in
+  `ingestMessage.ts`) and must match `A-Z0-9`, 2-5 characters, or it is dropped. A
+  decorated author is clamped to Discord's 80-character display-name limit;
+  undecorated authors are unchanged. The relay is not a webhook, so there is no
+  webhook username; the prefix is stored as `discordPrefix` on the message link so
+  edits keep the guild tag the message was sent with. Discord nicknames
+  (`supporterNicknameService.ts`) do not include guild tags, and guild chat is
+  never relayed to Discord.
 - Structured `wiki_share`, `camp_item`, `minerva`, `nuke_codes`, and
   `server_status` metadata is sent as a native Discord embed instead of the text
   prefix. The card has no actor mention, maps are clickable full-size images, and

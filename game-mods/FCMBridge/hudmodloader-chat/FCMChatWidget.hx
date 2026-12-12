@@ -34,8 +34,15 @@ private typedef ChatRecord = {
     var arrivalOrder:Int;
     var serverReplay:Bool;
     @:optional var linkUrl:String;
+    // Guild chip drawn as "[TAG] " before the supporter tag. Display-only: never part of
+    // message identity, dedupe, or echo matching. Absent on older relays.
+    @:optional var guildTag:String;
+    @:optional var guildColor:String;
     // Provider-accepted send with no relay receipt or echo inside FcmReconnect.SEND_CONFIRM_MS.
     @:optional var unconfirmed:Bool;
+    // Private message received from another player. Mirrored into General; outgoing PMs
+    // and every other record leave this unset.
+    @:optional var pmIncoming:Bool;
 }
 
 private typedef FeedRowView = {
@@ -85,7 +92,7 @@ class FCMChatWidget extends MovieClip {
     // 2.10.0 is the first build that reports clientVersion to the relay. The relay
     // treats "no version reported" as "oldest possible client" and gates any new wire
     // field on this, so the version bump IS the capability signal.
-    static inline var VERSION:String  = "2.10.154"; // keep unchanged feed rows on acks/trims, 1 s xScal polling, perf summary
+    static inline var VERSION:String  = "2.10.159";
     static inline var SETTINGS_PATH:String = "settings.ini";
     // This is a top-level ZFE command, not a relay operation. ZFE owns the DPAPI/local auth file
     // and must clear it; the SWF is not allowed to write arbitrary files from the HUD domain.
@@ -143,8 +150,18 @@ class FCMChatWidget extends MovieClip {
     // ── Channel tables ────────────────────────────────────────────────────────
     // Slugs match AllowedChannels in Data/ZFE/TextChat/fragments/FCMChatWidget.ini.
     // "server" (index 5) is the world-session channel — not directly selectable.
-    static var CHAN_SLUGS:Array<String> = ["global", "trade", "events", "infests", "raids", "server"];
-    static var CHAN_NAMES:Array<String> = ["GENERAL", "TRADING", "EVENTS", "INFESTS", "RAIDS", "SERVER"];
+    // "pm" (index 6) is the private-message view; text typed there is sent as `/re <message>`
+    // on General, and PM rows also show on every other tab.
+    // "guild" (index 7) is the player's guild chat; it is sent as `/c <message>` on General.
+    // Indices 0-5 sit under the FALLOUT 76 main tab; GUILD and PM are main tabs of their own.
+    static var CHAN_SLUGS:Array<String> = ["global", "trade", "events", "infests", "raids", "server", "pm", "guild"];
+    static var CHAN_NAMES:Array<String> = ["GENERAL", "TRADING", "EVENTS", "INFESTS", "RAIDS", "SERVER", "PM", "GUILD"];
+    static inline var PM_IDX:Int    = 6;
+    static inline var GUILD_IDX:Int = 7;
+    // Main tabs, left to right (overlay parity): FALLOUT 76 | GUILD | PM.
+    static inline var MAIN_FO76:Int  = 0;
+    static inline var MAIN_GUILD:Int = 1;
+    static inline var MAIN_PM:Int    = 2;
 
     // ── Layout ────────────────────────────────────────────────────────────────
     // Row order from top: TAB_H (main tab) | SUB_H (channel tabs) | log | input height
@@ -259,6 +276,8 @@ class FCMChatWidget extends MovieClip {
     var _feedContentLayer:Sprite;
     var _pendingFeedContentLayer:Sprite;
     var _tabTf:TextField;
+    // Active main-tab outline and the main/sub divider; redrawn whenever the main tab changes.
+    var _mainTabBox:Shape;
     var _subTf:TextField;
     var _promptTf:TextField;
     var _fmt:TextFormat;
@@ -294,6 +313,23 @@ class FCMChatWidget extends MovieClip {
 
     // ── Channel state ─────────────────────────────────────────────────────────
     var _chanIdx:Int             = 0;   // 0=global
+    var _pmUnread:Int            = 0;   // live incoming PMs since the PM tab was last shown (local only)
+    var _guildUnread:Int         = 0;   // live incoming guild rows since the GUILD tab was last shown
+    var _guildState:Int          = FcmGuildChat.STATE_UNKNOWN; // relay membership marker (gs=)
+    var _guildTag:String         = "";
+    var _guildName:String        = "";
+    var _guildNoticeShown:Bool   = false; // "not in a guild" row shown once per session
+    var _guildPending:Int        = 0;   // gp: applications (Officer/GM) or invites (no guild)
+    var _guildView:Int           = FcmGuildChat.VIEW_CHAT; // GUILD sub-view: chat, roster, settings, directory, help
+    var _guildViewRows:Array<Array<FcmGuildChat.GuildViewRow>> = [null, null, null, null, null];
+    var _guildViewAssembler:FcmGuildViewAssembler = new FcmGuildViewAssembler();
+    var _guildViewFeedback:String = "";  // last g= reply shown above the open view
+    var _guildViewQuery:String   = "";  // directory search text
+    var _guildViewScrollV:Int    = 1;
+    var _guildViewRequestedAt:Float = -100000.0;
+    /** A throttled view refresh waits here instead of being dropped. */
+    var _guildViewRefreshTimer:Timer = null;
+    var _lastFo76Idx:Int         = 0;   // FALLOUT 76 channel restored when that main tab is chosen
 
     // ── Hide state (CAP-011) ────────────────────────────────────────────────────
     var _hidden:Bool             = false;   // true while the panel is hidden (/hide, F11 menu, hideKey)
@@ -480,11 +516,20 @@ class FCMChatWidget extends MovieClip {
     var _physicalNavProbeLogged:Bool = false;      // one raw IsKeyPressed sample per session
     var _physicalOpenKey:Int = 0;
     var _physicalOpenKeyDown:Bool = false;
-    // One diagnostic retry after the physical open key is released. A rejected
-    // xScal begin on key-down may be sensitive to the native window key dispatch.
-    var _xscalBeginAfterReleaseKey:Int = 0;
-    var _xscalBeginAfterReleaseAt:Int = 0;
-    static inline var XSCAL_BEGIN_RELEASE_WINDOW_MS:Int = 2000;
+    // xScal's native session swallows every raw keyboard record until EndInput, including the
+    // open key's own release. Fallout then treats the key as held and keeps switching a
+    // controller player back to keyboard and mouse until alt-tab. The physical open key
+    // therefore arms the session on key-down and begins it on key-up.
+    var _xscalOpenOnReleaseKey:Int = 0;
+    // Input.IsKeyPressed reads GetAsyncKeyState, which reports the release before the game
+    // window thread has pumped the key's WM_INPUT break code. While armed, a per-frame watch
+    // reads the key and begins the session only after it has read up on several consecutive
+    // ticks, so the break code reaches Fallout first and the first typed character is not
+    // left to the 75 ms navigation poll.
+    static inline var XSCAL_OPEN_WATCH_MS:Int = 16;
+    static inline var XSCAL_OPEN_SETTLE_READS:Int = 3;
+    var _xscalOpenWatchTimer:flash.utils.Timer = null;
+    var _xscalOpenReleaseReads:Int = 0;
     var _ownedHotkeyTimer:flash.utils.Timer = null;
     var _ownedHotkeys:Array<Dynamic> = [];
     var _ownedHotkeyCodes:Array<Int> = [];
@@ -582,9 +627,11 @@ class FCMChatWidget extends MovieClip {
             var color = FcmConfig.hudTransportStarColor(carrier);
             updateOptimisticRecord(id, messageId, tag,
                 FcmConfig.hudTransportHasStar(carrier), color, true,
-                FcmConfig.hudTransportNameColor(carrier));
+                FcmConfig.hudTransportNameColor(carrier),
+                FcmConfig.hudTransportGuildTag(carrier), FcmConfig.hudTransportGuildColor(carrier));
             var giveawayFeedback = FcmConfig.hudTransportValue(carrier, "g");
-            if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(entry.channel, giveawayFeedback);
+            if (giveawayFeedback.length > 0)
+                addPrivateGiveawayFeedback(commandFeedbackChannel(entry.channel, entry.body), giveawayFeedback);
             if (giveawayFeedback.length == 0 && _outbox.entries.length == 0 && !_inputOpen) setPrompt(idlePrompt());
             return;
         }
@@ -618,6 +665,8 @@ class FCMChatWidget extends MovieClip {
     var _ownTag:String = "";
     var _ownSupporterStar:Bool = false;
     var _ownStarColor:String = "";
+    var _ownGuildTag:String = "";
+    var _ownGuildColor:String = "";
 
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -711,6 +760,7 @@ class FCMChatWidget extends MovieClip {
 
         stopAutoHideTimer();
         stopConfigTimer();
+        if (_guildViewRefreshTimer != null) { _guildViewRefreshTimer.stop(); _guildViewRefreshTimer = null; }
         stopPollTimer();
         stopEchoPollTimer();
         stopServerHistoryDrain();
@@ -843,11 +893,12 @@ class FCMChatWidget extends MovieClip {
             try { _feedLayer.removeEventListener(flash.events.MouseEvent.MOUSE_WHEEL, onLogWheel); }
             catch (e:Dynamic) {}
         }
-        var kids:Array<flash.display.DisplayObject> = [_bg, _tabTf, _subTf, _logTf, _feedLayer, _promptTf];
+        var kids:Array<flash.display.DisplayObject> = [_bg, _mainTabBox, _tabTf, _subTf, _logTf, _feedLayer, _promptTf];
         for (child in kids) {
             try { if (child != null && child.parent == this) removeChild(child); } catch (e:Dynamic) {}
         }
         _bg = null;
+        _mainTabBox = null;
         _tabTf = null;
         _subTf = null;
         _logTf = null;
@@ -995,27 +1046,13 @@ class FCMChatWidget extends MovieClip {
         g.endFill();
         addChild(_bg);
 
-        // Main tab label first so we can measure it to size the outline box.
+        // Main tabs (FALLOUT 76 | GUILD | PM). The active outline lives on its own shape so a
+        // main-tab change redraws it without rebuilding the panel (see renderMainTabs).
+        _mainTabBox = new Shape();
+        addChild(_mainTabBox);
         _tabTf = makeChromeTf(8, 2, w - 16, TAB_H - 2);
         renderMainTabs();
         addChild(_tabTf);
-
-        // Active main-tab outline (overlay parity, CAP-015/A.7): border TOP+LEFT+RIGHT only
-        // (open bottom), sized to the label, and the main-tab-row divider is CUT OUT under
-        // the tab so NO line runs beneath the active tab. Solid lines, no fill, no filters.
-        var tw:Float = 0.0;
-        try { tw = _tabTf.textWidth; } catch (e:Dynamic) {}
-        var boxL:Int = 4;
-        var boxR:Int = (tw > 20) ? Std.int(8 + tw + 6) : 104;   // fit the text (tight right pad)
-        g.lineStyle(1, _cfg.tabActiveColor, 0.5);
-        g.moveTo(boxL, 2);     g.lineTo(boxR, 2);       // top
-        g.moveTo(boxL, 2);     g.lineTo(boxL, TAB_H);   // left
-        g.moveTo(boxR, 2);     g.lineTo(boxR, TAB_H);   // right
-        // The ONLY main->sub separator: a yellow line at y=TAB_H across the full width, CUT OUT
-        // under the active tab so the outline + this line form one continuous yellow line that
-        // WRAPS the active "FALLOUT 76" tab. No dim divider anywhere on this boundary.
-        g.moveTo(0, TAB_H);    g.lineTo(boxL, TAB_H);
-        g.moveTo(boxR, TAB_H); g.lineTo(w, TAB_H);
 
         // Channel sub-tabs: plain text strip (NO boxes/borders) — active bright, inactive dim.
         _subTf = makeChromeTf(8, TAB_H + 2, w - 16, SUB_H - 2);
@@ -1096,23 +1133,134 @@ class FCMChatWidget extends MovieClip {
      * player's server-room control. Nearby-player observations alone are not membership.
      */
     function tabOrder():Array<Int> {
+        // FALLOUT 76 channels only; GUILD and PM are main tabs (see navOrder).
         return _serverSessionReady ? [0, 5, 1, 2, 3, 4] : [0, 1, 2, 3, 4];
+    }
+
+    /**
+     * Next/previous-channel order (overlay parity): the FALLOUT 76 channels, then GUILD when
+     * the player is in a guild, then PM. GUILD stays reachable with `c` or the F11 menu.
+     */
+    function navOrder():Array<Int> {
+        var order = tabOrder();
+        if (FcmGuildChat.relaySupportsViews(_guildState)) order.push(GUILD_IDX);
+        order.push(PM_IDX);
+        return order;
+    }
+
+    /** Every destination a player can select: the visible channels plus both other main tabs. */
+    function isSelectable(idx:Int):Bool {
+        return idx == GUILD_IDX || idx == PM_IDX || tabOrder().indexOf(idx) >= 0;
+    }
+
+    function mainTabOf(idx:Int):Int {
+        return idx == GUILD_IDX ? MAIN_GUILD : (idx == PM_IDX ? MAIN_PM : MAIN_FO76);
+    }
+
+    function renderTabs():Void {
+        renderMainTabs();
+        renderSubTabs();
     }
 
     function renderMainTabs():Void {
         if (_tabTf == null) return;
-        // #344 / CAP-015 / D-11: single main tab "FALLOUT 76" (no PARTY); the active
-        // outline box is drawn in buildPanel() via _bg.graphics (no brackets, no filters).
-        _tabTf.htmlText =
-            '<font face="' + FONT_BOLD + '" size="13" color="' + hx(_cfg.tabActiveColor) + '"><b>FALLOUT 76</b></font>';
+        // Overlay parity (#344 / CAP-015): FALLOUT 76 | GUILD | PM, active bright, others dim,
+        // unread counts on GUILD and PM. Plain text with explicit ranges, as in renderSubTabs.
+        var labels:Array<String> = ["FALLOUT 76", FcmGuildChat.tabLabel(_guildUnread),
+            FcmPrivateMessage.tabLabel(_pmUnread)];
+        var gap:String = "     ";
+        var active:Int = mainTabOf(_chanIdx);
+        _tabTf.defaultTextFormat = new TextFormat(FONT_BOLD, 13, _cfg.tabInactiveColor, true);
+        // Measure each label's left and right edge with the same bold format that renders it.
+        var lefts:Array<Float> = [];
+        var rights:Array<Float> = [];
+        var prefix:String = "";
+        for (i in 0...labels.length) {
+            if (i > 0) prefix += gap;
+            lefts.push(measureChromeText(_tabTf, prefix));
+            prefix += labels[i];
+            rights.push(measureChromeText(_tabTf, prefix));
+        }
+        _tabTf.text = prefix;
+        var offset:Int = 0;
+        for (i in 0...labels.length) {
+            if (i > 0) offset += gap.length;
+            _tabTf.setTextFormat(new TextFormat(FONT_BOLD, 13,
+                i == active ? _cfg.tabActiveColor : _cfg.tabInactiveColor, true), offset, offset + labels[i].length);
+            offset += labels[i].length;
+        }
+        drawMainTabBox(lefts[active], rights[active]);
+    }
+
+    /** textWidth of one chrome string; GFx may refuse to measure before the field is staged. */
+    function measureChromeText(tf:TextField, text:String):Float {
+        if (text.length == 0) return 0.0;
+        try { tf.text = text; return tf.textWidth; } catch (e:Dynamic) { return text.length * 8.0; }
+    }
+
+    /**
+     * Active main-tab outline (overlay parity, CAP-015/A.7): border TOP+LEFT+RIGHT only (open
+     * bottom), sized to the active label, and the main/sub divider at y=TAB_H is CUT OUT under
+     * that tab so outline and divider form one continuous line wrapping it. No fill, no filters.
+     */
+    function drawMainTabBox(left:Float, right:Float):Void {
+        if (_mainTabBox == null) return;
+        var w:Int = _cfg.width;
+        var x0:Int = _tabTf != null ? Std.int(_tabTf.x) : 8;
+        var boxL:Int = Std.int(Math.max(1, x0 + left - 4));
+        var boxR:Int = right - left > 20 ? Std.int(x0 + right + 6) : boxL + 96;
+        if (boxR > w - 1) boxR = w - 1;
+        var g = _mainTabBox.graphics;
+        g.clear();
+        g.lineStyle(1, _cfg.tabActiveColor, 0.5);
+        g.moveTo(boxL, 2);     g.lineTo(boxR, 2);       // top
+        g.moveTo(boxL, 2);     g.lineTo(boxL, TAB_H);   // left
+        g.moveTo(boxR, 2);     g.lineTo(boxR, TAB_H);   // right
+        g.moveTo(0, TAB_H);    g.lineTo(boxL, TAB_H);
+        g.moveTo(boxR, TAB_H); g.lineTo(w, TAB_H);
     }
 
     function channelTabLabel(index:Int):String {
+        if (index == PM_IDX) return FcmPrivateMessage.tabLabel(_pmUnread);
+        if (index == GUILD_IDX) return FcmGuildChat.tabLabel(_guildUnread);
         return CHAN_SLUGS[index] == "server" && _canModerate ? "YOUR SERVER" : CHAN_NAMES[index];
     }
 
     function renderSubTabs():Void {
         if (_subTf == null) return;
+        var main:Int = mainTabOf(_chanIdx);
+        if (main == MAIN_GUILD && FcmGuildChat.relaySupportsViews(_guildState)) {
+            // GUILD sub-tabs (overlay parity): the guild, then CHAT / ROSTER / SETTINGS / DIRECTORY
+            // for a member or DIRECTORY alone without a guild, with the pending count as a badge.
+            var header:String = FcmGuildChat.shortHeader(_guildState, _guildTag, _guildName);
+            var text:String = header;
+            var parts:Array<{start:Int, end:Int, active:Bool}> = [];
+            for (view in FcmGuildChat.views(_guildState)) {
+                text += "   ";
+                var label:String = FcmGuildChat.viewTabLabel(view, _guildState, _guildPending);
+                parts.push({start:text.length, end:text.length + label.length, active:view == _guildView});
+                text += label;
+            }
+            _subTf.text = text;
+            _subTf.setTextFormat(new TextFormat(FONT_BOLD, 12, _cfg.tabInactiveColor, true), 0, header.length);
+            for (part in parts) {
+                _subTf.setTextFormat(new TextFormat(FONT_BOLD, 12,
+                    part.active ? _cfg.tabActiveColor : _cfg.tabInactiveColor, true), part.start, part.end);
+            }
+            return;
+        }
+        if (main != MAIN_FO76) {
+            // PM (and GUILD on an older relay) has no channels: the second row names the guild or
+            // lists the PM commands, so the panel keeps its height and the feed does not jump.
+            var line:String = main == MAIN_GUILD
+                ? FcmGuildChat.headerLabel(_guildState, _guildTag, _guildName)
+                : "/w <name> <message>   /re <message>";
+            _subTf.text = line;
+            _subTf.setTextFormat(new TextFormat(FONT_BOLD, 12,
+                main == MAIN_GUILD && _guildState == FcmGuildChat.STATE_MEMBER
+                    ? _cfg.tabActiveColor : _cfg.tabInactiveColor, true), 0, line.length);
+            return;
+        }
         // Borderless text strip (no boxes). Sub-tabs use the HEADER text colors (same as the
         // "FALLOUT 76" main tab): active channel = tabActiveColor (bright), inactive =
         // tabInactiveColor (dim). Per-channel colors (chat_rooms.color) are applied only to the
@@ -1142,7 +1290,7 @@ class FCMChatWidget extends MovieClip {
         if (!_cfg.showHints) return "";
         var suffix:String = _canModerate ? "  |  [F11] moderation" : "";
         return '<font face="' + FONT_BODY + '" size="13" color="' + hx(_cfg.promptColor) + '">&#x203A; ['
-            + _cfg.openKey + '] chat  |  [g/t/e/i/r/s] tab | [/t message] send' + suffix + '</font>';
+            + _cfg.openKey + '] chat  |  [g/t/e/i/r/s/c/p] tab | [/t message] send' + suffix + '</font>';
     }
 
     function typingPrompt():String {
@@ -1362,7 +1510,7 @@ class FCMChatWidget extends MovieClip {
                 return;
             }
             // Top-level menu — channel entries in display order (SERVER included in-world).
-            for (si in tabOrder()) {
+            for (si in tabOrder().concat([GUILD_IDX, PM_IDX])) {
                 Reflect.callMethod(_hudTools, add, ["chan" + si, channelTabLabel(si), true, false, MENU_ACTION_TIMEOUT_MS]);
             }
             Reflect.callMethod(_hudTools, add, ["scrollbottom", "Scroll to newest", true, false, MENU_ACTION_TIMEOUT_MS]);
@@ -1649,12 +1797,12 @@ class FCMChatWidget extends MovieClip {
 
     /** Re-render the single static tab row when the visible tab order changes. */
     function rebuildChannelTabs():Void {
-        renderSubTabs();
+        renderTabs();
     }
 
-    /** Reflect the active channel in the static tab row. */
+    /** Reflect the active channel in both tab rows. */
     function setSelectedTab(idx:Int):Void {
-        renderSubTabs();
+        renderTabs();
     }
 
     /**
@@ -1663,8 +1811,23 @@ class FCMChatWidget extends MovieClip {
     function selectChannel(idx:Int):Void {
         // idx is a SLUG index; only channels currently in the display order are selectable
         // (SERVER is excluded when not in a world).
-        if (tabOrder().indexOf(idx) < 0 || idx == _chanIdx) { setSelectedTab(_chanIdx); return; }
+        if (idx == GUILD_IDX && idx == _chanIdx && _guildView != FcmGuildChat.defaultView(_guildState)) {
+            // `c` on the GUILD tab returns to guild chat (or the directory without a guild).
+            selectGuildView(FcmGuildChat.defaultView(_guildState), "");
+            return;
+        }
+        if (!isSelectable(idx) || idx == _chanIdx) { setSelectedTab(_chanIdx); return; }
         _chanIdx = idx;
+        if (idx == PM_IDX) _pmUnread = 0; // viewing the PM tab reads them
+        if (idx == GUILD_IDX) {
+            _guildUnread = 0;
+            _guildView = FcmGuildChat.defaultView(_guildState);
+            _guildViewFeedback = "";
+            _guildViewScrollV = 1;
+            _guildViewQuery = "";
+            if (_guildView != FcmGuildChat.VIEW_CHAT) requestGuildView(_guildView, "", true);
+        }
+        if (mainTabOf(idx) == MAIN_FO76) _lastFo76Idx = idx;
         // Keep ALL channels' messages in _records (from the history backfill + live); renderRecords
         // filters by the active channel. Do NOT clear here, or switching a channel would blank its
         // history (the backfilled messages for that channel would be discarded).
@@ -1676,19 +1839,133 @@ class FCMChatWidget extends MovieClip {
     }
 
     function cycleChannel():Void {
-        // Cycle forward through the visible tabs in DISPLAY order (includes SERVER in-world).
-        var order:Array<Int> = tabOrder();
+        // Cycle forward through the channels, then GUILD's sub-views and PM (includes SERVER in-world).
+        if (_chanIdx == GUILD_IDX) {
+            var views = FcmGuildChat.views(_guildState);
+            var at:Int = views.indexOf(_guildView);
+            if (at >= 0 && at < views.length - 1) { selectGuildView(views[at + 1], ""); return; }
+        }
+        var order:Array<Int> = navOrder();
         var pos:Int = order.indexOf(_chanIdx);
         if (pos < 0) pos = 0;
         selectChannel(order[(pos + 1) % order.length]);
     }
 
     function cyclePrev():Void {
-        // Reverse-cycle through the visible tabs in DISPLAY order.
-        var order:Array<Int> = tabOrder();
+        // Reverse-cycle through the channels, GUILD's sub-views and PM.
+        if (_chanIdx == GUILD_IDX) {
+            var views = FcmGuildChat.views(_guildState);
+            var at:Int = views.indexOf(_guildView);
+            if (at > 0) { selectGuildView(views[at - 1], ""); return; }
+        }
+        var order:Array<Int> = navOrder();
         var pos:Int = order.indexOf(_chanIdx);
         if (pos < 0) pos = 0;
-        selectChannel(order[(pos + order.length - 1) % order.length]);
+        var target:Int = order[(pos + order.length - 1) % order.length];
+        selectChannel(target);
+        if (target == GUILD_IDX && _chanIdx == GUILD_IDX) {
+            // Entering GUILD backwards lands on its last sub-view.
+            var entered = FcmGuildChat.views(_guildState);
+            if (entered[entered.length - 1] != _guildView) selectGuildView(entered[entered.length - 1], "");
+        }
+    }
+
+    /** Open one GUILD sub-view; the roster, settings and directory come from the relay. */
+    function selectGuildView(view:Int, query:String):Void {
+        var entering:Bool = _chanIdx != GUILD_IDX;
+        if (entering) selectChannel(GUILD_IDX);
+        if (_chanIdx != GUILD_IDX) return;
+        if (view != FcmGuildChat.VIEW_HELP && FcmGuildChat.views(_guildState).indexOf(view) < 0) {
+            setSelectedTab(_chanIdx);
+            return;
+        }
+        var changed:Bool = view != _guildView;
+        var nextQuery:String = view == FcmGuildChat.VIEW_DIRECTORY
+            ? StringTools.trim(query == null ? "" : query) : _guildViewQuery;
+        // Entering the tab already asked for its default view; do not ask twice.
+        var alreadyRequested:Bool = entering && !changed && nextQuery == _guildViewQuery;
+        _guildView = view;
+        _guildViewQuery = nextQuery;
+        if (changed) { _guildViewFeedback = ""; _guildViewScrollV = 1; }
+        if (view == FcmGuildChat.VIEW_HELP) _guildViewRows[view] = FcmGuildChat.helpRows(_canModerate);
+        else if (view != FcmGuildChat.VIEW_CHAT && !alreadyRequested) requestGuildView(view, _guildViewQuery, true);
+        _bScrolling = false; _newWhileScrolled = 0; _selectedRowIndex = -1;
+        setSelectedTab(_chanIdx);
+        renderRecords();
+        bumpAutoHide();
+        zfeLog("info", "guild", "view " + FcmGuildChat.VIEW_SLUGS[view]);
+    }
+
+    /**
+     * Ask the relay for a view. A refresh without a user action is throttled: inside the window it
+     * is deferred (one pending refresh, for whatever view is open when it fires), never dropped.
+     */
+    function requestGuildView(view:Int, query:String, userAction:Bool):Void {
+        if (!FcmGuildChat.relaySupportsViews(_guildState) || view == FcmGuildChat.VIEW_CHAT || view == FcmGuildChat.VIEW_HELP) return;
+        var now:Float = flash.Lib.getTimer();
+        var wait:Float = FcmGuildChat.refreshDelay(now, _guildViewRequestedAt);
+        if (!userAction && wait > 0) {
+            if (_guildViewRefreshTimer == null) {
+                _guildViewRefreshTimer = new Timer(Std.int(wait) + 1, 1);
+                _guildViewRefreshTimer.addEventListener(TimerEvent.TIMER_COMPLETE, function(_) { runDeferredGuildRefreshSafely(); });
+                _guildViewRefreshTimer.start();
+            }
+            return;
+        }
+        if (_guildViewRefreshTimer != null) { _guildViewRefreshTimer.stop(); _guildViewRefreshTimer = null; }
+        _guildViewRequestedAt = now;
+        sendMessage(FcmGuildChat.viewCommand(view, query), 0);
+    }
+
+    function runDeferredGuildRefreshSafely():Void {
+        if (_disposed) return;
+        try {
+            _guildViewRefreshTimer = null;
+            if (isGuildViewShown()) requestGuildView(_guildView, _guildViewQuery, false);
+        } catch (err:Dynamic) {
+            zfeLog("warn", "guild", "deferred view refresh isolated: " + clip200(Std.string(err)));
+        }
+    }
+
+    function isGuildViewShown():Bool {
+        return _chanIdx == GUILD_IDX && _guildView != FcmGuildChat.VIEW_CHAT;
+    }
+
+    /** One part of a relay view; a complete view replaces its cached rows. */
+    function acceptGuildView(body:String):Void {
+        var part = FcmGuildChat.parseViewPart(body);
+        if (part == null) { zfeLog("warn", "guild", "malformed guild view ignored"); return; }
+        var rows = _guildViewAssembler.accept(part);
+        if (rows == null) return;
+        _guildViewRows[part.view] = rows;
+        if (_chanIdx == GUILD_IDX && _guildView == part.view) requestRender();
+    }
+
+    /** The open GUILD view as feed HTML: feedback, then the relay rows coloured by kind. */
+    function guildViewHtml():String {
+        var font:String = '<font face="' + FONT_BODY + '" size="' + _cfg.fontSize + '" color="';
+        var out:StringBuf = new StringBuf();
+        if (_guildViewFeedback.length > 0)
+            out.add(font + hx(_cfg.senderColor) + '">' + FcmConfig.htmlEscape(_guildViewFeedback) + '</font><br>');
+        var rows = _guildViewRows[_guildView];
+        if (rows == null) {
+            out.add(font + hx(_cfg.promptColor) + '">Loading ' + FcmGuildChat.VIEW_NAMES[_guildView] + '...</font>');
+            return out.toString();
+        }
+        for (row in rows) {
+            var color:Int = switch (row.kind) {
+                case "h": _cfg.tabActiveColor;
+                case "a": _cfg.senderColor;
+                case "o": _cfg.chanColorGuild;
+                case "d": _cfg.promptColor;
+                case "w": _cfg.chanColorRaids;
+                default: _cfg.textColor;
+            }
+            var text:String = FcmConfig.htmlEscape(row.text);
+            if (row.kind == "h") text = '<b>' + text + '</b>';
+            out.add(font + hx(color) + '">' + text + '</font><br>');
+        }
+        return out.toString();
     }
 
     // =========================================================================
@@ -2258,7 +2535,7 @@ class FCMChatWidget extends MovieClip {
             try { _feedLayer.removeEventListener(flash.events.MouseEvent.MOUSE_WHEEL, onLogWheel); }
             catch (e:Dynamic) {}
         }
-        var kids:Array<flash.display.DisplayObject> = [_bg, _tabTf, _subTf, _logTf, _feedLayer, _promptTf];
+        var kids:Array<flash.display.DisplayObject> = [_bg, _mainTabBox, _tabTf, _subTf, _logTf, _feedLayer, _promptTf];
         for (c in kids) { try { if (c != null) removeChild(c); } catch (e:Dynamic) {} }
         _feedRows = [];
         _renderedRecordKeys = [];
@@ -2566,6 +2843,9 @@ class FCMChatWidget extends MovieClip {
 
     function openInput():Void {
         if (_disposed) return;
+        // Any open attempt consumes an armed open-key release, so a named HUD action that
+        // opened (or was refused) cannot be followed by a second open from the same press.
+        disarmXscalOpenOnRelease();
         if (_inputOpen) return;
         if (_xscalSessionReleaseUncertain) {
             zfeLog("warn", "input", "xScal open blocked: prior session release unconfirmed");
@@ -2602,19 +2882,15 @@ class FCMChatWidget extends MovieClip {
     }
 
     /** xScal owns composition/editing; the widget consumes only session snapshots. */
-    function openXscalSessionInput(?phase:String = "open"):Bool {
+    function openXscalSessionInput():Bool {
         if (_api == null || _api.provider != FcmNativeApi.XSCAL || !_xscalSessionUsable) return false;
         try {
             var begin = FcmXscalInput.begin(_api.xscalBeginInput());
             if (!begin.success) {
                 if (begin.busy) {
-                    if (phase != "release" && _physicalOpenKeyDown && _physicalOpenKey > 0) {
-                        _xscalBeginAfterReleaseKey = _physicalOpenKey;
-                        _xscalBeginAfterReleaseAt = flash.Lib.getTimer();
-                    }
+                    // The player retries with the next open-key press; there is no automatic retry.
                     setPrompt("xScal text input unavailable; see xscal.log");
-                    zfeLog("info", "input", "xScal text session busy phase=" + phase
-                        + " retryOnRelease=" + (_xscalBeginAfterReleaseKey > 0)
+                    zfeLog("info", "input", "xScal text session busy"
                         + " localSession=" + (_xscalSessionId == null ? "none" : "present")
                         + " openKeyVK=" + _physicalOpenKey
                         + " releaseUncertain=" + _xscalSessionReleaseUncertain);
@@ -2631,8 +2907,6 @@ class FCMChatWidget extends MovieClip {
                 return false;
             }
             _xscalSessionId = begin.sessionId;
-            _xscalBeginAfterReleaseKey = 0;
-            _xscalBeginAfterReleaseAt = 0;
             _xscalSessionRevision = -1;
             _xscalCaretAvailable = null;
             _xscalCaretRenderFailed = false;
@@ -2647,7 +2921,7 @@ class FCMChatWidget extends MovieClip {
             _inputTimer.addEventListener(TimerEvent.TIMER,
                 function(_) { runXscalSessionInputSafely(generation); });
             _inputTimer.start();
-            zfeLog("info", "input path", "xscal-session-v1 begin accepted phase=" + phase);
+            zfeLog("info", "input path", "xscal-session-v1 begin accepted");
             return true;
         } catch (e:Dynamic) {
             if (_xscalSessionId != null) closeXscalSessionInput(true);
@@ -3449,6 +3723,29 @@ class FCMChatWidget extends MovieClip {
         // Authorization is still repeated by the relay from the linked Discord role.
         if (handleModerationCommand(s)) return;
 
+        // Private messages are relay commands on the General transport. The relay resolves the
+        // recipient and answers privately; the text never becomes a public row or optimistic echo.
+        var privateCommand = FcmCommand.privateMessageCommand(s);
+        if (privateCommand.length > 0) {
+            sendMessage(privateCommand, 0);
+            return;
+        }
+
+        // `/guild ...` is the guild system: views switch the GUILD sub-tab, every other verb is a
+        // relay command on the General transport that answers privately on g=.
+        var guildSystemCommand = FcmGuildChat.guildCommand(s);
+        if (guildSystemCommand.length > 0) {
+            handleGuildSystemCommand(guildSystemCommand);
+            return;
+        }
+
+        // `/c <message>` from any tab is guild chat, a relay command on the General transport.
+        var guildCommand = FcmGuildChat.command(s);
+        if (guildCommand.length > 0) {
+            sendGuildCommand(guildCommand);
+            return;
+        }
+
         if (FcmCommand.isGiveawayHelp(s)) {
             addPrivateGiveawayHelp();
             return;
@@ -3490,7 +3787,6 @@ class FCMChatWidget extends MovieClip {
             }
             s = channelCommand.body;
         }
-
         var emojiCommand = FcmEmojiCommand.resolve(s);
         if (emojiCommand.handled) {
             if (emojiCommand.error.length > 0) {
@@ -3498,6 +3794,19 @@ class FCMChatWidget extends MovieClip {
                 return;
             }
             s = emojiCommand.body;
+        }
+        if (CHAN_SLUGS[destinationIndex] == FcmPrivateMessage.SLUG) {
+            // Plain text on the PM tab (or `/p text`) replies to the latest PM conversation as
+            // a relay command on the General transport; it is never sent to a public channel.
+            var replyCommand = FcmPrivateMessage.replyCommand(s);
+            if (replyCommand.length == 0) showPrivateMessageHint();
+            else sendMessage(replyCommand, 0);
+            return;
+        }
+        if (destinationIndex == GUILD_IDX) {
+            // Plain text on the GUILD tab goes to the guild, never to a public channel.
+            sendGuildCommand("/c " + s);
+            return;
         }
         sendMessage(s, destinationIndex);
     }
@@ -3820,8 +4129,19 @@ class FCMChatWidget extends MovieClip {
 
         var isGiveawayCommand:Bool = FcmCommand.giveawayCommand(raw).length > 0;
         var isEventCommand:Bool = FcmEventCommands.command(raw).length > 0;
+        var isPrivateMessage:Bool = isRelayPrivateCommand(raw);
         var idx = destinationIndex == -1 ? _chanIdx : destinationIndex;
         if (idx < 0 || idx >= CHAN_SLUGS.length) return;
+        if (CHAN_SLUGS[idx] == FcmPrivateMessage.SLUG) { showPrivateMessageHint(); return; }
+        if (idx == GUILD_IDX) {
+            // Only `/c` reaches the guild (on the General transport); other commands need a channel.
+            if (FcmGuildChat.command(raw).length > 0 || FcmGuildChat.guildCommand(raw).length > 0) idx = 0;
+            else {
+                addPrivateGiveawayNotice(FcmGuildChat.SLUG, "[Guild]",
+                    "That command needs a FALLOUT 76 channel. Enter g to switch to General.");
+                return;
+            }
+        }
         var slug:String = CHAN_SLUGS[idx];
         if (isGiveawayCommand && slug == "server") {
             setLogText("Giveaways need a community channel.");
@@ -3847,9 +4167,10 @@ class FCMChatWidget extends MovieClip {
         }
         var nativeSubmit:Bool = _nativeSubmitInFlight;
         var ownCosmetics = ownCosmeticsForSend();
-        if (!isGiveawayCommand && !isEventCommand) {
+        if (!isGiveawayCommand && !isEventCommand && !isPrivateMessage) {
             addOptimisticEcho(slug, raw, "", ownCosmetics.tag, ownCosmetics.supporterStar,
-                ownCosmetics.starColor, localUserId, localSendId);
+                ownCosmetics.starColor, localUserId, localSendId,
+                ownCosmetics.guildTag, ownCosmetics.guildColor);
             zfeLog("info", "echo", "created canonical local row; transport deferred ch=" + slug);
         }
 
@@ -3981,7 +4302,7 @@ class FCMChatWidget extends MovieClip {
                     // validated cosmetics in the known targetUserId member.
                     var ackHudTransport:String = extractJsonString(rs, "targetUserId");
                     var giveawayFeedback = FcmConfig.hudTransportValue(ackHudTransport, "g");
-                    if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(slug, giveawayFeedback);
+                    if (giveawayFeedback.length > 0) addPrivateGiveawayFeedback(commandFeedbackChannel(slug, raw), giveawayFeedback);
                     var ackTransportMessageId:String = FcmConfig.hudTransportMessageId(ackHudTransport);
                     if (ackTransportMessageId.length > 0) messageId = ackTransportMessageId;
                     if (messageId.length > 0 || FcmOutbox.receipt(ackHudTransport) == localSendId) _outbox.remove(localSendId);
@@ -3992,6 +4313,15 @@ class FCMChatWidget extends MovieClip {
                     var ackTransportStarColor:String = FcmConfig.hudTransportStarColor(ackHudTransport);
                     if (ackTransportTag.length > 0) ackTag = ackTransportTag;
                     if (ackTransportStarColor.length > 0) ackStarColor = ackTransportStarColor;
+                    // Guild chip: transport first (ZFE strips additive members), then the
+                    // additive JSON fields a raw relay client still receives.
+                    var ackGuildTag:String = FcmConfig.hudTransportGuildTag(ackHudTransport);
+                    var ackGuildColor:String = FcmConfig.hudTransportGuildColor(ackHudTransport);
+                    if (ackGuildTag.length == 0) {
+                        ackGuildTag = FcmConfig.validGuildTag(extractJsonString(rs, "guildTag"));
+                        ackGuildColor = FcmConfig.validGuildColor(ackGuildTag,
+                            extractJsonString(rs, "guildColor"));
+                    }
                     var ackSupporterStar:Bool = FcmConfig.supporterStarPresent(
                         extractJsonBool(rs, "supporterStar")
                             || FcmConfig.hudTransportHasStar(ackHudTransport), ackStarColor);
@@ -3999,14 +4329,17 @@ class FCMChatWidget extends MovieClip {
                         ackHudTransport, FcmConfig.HUD_COSMETICS_TRANSPORT_PREFIX)
                         || rs.indexOf('"tag":') >= 0
                         || rs.indexOf('"supporterStar":') >= 0
-                        || rs.indexOf('"starColor":') >= 0;
+                        || rs.indexOf('"starColor":') >= 0
+                        || rs.indexOf('"guildTag":') >= 0;
                     var ackUpdated:Bool = updateOptimisticRecord(localSendId, messageId, ackTag,
-                        ackSupporterStar, ackStarColor, ackCosmeticsKnown, ackNameColor);
+                        ackSupporterStar, ackStarColor, ackCosmeticsKnown, ackNameColor,
+                        ackGuildTag, ackGuildColor);
                     zfeLog("info", "cosmetics", "sendAck len=" + rs.length
                         + " provider=" + (_api == null ? "none" : _api.provider)
                         + " id=" + (messageId.length > 0 ? "y" : "n")
                         + " transportId=" + (ackTransportMessageId.length > 0 ? "y" : "n")
                         + " tag=" + (ackTag.length > 0 ? "y" : "n")
+                        + " guild=" + (ackGuildTag.length > 0 ? "y" : "n")
                         + " star=" + (ackSupporterStar ? "y" : "n")
                         + " color=" + (ackStarColor.length > 0 ? "y" : "n")
                         + " cosmeticsKnown=" + (ackCosmeticsKnown ? "y" : "n")
@@ -4302,6 +4635,8 @@ class FCMChatWidget extends MovieClip {
         _ownTag = "";
         _ownSupporterStar = false;
         _ownStarColor = "";
+        _ownGuildTag = "";
+        _ownGuildColor = "";
     }
 
     function startConnect():Void {
@@ -4591,6 +4926,8 @@ class FCMChatWidget extends MovieClip {
                 _ownTag = "";
                 _ownSupporterStar = false;
                 _ownStarColor = "";
+                _ownGuildTag = "";
+                _ownGuildColor = "";
             }
             _canRetryHudSend = extractJsonBool(state, "canRetryHudSend");
             _canSendRoomDiagnostics = extractJsonBool(state, "canSendRoomDiagnostics");
@@ -4822,24 +5159,16 @@ class FCMChatWidget extends MovieClip {
                 if (openDown && !_inputOpen
                         && (_connected || !(_outboxIdentity.length == 0 || _needsLink))) {
                     zfeLog("info", "nativein", _api.provider + " physical openKey edge key=" + _physicalOpenKey);
-                    openInput();
-                } else if (!openDown && _xscalBeginAfterReleaseKey == _physicalOpenKey) {
-                    var elapsed:Int = flash.Lib.getTimer() - _xscalBeginAfterReleaseAt;
-                    _xscalBeginAfterReleaseKey = 0;
-                    _xscalBeginAfterReleaseAt = 0;
-                    if (elapsed >= 0 && elapsed <= XSCAL_BEGIN_RELEASE_WINDOW_MS
-                            && !_inputOpen && _api.provider == FcmNativeApi.XSCAL
-                            && _xscalSessionUsable && !_xscalSessionReleaseUncertain
-                            && isValidHUDMode() && !pipboyOwnsInput()
-                            && (_connected || !(_outboxIdentity.length == 0 || _needsLink))) {
-                        zfeLog("info", "input", "xScal BeginInput release probe key="
-                            + _physicalOpenKey + " elapsedMs=" + elapsed);
-                        openXscalSessionInput("release");
-                    } else {
-                        zfeLog("info", "input", "xScal BeginInput release probe skipped key="
-                            + _physicalOpenKey + " elapsedMs=" + elapsed);
-                    }
+                    // Never fall through to openInput() on key-down for the xScal session route:
+                    // BeginInput there would hide this key's release from Fallout. Blocked HUD
+                    // modes and Pip-Boy ownership neither arm nor open, so a press there cannot
+                    // open chat when the key is released back in the HUD.
+                    if (!opensXscalSession()) openInput();
+                    else if (_xscalSessionReleaseUncertain) openInput(); // logs the block; no begin
+                    else if (isValidHUDMode() && !pipboyOwnsInput())
+                        armXscalOpenOnRelease(_physicalOpenKey);
                 }
+                // An armed release is owned by the per-frame watch; see watchXscalOpenRelease().
             }
         }
         for (keyCode in _physicalNavRegistered) {
@@ -4907,8 +5236,64 @@ class FCMChatWidget extends MovieClip {
         _physicalNavProbeLogged = false;
         _physicalOpenKey = 0;
         _physicalOpenKeyDown = false;
-        _xscalBeginAfterReleaseKey = 0;
-        _xscalBeginAfterReleaseAt = 0;
+        disarmXscalOpenOnRelease();
+    }
+
+    function armXscalOpenOnRelease(key:Int):Void {
+        _xscalOpenOnReleaseKey = key;
+        _xscalOpenReleaseReads = 0;
+        zfeLog("info", "input", "xScal session armed; begins on openKey release key=" + key);
+        if (_xscalOpenWatchTimer != null) return;
+        _xscalOpenWatchTimer = new flash.utils.Timer(XSCAL_OPEN_WATCH_MS);
+        _xscalOpenWatchTimer.addEventListener(TimerEvent.TIMER,
+            function(_) { runXscalOpenWatchSafely(); });
+        _xscalOpenWatchTimer.start();
+    }
+
+    function disarmXscalOpenOnRelease():Void {
+        _xscalOpenOnReleaseKey = 0;
+        _xscalOpenReleaseReads = 0;
+        if (_xscalOpenWatchTimer != null) {
+            _xscalOpenWatchTimer.stop();
+            _xscalOpenWatchTimer = null;
+        }
+    }
+
+    function runXscalOpenWatchSafely():Void {
+        if (_disposed) { disarmXscalOpenOnRelease(); return; }
+        try {
+            watchXscalOpenRelease();
+        } catch (e:Dynamic) {
+            zfeLog("warn", "input", "xScal open watch isolated: " + clip200(Std.string(e)));
+            disarmXscalOpenOnRelease();
+        }
+    }
+
+    function watchXscalOpenRelease():Void {
+        var key:Int = _xscalOpenOnReleaseKey;
+        if (key == 0 || _api == null || key != _physicalOpenKey) {
+            disarmXscalOpenOnRelease();
+            return;
+        }
+        if (_api.isPhysicalKeyPressed(key)) {
+            _xscalOpenReleaseReads = 0;
+            return;
+        }
+        if (++_xscalOpenReleaseReads < XSCAL_OPEN_SETTLE_READS) return;
+        // The 75 ms poll may not have read this release yet; record it so a press again before
+        // that poll is seen as a new edge.
+        _physicalOpenKeyDown = false;
+        disarmXscalOpenOnRelease();
+        if (_inputOpen || !(_connected || !(_outboxIdentity.length == 0 || _needsLink))) return;
+        zfeLog("info", "input", "xScal openKey release settled; opening key=" + key);
+        openInput();
+    }
+
+    /** True when openInput() would select xScal's native session (see _xscalOpenOnReleaseKey). */
+    function opensXscalSession():Bool {
+        return _api != null && _api.provider == FcmNativeApi.XSCAL
+            && FcmInputRoute.preferred(_api.provider, _ownedInputUsable, _xscalSessionUsable,
+                _cfg.xscalInputMode) == FcmInputRoute.XSCAL_SESSION;
     }
 
     /** Open chat on a false->true edge of isChatKeyPressed. */
@@ -5407,6 +5792,14 @@ class FCMChatWidget extends MovieClip {
             if (transportTag.length > 0) tag = transportTag;
             if (transportStarColor.length > 0) starColor = transportStarColor;
             if (tag.length > 0) wireTagCount++;
+            // Guild chip (display-only). The transport wins; additive JSON is the raw-relay
+            // fallback. Both are re-validated so only A-Z0-9 2-5 and #RRGGBB reach the row.
+            var guildTag:String = FcmConfig.hudTransportGuildTag(hudTransport);
+            var guildColor:String = FcmConfig.hudTransportGuildColor(hudTransport);
+            if (guildTag.length == 0) {
+                guildTag = FcmConfig.validGuildTag(extractJsonString(obj, "guildTag"));
+                guildColor = FcmConfig.validGuildColor(guildTag, extractJsonString(obj, "guildColor"));
+            }
             if (hudTransport.length > 0 && StringTools.startsWith(
                     hudTransport, FcmConfig.HUD_COSMETICS_TRANSPORT_PREFIX)) wireTransportCount++;
             var supporterStar:Bool  = FcmConfig.supporterStarPresent(
@@ -5419,6 +5812,52 @@ class FCMChatWidget extends MovieClip {
             // otherwise `"quoted"` local sends compare against `\"quoted\"` authoritative
             // events and both rows remain in the feed.
             var body:String         = FcmConfig.decodeJsonText(extractJsonString(obj, "body"));
+            // Private messages ride the private system carrier. Check them before every other
+            // system intercept: a PM body is player text and must never act as a control marker.
+            if (rawChannel == "system" && senderUserId == "system"
+                    && FcmPrivateMessage.isPrivateMessage(hudTransport)) {
+                updateCursorFromEvent(obj);
+                parsedCount++;
+                if (acceptPrivateMessage(extractJsonInt(obj, "id"), hudTransport, body,
+                        extractJsonString(obj, "createdAt"))) {
+                    appendedCount++;
+                    newRecords = true;
+                } else duplicateRejectedCount++;
+                continue;
+            }
+            // Guild rows and the guild membership marker share the same private carrier rule.
+            if (rawChannel == "system" && senderUserId == "system" && FcmGuildChat.isState(hudTransport)) {
+                updateCursorFromEvent(obj);
+                applyGuildState(hudTransport);
+                continue;
+            }
+            if (rawChannel == "system" && senderUserId == "system"
+                    && FcmGuildChat.isGuildMessage(hudTransport)) {
+                updateCursorFromEvent(obj);
+                parsedCount++;
+                if (acceptGuildMessage(extractJsonInt(obj, "id"), hudTransport, body,
+                        extractJsonString(obj, "createdAt"))) {
+                    appendedCount++;
+                    newRecords = true;
+                } else duplicateRejectedCount++;
+                continue;
+            }
+            if (rawChannel == "system" && senderUserId == "system"
+                    && FcmGuildChat.isObservedMessage(hudTransport)) {
+                updateCursorFromEvent(obj);
+                parsedCount++;
+                if (acceptObservedGuildMessage(extractJsonInt(obj, "id"), hudTransport, body,
+                        extractJsonString(obj, "createdAt"))) {
+                    appendedCount++;
+                    newRecords = true;
+                } else duplicateRejectedCount++;
+                continue;
+            }
+            if (rawChannel == "system" && senderUserId == "system" && FcmGuildChat.isViewEvent(body)) {
+                updateCursorFromEvent(obj);
+                acceptGuildView(body);
+                continue; // Guild views render only on the GUILD tab, never as chat rows.
+            }
             if (rawChannel == "system" && senderUserId == "system" && StringTools.startsWith(body, FcmNameplates.EVENT)) {
                 updateCursorFromEvent(obj);
                 if (_cfg.blueNameplates && _serverSessionReady && _connected && !_needsLink)
@@ -5509,7 +5948,7 @@ class FCMChatWidget extends MovieClip {
                 eventEditAccepted = markSeenEventUpdate(channel, evId);
                 if (!eventEditAccepted) continue;
                 if (replaceHudEventRecord(channel, messageId, body, displayName, tag,
-                        nameColor, starColor, supporterStar)) {
+                        nameColor, starColor, supporterStar, guildTag, guildColor)) {
                     newRecords = true;
                     continue;
                 }
@@ -5547,7 +5986,7 @@ class FCMChatWidget extends MovieClip {
             // cosmetics, but appending a second canonical row would duplicate the message when
             // the event arrives after the optimistic row.
             if (reconcileOwnEcho(messageId, senderUserId, channel, body, displayName, tag,
-                    supporterStar, starColor, nameColor, createdAt, serverReplay)) {
+                    supporterStar, starColor, nameColor, createdAt, serverReplay, guildTag, guildColor)) {
                 ownEchoMatchedCount++;
                 if (_lastEchoMatchMode == "id") ownEchoIdMatchCount++;
                 else ownEchoFallbackMatchCount++;
@@ -5568,6 +6007,7 @@ class FCMChatWidget extends MovieClip {
                 messageId: messageId, senderUserId: senderUserId, pending: false,
                 localSendId: "", pendingAt: 0, sendAccepted: false, linkUrl: transportLinkUrl,
                 createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: serverReplay,
+                guildTag: guildTag, guildColor: guildColor,
             });
             while (_records.length > _cfg.maxMessages) _records.shift();
             if (_bScrolling && FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], channel)) _newWhileScrolled++;
@@ -5617,6 +6057,15 @@ class FCMChatWidget extends MovieClip {
                 if (_needsLink) clearLinkGate("ZFE relay accepted send");
                 var isGiveaway = FcmCommand.giveawayCommand(entry.body).length > 0;
                 var isEvent = FcmEventCommands.command(entry.body).length > 0;
+                if (isRelayPrivateCommand(entry.body)) {
+                    // A PM or guild command is complete when the relay answers; its row arrives as an event.
+                    _outbox.remove(localSendId);
+                    var pmFeedback = FcmConfig.hudTransportValue(FcmWire.asyncResultTargetUserId(obj), "g");
+                    if (pmFeedback.length > 0)
+                        addPrivateGiveawayFeedback(commandFeedbackChannel(entry.channel, entry.body), pmFeedback);
+                    zfeLog("info", "send", "private relay command answered requestId=" + requestId);
+                    return;
+                }
                 if (isGiveaway || isEvent) {
                     _outbox.remove(localSendId);
                     var feedback = FcmConfig.hudTransportValue(
@@ -5691,6 +6140,181 @@ class FCMChatWidget extends MovieClip {
         }
     }
 
+    /**
+     * Store one PM row (deduplicated by relay cursor and PM id). A live incoming PM counts as
+     * unread until the PM tab is shown; backfilled history never does.
+     */
+    function acceptPrivateMessage(evId:Int, wire:String, body:String, createdAt:String):Bool {
+        var messageId:String = FcmConfig.hudTransportMessageId(wire);
+        if (body.length == 0 || !markSeenEvent(FcmPrivateMessage.SLUG, evId, messageId)) return false;
+        var direction:String = FcmPrivateMessage.direction(wire);
+        var incoming:Bool = direction == "in";
+        // The relay appends the shown player's cosmetics with the same keys as a public row.
+        var starColor:String = FcmConfig.hudTransportStarColor(wire);
+        var guildTag:String = FcmConfig.hudTransportGuildTag(wire);
+        _records.push({
+            color: FcmConfig.hudTransportNameColor(wire), channel: FcmPrivateMessage.SLUG,
+            user: FcmPrivateMessage.rowUser(direction, FcmPrivateMessage.peer(wire)),
+            tag: FcmConfig.hudTransportTag(wire),
+            supporterStar: FcmConfig.supporterStarPresent(FcmConfig.hudTransportHasStar(wire), starColor),
+            starColor: starColor, body: body, messageId: messageId,
+            senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
+            createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
+            pmIncoming: incoming, guildTag: guildTag, guildColor: FcmConfig.hudTransportGuildColor(wire),
+        });
+        while (_records.length > _cfg.maxMessages) _records.shift();
+        var active:String = CHAN_SLUGS[_chanIdx];
+        var unread:Int = FcmPrivateMessage.nextUnread(_pmUnread, incoming,
+            FcmPrivateMessage.isHistory(wire), active == FcmPrivateMessage.SLUG);
+        if (unread != _pmUnread) { _pmUnread = unread; renderMainTabs(); }
+        if (_bScrolling && FcmCommand.recordVisible(active, FcmPrivateMessage.SLUG)) _newWhileScrolled++;
+        return true;
+    }
+
+    /**
+     * Store one guild row (deduplicated by relay cursor and guild message id). A live incoming
+     * row counts as unread until the GUILD tab is shown; backfilled history never does.
+     */
+    function acceptGuildMessage(evId:Int, wire:String, body:String, createdAt:String):Bool {
+        var messageId:String = FcmConfig.hudTransportMessageId(wire);
+        if (body.length == 0 || !markSeenEvent(FcmGuildChat.SLUG, evId, messageId)) return false;
+        var incoming:Bool = FcmGuildChat.direction(wire) == "in";
+        // The sender's cosmetics ride the same keys as a public row (no guild chip: own guild).
+        var starColor:String = FcmConfig.hudTransportStarColor(wire);
+        _records.push({
+            color: FcmConfig.hudTransportNameColor(wire), channel: FcmGuildChat.SLUG, user: FcmGuildChat.sender(wire),
+            tag: FcmConfig.hudTransportTag(wire),
+            supporterStar: FcmConfig.supporterStarPresent(FcmConfig.hudTransportHasStar(wire), starColor),
+            starColor: starColor, body: body, messageId: messageId,
+            senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
+            createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
+        });
+        while (_records.length > _cfg.maxMessages) _records.shift();
+        // Before the first marker a row proves membership; after it only markers change it, so a
+        // row the relay sent just before a kick cannot make the player a member again.
+        var rowState:Int = FcmGuildChat.stateAfterRow(_guildState);
+        if (rowState != _guildState) { _guildState = rowState; renderSubTabs(); }
+        var active:String = CHAN_SLUGS[_chanIdx];
+        var unread:Int = FcmGuildChat.nextUnread(_guildUnread, incoming,
+            FcmGuildChat.isHistory(wire), active == FcmGuildChat.SLUG);
+        if (unread != _guildUnread) { _guildUnread = unread; renderMainTabs(); }
+        if (_bScrolling && FcmCommand.recordVisible(active, FcmGuildChat.SLUG)) _newWhileScrolled++;
+        return true;
+    }
+
+    /**
+     * Store another guild's row delivered to staff. It shows in General with the guild's
+     * tag, never on the GUILD tab, and never changes membership or the unread count.
+     */
+    function acceptObservedGuildMessage(evId:Int, wire:String, body:String, createdAt:String):Bool {
+        var messageId:String = FcmConfig.hudTransportMessageId(wire);
+        if (body.length == 0 || !markSeenEvent(FcmGuildChat.OBSERVED_SLUG, evId, messageId)) return false;
+        var label:String = FcmGuildChat.observedLabel(wire);
+        var tag:String = FcmConfig.validGuildTag(label);
+        var sender:String = FcmGuildChat.sender(wire);
+        var starColor:String = FcmConfig.hudTransportStarColor(wire);
+        _records.push({
+            color: FcmConfig.hudTransportNameColor(wire), channel: FcmGuildChat.OBSERVED_SLUG,
+            user: tag.length > 0 ? sender : "[" + label + "] " + sender,
+            tag: FcmConfig.hudTransportTag(wire),
+            supporterStar: FcmConfig.supporterStarPresent(FcmConfig.hudTransportHasStar(wire), starColor),
+            starColor: starColor, body: body, messageId: messageId,
+            senderUserId: "", pending: false, localSendId: "", pendingAt: 0, sendAccepted: false,
+            createdAt: createdAt, arrivalOrder: _nextRecordOrder++, serverReplay: false,
+            guildTag: tag,
+        });
+        while (_records.length > _cfg.maxMessages) _records.shift();
+        if (_bScrolling && FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], FcmGuildChat.OBSERVED_SLUG)) _newWhileScrolled++;
+        return true;
+    }
+
+    /** Apply the relay's guild membership marker (subscribe and static resync). */
+    function applyGuildState(wire:String):Void {
+        var state:Int = FcmGuildChat.state(wire);
+        var tag:String = FcmGuildChat.stateTag(wire);
+        var name:String = FcmGuildChat.stateName(wire);
+        var pending:Int = FcmGuildChat.pending(wire);
+        if (state == _guildState && tag == _guildTag && name == _guildName && pending == _guildPending) {
+            // The relay re-sends an unchanged marker to every member after any guild event (a kick,
+            // a rank change, a new MOTD), so an open view still refreshes (throttled).
+            if (_chanIdx == GUILD_IDX && isGuildViewShown()) requestGuildView(_guildView, _guildViewQuery, false);
+            return;
+        }
+        var membershipChanged:Bool = state != _guildState;
+        _guildState = state;
+        _guildTag = tag;
+        _guildName = name;
+        _guildPending = pending;
+        if (state != FcmGuildChat.STATE_NONE) _guildNoticeShown = false;
+        zfeLog("info", "guild", "membership " + (state == FcmGuildChat.STATE_MEMBER ? "member" : "none")
+            + " pending=" + pending);
+        if (_chanIdx == GUILD_IDX) {
+            if (_guildView != FcmGuildChat.VIEW_HELP && FcmGuildChat.views(state).indexOf(_guildView) < 0) {
+                // Joined or left: the open view no longer exists (e.g. ROSTER after leaving).
+                _guildView = FcmGuildChat.defaultView(state);
+                _guildViewScrollV = 1;
+                if (_guildView != FcmGuildChat.VIEW_CHAT) requestGuildView(_guildView, _guildViewQuery, true);
+            } else if (isGuildViewShown()) {
+                // Someone else changed the guild (an application, a kick, a new MOTD): refresh,
+                // throttled so the player's own action (whose views the relay already sent) is not repeated.
+                requestGuildView(_guildView, _guildViewQuery, false);
+            }
+            requestRender();
+        }
+        renderTabs();
+    }
+
+    function handleGuildSystemCommand(command:String):Void {
+        if (FcmGuildChat.isHelp(command)) { selectGuildView(FcmGuildChat.VIEW_HELP, ""); return; }
+        if (!FcmGuildChat.relaySupportsViews(_guildState)) {
+            // An older relay would treat /guild as ordinary chat; never let it reach a channel.
+            addPrivateGiveawayNotice(CHAN_SLUGS[_chanIdx], "[Guild]", FcmGuildChat.NO_RELAY_SUPPORT);
+            return;
+        }
+        var request = FcmGuildChat.viewRequest(command);
+        if (request.view >= 0) {
+            if (FcmGuildChat.views(_guildState).indexOf(request.view) < 0) {
+                addPrivateGiveawayNotice(CHAN_SLUGS[_chanIdx], "[Guild]", FcmGuildChat.NOT_MEMBER_NOTICE);
+                return;
+            }
+            if (_chanIdx == GUILD_IDX && _guildView == request.view) {
+                // Same view again (or a new search): ask the relay even if the tab did not change.
+                if (request.view == FcmGuildChat.VIEW_DIRECTORY) _guildViewQuery = request.query;
+                requestGuildView(request.view, _guildViewQuery, true);
+                renderRecords();
+            } else selectGuildView(request.view, request.query);
+            return;
+        }
+        // The relay answers an action with the affected views and a marker; mark the request so the
+        // marker does not trigger a second, redundant refresh.
+        _guildViewRequestedAt = flash.Lib.getTimer();
+        sendMessage(command, 0);
+    }
+
+    /** Send `/c <message>` on the General transport, or explain why the player cannot. */
+    function sendGuildCommand(command:String):Void {
+        if (_guildState == FcmGuildChat.STATE_NONE) {
+            addPrivateGiveawayNotice(CHAN_SLUGS[_chanIdx], "[Guild]", FcmGuildChat.NOT_MEMBER_NOTICE);
+            return;
+        }
+        sendMessage(command, 0);
+    }
+
+    /** `/w`, `/re` and `/c`: relay commands that answer privately and never echo publicly. */
+    function isRelayPrivateCommand(body:String):Bool {
+        return FcmCommand.privateMessageCommand(body).length > 0 || FcmGuildChat.command(body).length > 0
+            || FcmGuildChat.guildCommand(body).length > 0;
+    }
+
+    /** PM and guild command feedback follows the player's visible tab; other commands keep their channel. */
+    function commandFeedbackChannel(channel:String, body:String):String {
+        return isRelayPrivateCommand(body) ? CHAN_SLUGS[_chanIdx] : channel;
+    }
+
+    function showPrivateMessageHint():Void {
+        addPrivateGiveawayNotice(CHAN_SLUGS[_chanIdx], "[PM]", FcmPrivateMessage.TAB_SEND_HINT);
+    }
+
     /** Keep replay identity scoped to the feed whose records are retained. Backscroll fix: scan live _records so LRU-evicted messageIds don't re-append randomly. */
     function markSeenEvent(channel:String, eventId:Int, messageId:String):Bool {
         return _history.accept(channel, eventId, messageId,
@@ -5715,7 +6339,7 @@ class FCMChatWidget extends MovieClip {
     /** Update one compact event row in place, matching by durable ID or visible event code. */
     function replaceHudEventRecord(channel:String, messageId:String, body:String,
             displayName:String, tag:String, nameColor:String, starColor:String,
-            supporterStar:Bool):Bool {
+            supporterStar:Bool, guildTag:String = "", guildColor:String = ""):Bool {
         var eventCode:String = eventCodeFromHudBody(body);
         for (rec in _records) {
             if (rec.channel != channel) continue;
@@ -5727,6 +6351,8 @@ class FCMChatWidget extends MovieClip {
             rec.color = FcmConfig.parseHexColor(nameColor, -1) >= 0 ? nameColor : "";
             rec.starColor = starColor;
             rec.supporterStar = supporterStar;
+            rec.guildTag = guildTag;
+            rec.guildColor = guildColor;
             rec.body = body;
             if (messageId.length > 0) rec.messageId = messageId;
             return true;
@@ -5777,7 +6403,8 @@ class FCMChatWidget extends MovieClip {
      */
     function reconcileOwnEcho(messageId:String, senderUserId:String, channel:String, body:String,
             displayName:String, tag:String, supporterStar:Bool, starColor:String, nameColor:String = "",
-            createdAt:String = "", serverReplay:Bool = false):Bool {
+            createdAt:String = "", serverReplay:Bool = false,
+            guildTag:String = "", guildColor:String = ""):Bool {
         _lastEchoMatchMode = "";
         var normalized:String = body;
         var pending:Array<FcmEcho.FcmPendingEcho> = [];
@@ -5817,6 +6444,8 @@ class FCMChatWidget extends MovieClip {
         rec.tag = tag;
         rec.supporterStar = supporterStar;
         rec.starColor = starColor;
+        rec.guildTag = guildTag;
+        rec.guildColor = guildColor;
         rec.body = normalized;
         _outbox.remove(rec.localSendId);
         rec.pending = false;
@@ -5825,15 +6454,19 @@ class FCMChatWidget extends MovieClip {
         rec.sendAccepted = false;
         rec.createdAt = createdAt;
         rec.serverReplay = serverReplay;
-        rememberOwnCosmetics(rec.tag, rec.supporterStar, rec.starColor, rec.color, rec.senderUserId);
+        rememberOwnCosmetics(rec.tag, rec.supporterStar, rec.starColor, rec.color, rec.senderUserId,
+            rec.guildTag, rec.guildColor);
         if (FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], channel)) requestRender();
         return true;
     }
 
     /** Store only server-resolved HUD cosmetics for the known local sender. */
     function rememberOwnCosmetics(tag:String, supporterStar:Bool, starColor:String,
-            nameColor:String = "", senderUserId:String = ""):Void {
+            nameColor:String = "", senderUserId:String = "",
+            guildTag:String = "", guildColor:String = ""):Void {
         _ownCosmeticsKnown = true;
+        _ownGuildTag = FcmConfig.validGuildTag(guildTag);
+        _ownGuildColor = FcmConfig.validGuildColor(_ownGuildTag, guildColor);
         _ownTag = tag == null ? "" : tag;
         _ownSupporterStar = supporterStar;
         _ownStarColor = starColor == null ? "" : starColor;
@@ -5849,6 +6482,8 @@ class FCMChatWidget extends MovieClip {
             rec.tag = _ownTag;
             rec.supporterStar = _ownSupporterStar;
             rec.starColor = _ownStarColor;
+            rec.guildTag = _ownGuildTag;
+            rec.guildColor = _ownGuildColor;
         }
     }
 
@@ -5891,22 +6526,32 @@ class FCMChatWidget extends MovieClip {
 
         if (candidate != null) {
             rememberOwnCosmetics(candidate.tag, candidate.supporterStar, candidate.starColor,
-                candidate.color, candidate.senderUserId);
+                candidate.color, candidate.senderUserId, candidate.guildTag, candidate.guildColor);
         }
     }
 
-    function ownCosmeticsForSend():{tag:String, supporterStar:Bool, starColor:String} {
+    function ownCosmeticsForSend():{tag:String, supporterStar:Bool, starColor:String,
+            guildTag:String, guildColor:String} {
         seedOwnCosmeticsFromHistory();
         return {
             tag: _ownCosmeticsKnown ? _ownTag : "",
             supporterStar: _ownCosmeticsKnown && _ownSupporterStar,
-            starColor: _ownCosmeticsKnown ? _ownStarColor : ""
+            starColor: _ownCosmeticsKnown ? _ownStarColor : "",
+            guildTag: _ownCosmeticsKnown ? _ownGuildTag : "",
+            guildColor: _ownCosmeticsKnown ? _ownGuildColor : ""
         };
     }
 
     /** Keep command replies in this widget's feed only; no relay or Discord publication. */
     function addPrivateGiveawayFeedback(channel:String, body:String):Void {
         if (body == null || body.length == 0) return;
+        if (isGuildViewShown() && channel == FcmGuildChat.SLUG) {
+            // A reply to a guild action shows above the open view instead of in guild chat.
+            _guildViewFeedback = body;
+            requestRender();
+            if (!_inputOpen) setPrompt(idlePrompt());
+            return;
+        }
         addPrivateGiveawayNotice(channel, "[Vault-Tec]", body);
         if (!_inputOpen) setPrompt(idlePrompt());
     }
@@ -5962,7 +6607,8 @@ class FCMChatWidget extends MovieClip {
 
     /** Paint a local send immediately; the ACK/event then replaces fallback cosmetics authoritatively. */
     function addOptimisticEcho(channel:String, body:String, messageId:String, tag:String,
-            supporterStar:Bool, starColor:String, senderUserId:String, localSendId:String):Void {
+            supporterStar:Bool, starColor:String, senderUserId:String, localSendId:String,
+            guildTag:String = "", guildColor:String = ""):Void {
         if (senderUserId == null) senderUserId = "";
         _records.push({
             color: _ownNameColor.length > 0 ? _ownNameColor : "", channel: channel, user: _displayName,
@@ -5971,6 +6617,7 @@ class FCMChatWidget extends MovieClip {
             messageId: messageId, senderUserId: senderUserId, pending: true,
             localSendId: localSendId, pendingAt: flash.Lib.getTimer(), sendAccepted: false,
             createdAt: "", arrivalOrder: _nextRecordOrder++, serverReplay: false,
+            guildTag: guildTag, guildColor: guildColor,
         });
         while (_records.length > _cfg.maxMessages) _records.shift();
         if (_bScrolling && FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], channel)) _newWhileScrolled++;
@@ -5979,7 +6626,8 @@ class FCMChatWidget extends MovieClip {
 
     /** Apply the ACK to the exact transaction row; no text/identity search occurs here. */
     function updateOptimisticRecord(localSendId:String, messageId:String, tag:String,
-            supporterStar:Bool, starColor:String, cosmeticsKnown:Bool, nameColor:String = ""):Bool {
+            supporterStar:Bool, starColor:String, cosmeticsKnown:Bool, nameColor:String = "",
+            guildTag:String = "", guildColor:String = ""):Bool {
         if (messageId != null && messageId.length > 0) {
             for (existing in _records) if (!existing.pending && existing.messageId == messageId) {
                 removeOptimisticRecord(localSendId);
@@ -5999,7 +6647,10 @@ class FCMChatWidget extends MovieClip {
                 rec.tag = tag;
                 rec.supporterStar = supporterStar;
                 rec.starColor = starColor;
-                rememberOwnCosmetics(tag, supporterStar, starColor, rec.color, rec.senderUserId);
+                rec.guildTag = guildTag;
+                rec.guildColor = guildColor;
+                rememberOwnCosmetics(tag, supporterStar, starColor, rec.color, rec.senderUserId,
+                    guildTag, guildColor);
             }
             rec.sendAccepted = true;
             if (FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], rec.channel)) requestRender();
@@ -6533,6 +7184,9 @@ class FCMChatWidget extends MovieClip {
             ? " [" + (queuedSend.attempts > 0 ? "sending" : "queued") + "]"
             : (rec.pending && rec.unconfirmed == true ? " [unconfirmed]" : "");
         var rawTag:String = rec.tag == null ? "" : rec.tag;
+        var rawGuild:String = FcmConfig.validGuildTag(rec.guildTag);
+        // Solid text colour only: no StyleSheet, filters, glow or HTML (those crash GFx).
+        var guildColor:Int = FcmConfig.parseHexColor(rec.guildColor, _cfg.textColor);
         var nameColor:Int = FcmConfig.parseHexColor(rec.color, _cfg.senderColor);
         var channelLabel:String = FcmConfig.chanLabel(rec.channel, _canModerate);
         var moderationText:String = "";
@@ -6549,7 +7203,7 @@ class FCMChatWidget extends MovieClip {
                 cachedNbspAdvance(fs), fs);
         }
         var runs = FcmFeedText.compose(channelLabel, moderationText, rawTag, rawUser,
-            rawBody, markerSpaces, deliveryStatus);
+            rawBody, markerSpaces, deliveryStatus, rawGuild);
         _renderStep = "native-wrapped-text";
         var contentTf:TextField = makeFeedTextField("", viewportWidth, fs + 8, true);
         contentTf.text = runs.text;
@@ -6563,11 +7217,22 @@ class FCMChatWidget extends MovieClip {
         formatFeedRange(contentTf, 0, contentTf.length, FONT_BODY, _cfg.textColor);
         formatFeedRange(contentTf, 0, runs.channelEnd, FONT_BOLD, _cfg.channelColor(rec.channel));
         formatFeedRange(contentTf, runs.channelEnd, runs.moderationEnd, FONT_BODY, _cfg.promptColor);
-        formatFeedRange(contentTf, runs.moderationEnd, runs.tagEnd, FONT_BOLD, _cfg.textColor);
+        if (runs.guildEnd > runs.moderationEnd)
+            formatFeedRange(contentTf, runs.moderationEnd, runs.guildEnd, FONT_BOLD, guildColor);
+        formatFeedRange(contentTf, runs.guildEnd, runs.tagEnd, FONT_BOLD, _cfg.textColor);
         formatFeedRange(contentTf, runs.tagEnd, runs.nameStart, FONT_BOLD, _cfg.textColor);
         formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD, nameColor);
         formatFeedRange(contentTf, runs.nameEnd, runs.statusStart, FONT_BODY, _cfg.textColor);
         formatFeedRange(contentTf, runs.statusStart, contentTf.length, FONT_BODY, _cfg.promptColor);
+        if (rec.channel == FcmPrivateMessage.SLUG) {
+            // Whisper rows: the message shares the PM colour, not only the [PM] tag. The name keeps
+            // a supporter's own name colour (like their public rows), else the PM colour; the
+            // guild chip keeps its guild colour.
+            formatFeedRange(contentTf, runs.tagEnd, runs.statusStart, FONT_BODY, _cfg.chanColorPm);
+            formatFeedRange(contentTf, runs.guildEnd, runs.tagEnd, FONT_BOLD, _cfg.chanColorPm);
+            formatFeedRange(contentTf, runs.nameStart, runs.nameEnd, FONT_BOLD,
+                FcmConfig.parseHexColor(rec.color, _cfg.chanColorPm));
+        }
         var contentHeight:Float = Math.max(contentTf.height, measuredFeedHeight(contentTf));
         var lineHeight:Float = measuredFeedLineHeight(contentTf);
         _renderStep = "native-marker";
@@ -6608,7 +7273,8 @@ class FCMChatWidget extends MovieClip {
         var plan:FcmEmoji.FcmEmojiPlan;
         var linkSafeBody:String = FcmLink.abbreviateBody(rec.body == null ? "" : rec.body);
         try {
-            plan = FcmEmoji.plan(linkSafeBody, true, rec.user + rec.tag);
+            plan = FcmEmoji.plan(linkSafeBody, true, rec.user + rec.tag
+                + (rec.guildTag == null ? "" : rec.guildTag));
         } catch (error:Dynamic) {
             reportEmojiStatus("planner failed at " + FcmEmoji.stage + ": " + clip200(Std.string(error)));
             return null;
@@ -6752,6 +7418,7 @@ class FCMChatWidget extends MovieClip {
                 : (rec.pending && rec.unconfirmed == true ? "unconfirmed" : "ready");
             var visual:String = visualPart(rec.user) + visualPart(rec.tag) + visualPart(rec.color)
                 + visualPart(rec.supporterStar ? "1" : "0") + visualPart(rec.starColor)
+                + visualPart(rec.guildTag) + visualPart(rec.guildColor)
                 + visualPart(rec.body) + visualPart(rec.linkUrl) + visualPart(rec.senderUserId)
                 + visualPart(rec.pending ? "1" : "0") + visualPart(rec.sendAccepted ? "1" : "0")
                 + visualPart(delivery);
@@ -6972,16 +7639,22 @@ class FCMChatWidget extends MovieClip {
         // The relay sends a system link-code notice ONLY to limited (unlinked) identities; its
         // arrival (_needsLink) is the authoritative "not linked" signal.
         if (_needsLink) { setLogText(linkHint()); return; }
+        if (isGuildViewShown()) {
+            setLogText(guildViewHtml());
+            try { _logTf.scrollV = _guildViewScrollV; } catch (_:Dynamic) {}
+            return;
+        }
 
         var oldestStaticAt:String = "";
         for (rec in _records) {
-            if (rec.channel == "server" || rec.createdAt == null || rec.createdAt.length == 0) continue;
+            if (rec.channel == "server" || rec.channel == FcmPrivateMessage.SLUG || rec.channel == FcmGuildChat.SLUG
+                    || rec.channel == FcmGuildChat.OBSERVED_SLUG || rec.createdAt == null || rec.createdAt.length == 0) continue;
             if (oldestStaticAt.length == 0 || rec.createdAt < oldestStaticAt) oldestStaticAt = rec.createdAt;
         }
         var visibleRecords:Array<ChatRecord> = [];
         for (rec in _records) {
             var activeChannel:String = CHAN_SLUGS[_chanIdx];
-            if (FcmCommand.channelVisible(activeChannel, rec.channel)
+            if (FcmCommand.recordVisible(activeChannel, rec.channel)
                     && FcmFeedPlan.replayVisibleInFeed(activeChannel, rec.channel,
                         rec.serverReplay, rec.createdAt, oldestStaticAt)) visibleRecords.push(rec);
         }
@@ -7166,7 +7839,7 @@ class FCMChatWidget extends MovieClip {
             var fallback = new StringBuf();
             for (rec in _records) {
                 if ((!_connected && _outboxIdentity.length == 0) || _needsLink) break;
-                if (!FcmCommand.channelVisible(CHAN_SLUGS[_chanIdx], rec.channel)) continue;
+                if (!FcmCommand.recordVisible(CHAN_SLUGS[_chanIdx], rec.channel)) continue;
                 fallback.add("[" + FcmConfig.chanLabel(rec.channel, _canModerate) + "] " + rec.user + ": " + rec.body + "\n");
             }
             _logTf.text = !_connected && _outboxIdentity.length == 0 ? "connecting..."
@@ -7282,6 +7955,7 @@ class FCMChatWidget extends MovieClip {
     }
 
     public function scrollUp():Void {
+        if (scrollGuildView(-1)) return;
         if (_feedLayer == null) return;
         try {
             moveRowSelection(-1);
@@ -7291,12 +7965,28 @@ class FCMChatWidget extends MovieClip {
     }
 
     public function scrollDown():Void {
+        if (scrollGuildView(1)) return;
         if (_feedLayer == null) return;
         try {
             moveRowSelection(1);
         } catch (e:Dynamic) {
             zfeLog("warn", "scroll", "scrollDown threw: " + Std.string(e));
         }
+    }
+
+    /** Up/Down move an open GUILD view a line at a time. */
+    function scrollGuildView(delta:Int):Bool {
+        if (!isGuildViewShown() || _logTf == null) return false;
+        try {
+            var next:Int = _logTf.scrollV + delta;
+            if (next < 1) next = 1;
+            if (next > _logTf.maxScrollV) next = _logTf.maxScrollV;
+            _logTf.scrollV = next;
+            _guildViewScrollV = next;
+        } catch (e:Dynamic) {
+            zfeLog("warn", "scroll", "guild view scroll threw: " + Std.string(e));
+        }
+        return true;
     }
 
     public function scrollToBottom():Void {

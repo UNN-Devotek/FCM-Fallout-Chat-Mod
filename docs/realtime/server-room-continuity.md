@@ -112,6 +112,26 @@ prevents a raid-completion HUD reconstruction from emitting `bridge:leave` and d
 stopped writer, persistent invalid file, explicit inactive snapshot, game exit or real generation
 change still retires authority.
 
+A rebuilt HUD can also restart the bridge, which then writes a new `sessionId` to the same file. The
+first document of a new session is only a baseline, and until this change the reader dropped the
+previous session at that moment and reported `invalid_export`, a hard leave, about two to five seconds
+before the new session attached.
+The reader now keeps the previous session's last validated sample during that handoff:
+
+- only when the previous session was live and the new session's first document is `active` with a
+  local name; an `inactive` or `holding` first document, or the previous session's own `inactive`
+  document, still ends authority at once;
+- for at most five seconds and never past the previous session's own evidence deadline; the handoff
+  renews nothing;
+- until the new session's next document. If that document advances and is active the new session is
+  published; if it is inactive, holding or invalid, or the previous session writes again, authority
+  ends at once. A third session does not extend the handoff.
+
+No `bridge:leave` is sent for a completed handoff. The backend still treats the new session as a new
+generation: it retires the old session, clears membership and assigns the room again from the new
+roster, so shared history is kept only when the roster still places the player with the same room.
+The previous session is retired in the reader as before and can never attach again.
+
 Desktop local-export leaves carry a fixed reason. `observation_timeout` is the only soft reason: the
 backend revokes the socket's Server binding immediately, but retains its existing room affinity for a
 nonrenewable 30-second recovery window. A fresh observation from the same authenticated export session
@@ -122,6 +142,17 @@ renew itself, or merge rooms. Expiry clears membership normally. `game_exit`, `m
 desktop clients, a missing reason is treated as `observation_timeout`; an explicitly supplied unknown reason
 still fails closed as `explicit_inactive`. Privacy-safe diagnostics record `soft_leave_started`, `soft_leave_recovered`, or
 `soft_leave_expired` without raw account, room, roster, session, or world identifiers.
+
+Bridge builds up to 0.2.20 produce these leaves repeatedly for a player who is still in the world:
+`observation_timeout` or `explicit_inactive` roughly every thirty seconds of unchanged game roster
+lists, and `invalid_export` when a loading screen begins before the newest observation was written.
+Each hard leave clears membership, and the next observation can land in a different room. Bridge
+source 0.2.21 removes both causes on the bridge side with no reader or backend change. Its
+continuation publishes a new observation about every twelve seconds in a quiet world, and each one
+takes the full room-assignment path below, not the heartbeat path; see
+[in-world evidence continuation](../overlay/zfe/background-server-bridge.md#in-world-evidence-continuation-0221).
+When checking whether a build still shows the problem, group `[localExportBridge] state` log lines by
+their `build` and `reason` fields.
 
 The overlay and visible HUD separately retain accepted Server rows as bounded, in-memory display
 history for the current game/widget session across backend room moves. This does not retain room

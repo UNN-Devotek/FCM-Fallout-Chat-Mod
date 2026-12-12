@@ -218,6 +218,178 @@ class TestFcmBridgeState {
         check(!isolated.fresh(30200), "polling unchanged native cache cannot keep world fresh forever");
         isolated.observe(collector.provider("PlayerListData", ready(stableRows), "Self", 30201, true));
         check(isolated.fresh(30201), "fresh validated push can renew unchanged membership");
+        continuation();
         Sys.println("PASS FcmBridgeState: " + checks + " checks");
+    }
+    /** Samples as the live bridge does: reread the list and settle every two seconds. */
+    static function sample(state:FcmBridgeState, provider:Dynamic, from:Float, until:Float):Void {
+        var at = from;
+        while (at <= until) {
+            // The bridge reads the menu and every list before each settle.
+            menu(state, ready({menuStackA:[]}));
+            observe(state, "MapMenuData", provider, "Self", at); state.settle(at); at += 2000;
+        }
+    }
+    static function continuation():Void {
+        var worlds = 0;
+        var map = ready({MarkerData:[{markerType:"PlayerRemote", text:"QuietPeer"}]});
+        var none = ready({MarkerData:[]});
+        var quiet = new FcmBridgeState(function() return "quiet-" + ++worlds);
+        menu(quiet, ready({menuStackA:[]}));
+        sample(quiet, map, 0, 30000);
+        check(!quiet.fresh(30000), "a list only ever read from the cache still expires at 30 seconds");
+        sample(quiet, map, 32000, 34000);
+        check(!quiet.fresh(34000), "an unchanged cache still cannot re-seed a world after expiry");
+        observe(quiet, "MapMenuData", map, "Self", 36000, true);
+        quiet.settle(36000);
+        var world = quiet.session.requestId;
+        sample(quiet, map, 38000, 158000);
+        check(quiet.fresh(158000) && !quiet.holding(158000) && quiet.names(158000).join("|") == "QuietPeer"
+            && quiet.session.requestId == world, "a published list continues through two quiet minutes in one world");
+        var held = quiet.evidenceAt(158000);
+        check(158000 - held < 14000 && quiet.rosterSource(158000) == "MapMenuData",
+            "continued evidence stays close to the latest settled sample");
+        menu(quiet, ready({menuStackA:[{menuName:"LoadingMenu"}]}));
+        quiet.settle(160000);
+        check(quiet.holding(160000) && quiet.session.requestId == world, "a short load still holds the pre-load roster");
+        menu(quiet, ready({menuStackA:[]}));
+        sample(quiet, map, 162000, held + 28000);
+        check(quiet.fresh(held + 28000) && quiet.evidenceAt(held + 28000) == held,
+            "a loading screen stops continuation and leaves only the remaining window");
+        sample(quiet, map, held + 30000, held + 34000);
+        check(!quiet.fresh(held + 34000) && quiet.session.requestId != world,
+            "an unchanged cache is not continued after a loading screen");
+        observe(quiet, "MapMenuData", map, "Self", held + 36000, true);
+        quiet.settle(held + 36000);
+        sample(quiet, map, held + 38000, held + 98000);
+        var beforeGap = quiet.evidenceAt(held + 98000);
+        check(quiet.fresh(held + 98000) && held + 98000 - beforeGap < 14000, "a publication after the load continues again");
+        sample(quiet, map, held + 110000, beforeGap + 28000);
+        check(quiet.fresh(beforeGap + 28000) && quiet.evidenceAt(beforeGap + 28000) == beforeGap,
+            "a gap in settled samples stops continuation because it may hide a loading screen");
+        sample(quiet, map, beforeGap + 30000, beforeGap + 32000);
+        check(!quiet.fresh(beforeGap + 32000), "evidence left by a sample gap expires at its original deadline");
+
+        var emptied = new FcmBridgeState(function() return "emptied-" + ++worlds);
+        menu(emptied, ready({menuStackA:[]}));
+        observe(emptied, "MapMenuData", map, "Self", 0);
+        observe(emptied, "MapMenuData", map, "Self", 1000, true);
+        sample(emptied, map, 2000, 20000);
+        var populated = emptied.session.requestId;
+        observe(emptied, "MapMenuData", none, "Self", 21000, true);
+        sample(emptied, none, 22000, 50000);
+        check(emptied.holding(50000) && emptied.session.requestId == populated && emptied.evidenceAt(50000) == 21000,
+            "an emptied roster is held for its grace period, not continued");
+        sample(emptied, none, 52000, 56000);
+        check(!emptied.fresh(56000) && emptied.session.requestId != populated,
+            "an emptied roster cannot become a solo world without a new publication");
+        observe(emptied, "MapMenuData", none, "Self", 58000, true);
+        emptied.settle(58000);
+        var solo = emptied.session.requestId;
+        sample(emptied, none, 60000, 180000);
+        check(emptied.fresh(180000) && !emptied.holding(180000) && emptied.names(180000).length == 0
+            && emptied.session.requestId == solo, "a published solo world stays fresh while the player remains in it");
+        emptied.restart();
+        for (entry in readers) if (entry.state == emptied) entry.reader.clear();
+        sample(emptied, none, 182000, 210000);
+        check(emptied.fresh(210000) && emptied.evidenceAt(210000) == 182000,
+            "after the reader restarts a cached list is a first sighting again and is not continued");
+
+        // A sample confirms a list only if the menu and that list were read cleanly.
+        var inWorldMenu = ready({menuStackA:[]});
+        var notReady:Dynamic = {isTest:false, dataReady:false, data:null};
+        var unread = new FcmBridgeState(function() return "unread-" + ++worlds);
+        menu(unread, inWorldMenu);
+        observe(unread, "MapMenuData", map, "Self", 0); unread.settle(0);
+        observe(unread, "MapMenuData", map, "Self", 2000, true);
+        sample(unread, map, 2000, 40000);
+        var confirmed = unread.evidenceAt(40000);
+        check(unread.fresh(40000) && 40000 - confirmed < 14000, "clean samples continue a published list");
+        var at = 42000.0;
+        while (at <= confirmed + 28000) {
+            menu(unread, inWorldMenu); observe(unread, "MapMenuData", notReady, "Self", at); unread.settle(at); at += 2000;
+        }
+        check(unread.fresh(confirmed + 28000) && unread.evidenceAt(confirmed + 28000) == confirmed,
+            "a list whose provider is not ready is not continued");
+        while (at <= confirmed + 34000) {
+            menu(unread, inWorldMenu); observe(unread, "MapMenuData", notReady, "Self", at); unread.settle(at); at += 2000;
+        }
+        check(!unread.fresh(confirmed + 34000), "an unreadable list expires at the deadline of its last clean sample");
+
+        var menuless = new FcmBridgeState(function() return "menuless-" + ++worlds);
+        menu(menuless, inWorldMenu);
+        observe(menuless, "MapMenuData", map, "Self", 0); menuless.settle(0);
+        observe(menuless, "MapMenuData", map, "Self", 2000, true);
+        menuless.settle(2000);
+        at = 4000.0;
+        while (at <= 30000) {
+            menuless.readProblem("MenuStackData", true);
+            observe(menuless, "MapMenuData", map, "Self", at); menuless.settle(at); at += 2000;
+        }
+        check(menuless.fresh(30000) && menuless.evidenceAt(30000) == 2000,
+            "a list is not continued while the menu cannot be read, even if the list still reads cleanly");
+        menuless.readProblem("MenuStackData", true);
+        observe(menuless, "MapMenuData", map, "Self", 34000); menuless.settle(34000);
+        check(!menuless.fresh(34000), "an unread menu lets the evidence expire instead of holding the old world");
+
+        var skipped = new FcmBridgeState(function() return "skipped-" + ++worlds);
+        menu(skipped, inWorldMenu);
+        observe(skipped, "MapMenuData", map, "Self", 0); skipped.settle(0);
+        observe(skipped, "MapMenuData", map, "Self", 2000, true);
+        sample(skipped, map, 2000, 12000);
+        menu(skipped, inWorldMenu); skipped.settle(14000);
+        check(skipped.evidenceAt(14000) == 2000, "a sample that did not read the list does not continue it");
+        observe(skipped, "MapMenuData", map, "Self", 16000); skipped.settle(16000);
+        check(skipped.evidenceAt(16000) == 2000, "a sample that did not read the menu does not continue the list");
+        menu(skipped, inWorldMenu); observe(skipped, "MapMenuData", map, "Self", 18000);
+        skipped.readProblem("MapMenuData"); skipped.settle(18000);
+        check(skipped.evidenceAt(18000) == 2000, "a failed read after a clean one is not a sample");
+        menu(skipped, inWorldMenu); observe(skipped, "MapMenuData", map, "Self", 20000);
+        observe(skipped, "MapMenuData", notReady, "Self", 20000); skipped.settle(20000);
+        check(skipped.evidenceAt(20000) == 2000, "a provider that stops being ready after a clean read is not a sample");
+        menu(skipped, inWorldMenu); observe(skipped, "MapMenuData", map, "Self", 22000);
+        skipped.readProblem("MenuStackData", true); skipped.settle(22000);
+        check(skipped.evidenceAt(22000) == 2000, "a failed menu read after a clean one is not a sample");
+        sample(skipped, map, 24000, 60000);
+        check(skipped.fresh(60000) && 60000 - skipped.evidenceAt(60000) < 14000,
+            "failed reads skip those samples and continuation resumes with the next clean one");
+
+        // Only the selected roster list is continued.
+        var near = ready({Markers:[{name:"NearbyPeer"}]});
+        var nearby = new FcmBridgeState(function() return "nearby-" + ++worlds);
+        menu(nearby, inWorldMenu);
+        observe(nearby, "MapMenuData", map, "Self", 0);
+        observe(nearby, "TeamMarkers", near, "Self", 0); nearby.settle(0);
+        observe(nearby, "TeamMarkers", near, "Self", 2000, true);
+        at = 2000.0;
+        while (at <= 28000) {
+            menu(nearby, inWorldMenu); observe(nearby, "MapMenuData", map, "Self", at);
+            observe(nearby, "TeamMarkers", near, "Self", at); nearby.settle(at); at += 2000;
+        }
+        check(nearby.fresh(28000) && nearby.rosterSource(28000) == "MapMenuData", "the cached map roster is selected");
+        while (at <= 34000) {
+            menu(nearby, inWorldMenu); observe(nearby, "MapMenuData", map, "Self", at);
+            observe(nearby, "TeamMarkers", near, "Self", at); nearby.settle(at); at += 2000;
+        }
+        check(!nearby.fresh(34000), "a published nearby list cannot keep a world alive after its unpublished roster expires");
+
+        var teams = ready({publicTeams:[{members:[{playerName:"QuietPeer"}, {playerName:"TeamPeer"}]}]});
+        var unselected = new FcmBridgeState(function() return "unselected-" + ++worlds);
+        menu(unselected, inWorldMenu);
+        observe(unselected, "MapMenuData", map, "Self", 0);
+        observe(unselected, "PublicTeamsData", teams, "Self", 0); unselected.settle(0);
+        observe(unselected, "MapMenuData", map, "Self", 2000, true);
+        observe(unselected, "PublicTeamsData", teams, "Self", 2000, true);
+        at = 2000.0;
+        while (at <= 60000) {
+            menu(unselected, inWorldMenu); observe(unselected, "MapMenuData", map, "Self", at);
+            observe(unselected, "PublicTeamsData", teams, "Self", at); unselected.settle(at); at += 2000;
+        }
+        check(unselected.fresh(60000) && unselected.rosterSource(60000) == "MapMenuData"
+            && unselected.names(60000).join("|") == "QuietPeer", "the selected map roster is continued");
+        observe(unselected, "MapMenuData", none, "Self", 61000, true);
+        menu(unselected, inWorldMenu); observe(unselected, "PublicTeamsData", teams, "Self", 62000); unselected.settle(62000);
+        check(unselected.holding(62000) && unselected.names(62000).length == 0,
+            "an unselected list keeps its own age and cannot stand in for an emptied roster a minute later");
     }
 }

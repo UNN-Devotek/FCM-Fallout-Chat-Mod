@@ -25,7 +25,7 @@ import prisma from '../config/prisma';
 import logger from '../config/logger';
 import { runtime } from '../runtime';
 import { getRedisClient } from '../config/redis';
-import { compileUserRegex } from '../utils/safeRegex';
+import { compileNameBlacklistRegex } from '../utils/safeRegex';
 import { canon } from '../utils/textCanon';
 
 interface BlacklistEntry {
@@ -60,20 +60,13 @@ export async function loadBlacklist(): Promise<void> {
       matchType: (r.matchType as 'exact' | 'contains' | 'regex'),
       enabled: r.enabled,
       canonPattern: canon(r.pattern).toLowerCase(),
-      regex: r.matchType === 'regex' ? tryCompile(canon(r.pattern)) : null,
+      regex: r.matchType === 'regex' ? compileNameBlacklistRegex(r.pattern) : null,
     }));
     loaded = true;
     logger.info({ count: cache.length }, '[nameBlacklist] cache loaded');
   } catch (err) {
     logger.warn({ err }, '[nameBlacklist] failed to load cache — predicate will return false until next retry');
   }
-}
-
-function tryCompile(pattern: string): RegExp | null {
-  // 'iu' so Unicode boundaries / property escapes behave when matching the
-  // canon()ed candidate; compileUserRegex falls back to 'i' if the pattern is
-  // invalid only under 'u' (preserving previously-working admin entries).
-  return compileUserRegex(pattern, 'nameBlacklist', 'iu');
 }
 
 /**

@@ -1,3 +1,117 @@
+FCM HUD 2.10.159 test candidate
+===============================
+
+Supporter look on GUILD and PM rows
+-----------------------------------
+Guild chat and private messages now show the same supporter look as public
+chat: the star (in its colour), name colour and custom tag. On a PM row this
+is the look of the player named on the row; a PM row also shows that
+player's guild tag. Needs the matching server update.
+
+No more "sent" notices
+----------------------
+Sending to your guild or sending a PM no longer adds a "[Vault-Tec]: Sent to
+your guild." or "PM sent to <name>." line. Your message's own row confirms it.
+Errors (not in a guild, unknown name and so on) still show.
+
+FCM HUD 2.10.158
+================
+
+PM tab fixes
+------------
+Typing on the PM tab now sends: plain text there (or /p <message> from any
+tab) is a reply to your latest PM conversation, sent or received, the same as
+/re <message>. Before, PM-tab text was never sent. Use /w <name> <message> to
+start a conversation with someone new.
+
+PMs, sent and received, now show in whichever tab you have open (General,
+Trading, Events, Infests, Raids, Server or GUILD chat), not only in General.
+The PM tab still collects them all and keeps its unread count.
+
+GUILD views fix
+---------------
+The GUILD tab's ROSTER, SETTINGS and DIRECTORY views could fail to appear in
+game: the widget hit a script error (TypeError #1006) while putting together a
+view sent in several parts. Fixed.
+
+FCM HUD 2.10.157
+================
+
+This build combines the GUILD and PM main tabs and guild system from 2.10.156
+with the xScal open-key release fix. Native game acceptance is pending.
+
+Guild chat, guild system and main tabs
+--------------------------------------
+The HUD now has the overlay's main tabs: FALLOUT 76 | GUILD | PM. The channel
+tabs (General, Trading, Events, Infests, Raids, Server) show only under
+FALLOUT 76. PM is now a main tab instead of the last channel tab.
+
+The new GUILD tab shows your guild's chat, one history with the overlay and
+website. Type c alone to open it. Plain text typed on GUILD is sent to your
+guild, and /c <message> sends to your guild from any tab. Guild messages also
+appear in General as [Guild], and GUILD shows an unread count until you open
+it. Page Up/Down go through the FALLOUT 76 channels, then GUILD's views, then
+PM.
+
+The GUILD tab also has the overlay's guild system. Its second row is CHAT |
+ROSTER | SETTINGS | DIRECTORY: ROSTER lists your members with who is online
+and, for Officers and the Guild Master, pending applications; SETTINGS shows
+the guild's description, recruitment, member cap, colour and message of the
+day; DIRECTORY lists your invites and guilds by activity with JOIN or APPLY.
+If you are not in a guild, c opens the DIRECTORY. Counts of waiting
+applications or invites show on the tab. Up/Down scroll a view.
+
+Every guild action works from the HUD with /guild: join, apply, accept,
+decline, withdraw, create, invite, kick, promote, demote, transfer, approve,
+deny, motd, desc, rename, tag, recruit, cap, color, leave, disband and claim.
+Type /guild help for the list. The emblem is still set in the overlay or on
+the website.
+
+Moderators also see other guilds' chat in General as [TAG] name. Type
+/guild mute <TAG> to hide one guild's chat there, /guild unmute <TAG> to show
+it again and /guild muted to list the muted guilds. The /guild help list now
+fits the chat width.
+
+Requires the matching backend update. Older HUD versions do not receive guild
+messages.
+
+Controller switching after opening chat (xScal)
+-----------------------------------------------
+On xScal, pressing Insert to open chat could leave Fallout 76 switching between
+controller and keyboard/mouse prompts, with the mouse cursor jumping, until you
+alt-tabbed out and back. Closing chat with Enter or Escape did not fix it.
+
+xScal's text input hides every keyboard key from the game while chat is open.
+The chat used to start on the Insert key-down, so the game never saw Insert
+released and treated it as held. Chat now starts a couple of frames after you
+release Insert (or your configured openKey), so the game sees the full key
+press first. Pressing the open key inside a container or the Pip-Boy no longer
+opens chat when you release it back in the HUD. ZFE and xscalInputMode=shared
+are unchanged.
+
+FCM HUD 2.10.155 test candidate
+===============================
+
+Private messages
+----------------
+Send a private message from the HUD with /w <name> <message> (/pm, /msg and
+/whisper also work; put a name with spaces in quotes). Reply to your last PM
+partner with /re <message> (or /reply). The name is the in-game name FCM shows
+in chat. PMs use the same private-message service as the overlay and website,
+so it is one conversation history everywhere, with the same rules: linked
+accounts only, blocks, mutes, rate limits and the chat filter. A PM is never
+posted to a channel or Discord. The result ("PM sent to Name." or the reason it
+could not be sent) appears only on your HUD.
+
+Received PMs appear as [PM] Name: text and your sent PMs as [PM] To Name: text,
+in the PM tab and in whichever tab you have open (since 2.10.158). The PM tab
+shows an unread count until you open it. Type p alone to select it. Plain text
+typed on the PM tab replies to your latest PM (since 2.10.158). /r is still
+Raids.
+
+Requires the matching backend update. Older HUD versions do not receive PMs.
+This is a test candidate; native game acceptance is pending.
+
 FCM HUD 2.10.151 DEV test candidate
 ==============
 

@@ -4,6 +4,8 @@
 class TestFcmCommand {
     static var failures:Int = 0;
 
+    static function hudHelpText():String return FcmCommand.hudHelp();
+
     static function check(name:String, cond:Bool):Void {
         if (cond) Sys.println("ok   - " + name);
         else { Sys.println("FAIL - " + name); failures++; }
@@ -48,6 +50,54 @@ class TestFcmCommand {
             check("General excludes non-feed channel " + channel, !FcmCommand.channelVisible("global", channel));
             check("invalid tabs fail closed " + channel, !FcmCommand.channelVisible(channel, channel));
         }
+        // Private messages: their own tab, and every PM row also shows on whichever tab is open.
+        check("PM tab shows PM rows", FcmCommand.channelVisible("pm", "pm"));
+        check("PM tab excludes public rows", !FcmCommand.channelVisible("pm", "global")
+            && !FcmCommand.channelVisible("pm", "server"));
+        for (active in ["global", "trade", "events", "infests", "raids", "server", "pm", "guild"])
+            check("PM rows show on the " + active + " tab", FcmCommand.recordVisible(active, "pm"));
+        for (active in ["system", "party", "unknown", "", null])
+            check("PM rows fail closed on invalid tab " + active, !FcmCommand.recordVisible(active, "pm"));
+        check("public visibility unchanged", FcmCommand.recordVisible("global", "trade")
+            && !FcmCommand.recordVisible("trade", "global") && !FcmCommand.recordVisible("pm", "global"));
+        var pmTab = FcmCommand.channelSubmission("p");
+        check("bare p selects the PM tab", pmTab.handled && pmTab.channelIndex == 6 && pmTab.selectTab);
+        var pmBody = FcmCommand.channelSubmission("/p hello");
+        check("/p with text is a PM-tab reply body", pmBody.handled && pmBody.channelIndex == 6
+            && pmBody.body == "hello" && !pmBody.selectTab);
+        check("prose starting with p is ordinary", !FcmCommand.channelSubmission("p hello").handled);
+        check("/w send", FcmCommand.privateMessageCommand("/w Bob hi there") == "/w Bob hi there");
+        for (alias in ["/pm", "/msg", "/whisper", ".w", "/W", "/PM"])
+            check("send alias " + alias, FcmCommand.privateMessageCommand(alias + " Bob hi") == "/w Bob hi");
+        check("quoted recipient kept", FcmCommand.privateMessageCommand("/w \"Vault Boy\" hi") == "/w \"Vault Boy\" hi");
+        check("slash-stripped w restored", FcmCommand.privateMessageCommand("w Bob hi") == "/w Bob hi");
+        check("slash-stripped whisper restored", FcmCommand.privateMessageCommand("whisper Bob hi") == "/w Bob hi");
+        check("slash-stripped quoted recipient", FcmCommand.privateMessageCommand("w \"Vault Boy\" hi") == "/w \"Vault Boy\" hi");
+        check("bare w needs a message", FcmCommand.privateMessageCommand("w Bob") == "");
+        check("bare pm is prose", FcmCommand.privateMessageCommand("pm me later") == "");
+        check("bare msg is prose", FcmCommand.privateMessageCommand("msg me later") == "");
+        check("/re reply", FcmCommand.privateMessageCommand("/re thanks!") == "/re thanks!");
+        check("/reply alias", FcmCommand.privateMessageCommand("/reply thanks") == "/re thanks");
+        check("slash-stripped re restored", FcmCommand.privateMessageCommand("re thanks") == "/re thanks");
+        check("bare re alone is prose", FcmCommand.privateMessageCommand("re") == "");
+        check("explicit /w without text asks the relay for usage", FcmCommand.privateMessageCommand("/w") == "/w");
+        check("explicit /re without text asks the relay for usage", FcmCommand.privateMessageCommand("/re") == "/re");
+        for (text in ["/r raid tonight", "/raids hi", "/c guild hi", "/t hello", "/whispers hi", "/wave",
+                "/rep x", "were here", "reply", "", null])
+            check("not a PM command: " + text, FcmCommand.privateMessageCommand(text) == "");
+        check("HUD help lists /w", hudHelpText().indexOf("/w <name> <message>") >= 0);
+        check("HUD help lists /re", hudHelpText().indexOf("/re <message>") >= 0);
+        check("HUD help lists GUILD and PM tab keys", hudHelpText().indexOf("c / p alone") >= 0);
+        check("HUD help lists /c", hudHelpText().indexOf("/c <message>") >= 0);
+        var guildTab = FcmCommand.channelSubmission("c");
+        check("bare c selects the GUILD tab", guildTab.handled && guildTab.channelIndex == 7 && guildTab.selectTab);
+        check("prose starting with c is ordinary", !FcmCommand.channelSubmission("c u later").handled);
+        check("GUILD tab shows guild rows", FcmCommand.recordVisible("guild", "guild"));
+        check("General mirrors guild rows", FcmCommand.recordVisible("global", "guild"));
+        check("GUILD tab excludes public rows", !FcmCommand.recordVisible("guild", "global")
+            && !FcmCommand.recordVisible("guild", "server"));
+        check("other channels never show guild rows", !FcmCommand.recordVisible("trade", "guild")
+            && !FcmCommand.recordVisible("pm", "guild") && !FcmCommand.recordVisible("server", "guild"));
         check("PipBoy releases shared editor", FcmCommand.externalInputClosePath(true, false, "pipboy") == "shared");
         check("PipBoy releases native editor", FcmCommand.externalInputClosePath(true, true, "PipBoy") == "native");
         check("PipBoy menu blocks input", FcmRoster.hasPipboy({menuStackA: [{menuName: "PipboyMenu"}]}));

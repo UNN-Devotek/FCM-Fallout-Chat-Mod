@@ -2,7 +2,7 @@
  * The small HUD projection understood by the in-game HUD widget.
  *
  * The web clients receive the complete cosmetics object. The HUD only needs the
- * validated name color, custom tag, and immutable supporter marker, so keeping this
+ * validated name color, custom tag, guild tag/color, and immutable supporter marker, so keeping this
  * projection explicit prevents accidental exposure of unsupported effects or
  * arbitrary badge text on the Scaleform surface.
  */
@@ -15,10 +15,28 @@ export interface RelayHudCosmetics {
   starColor?: string;
   nameColor?: string;
   linkUrl?: string;
+  /** Guild tag (2-5 chars, A-Z0-9). Display-only; never identity. */
+  guildTag?: string;
+  /** Guild colour `#rrggbb`; present only alongside guildTag. */
+  guildColor?: string;
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const GUILD_TAG = /^[A-Z0-9]{2,5}$/;
 export const HUD_COSMETICS_TRANSPORT_PREFIX = 'FCMHUD/1;';
+
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * URL-encode text for a carrier value, clipped to `max` UTF-16 units. A clip never splits a
+ * surrogate pair and lone surrogates are dropped, so encodeURIComponent cannot throw on
+ * feedback that echoes player text (emoji).
+ */
+export function encodeHudCarrierText(value: string, max: number): string {
+  let clipped = value.slice(0, max);
+  if (/[\uD800-\uDBFF]$/.test(clipped)) clipped = clipped.slice(0, -1);
+  return encodeURIComponent(clipped.replace(LONE_SURROGATE, ''));
+}
 
 /** Project server-resolved cosmetics into the additive chat.v1 HUD fields. */
 export function relayHudCosmetics(source: Record<string, unknown>): RelayHudCosmetics {
@@ -26,6 +44,12 @@ export function relayHudCosmetics(source: Record<string, unknown>): RelayHudCosm
   if (typeof source.nameColor === 'string' && HEX_COLOR.test(source.nameColor)) result.nameColor = source.nameColor;
   if (typeof source.tag === 'string' && source.tag.trim()) {
     result.tag = source.tag;
+  }
+  if (typeof source.guildTag === 'string' && GUILD_TAG.test(source.guildTag)) {
+    result.guildTag = source.guildTag;
+    if (typeof source.guildColor === 'string' && HEX_COLOR.test(source.guildColor)) {
+      result.guildColor = source.guildColor;
+    }
   }
   const metadata = source.metadata && typeof source.metadata === 'object'
     ? source.metadata as Record<string, unknown> : null;
@@ -58,6 +82,8 @@ export function withoutRelayHudCosmetics<T extends Record<string, unknown>>(even
   delete next.supporterStar;
   delete next.starColor;
   delete next.nameColor;
+  delete next.guildTag;
+  delete next.guildColor;
   return next as T;
 }
 
@@ -81,20 +107,45 @@ export function relayHudCosmeticTransport(
   if (stableMessageId && stableMessageId.length <= 128) {
     fields.push(`m=${encodeURIComponent(stableMessageId)}`);
   }
+  fields.push(...relayHudCosmeticFields(cosmetics));
+  return fields.length > 0
+    ? `${HUD_COSMETICS_TRANSPORT_PREFIX}${fields.join(';')}`
+    : '';
+}
+
+/**
+ * The validated cosmetic carrier fields (`n`, `s`, `c`, `gt`, `gc`, `t`, `u`) without the
+ * prefix or message ID. Private guild/PM carriers append these after their own keys so the
+ * HUD renders the shown name's star, colours and tags exactly like a public row. Pass
+ * `includeGuild: false` where `gt` already means something else (observed guild rows) or the
+ * chip is redundant (rows on the viewer's own GUILD tab).
+ */
+export function relayHudCosmeticFields(
+  cosmetics: RelayHudCosmetics,
+  options: { includeGuild?: boolean; includeLink?: boolean } = {},
+): string[] {
+  const { includeGuild = true, includeLink = true } = options;
+  const fields: string[] = [];
   if (cosmetics.nameColor && HEX_COLOR.test(cosmetics.nameColor)) fields.push(`n=${encodeURIComponent(cosmetics.nameColor)}`);
   if (cosmetics.supporterStar) fields.push('s=1');
   if (cosmetics.starColor && HEX_COLOR.test(cosmetics.starColor)) {
     fields.push(`c=${encodeURIComponent(cosmetics.starColor)}`);
   }
+  // Guild chip. `g=` is already the private command-feedback key in send ACKs, so the
+  // guild uses two-letter keys that every deployed widget ignores (exact key match).
+  if (includeGuild && typeof cosmetics.guildTag === 'string' && GUILD_TAG.test(cosmetics.guildTag)) {
+    fields.push(`gt=${encodeURIComponent(cosmetics.guildTag)}`);
+    if (cosmetics.guildColor && HEX_COLOR.test(cosmetics.guildColor)) {
+      fields.push(`gc=${encodeURIComponent(cosmetics.guildColor)}`);
+    }
+  }
   if (typeof cosmetics.tag === 'string' && cosmetics.tag.trim()) {
     fields.push(`t=${encodeURIComponent(cosmetics.tag)}`);
   }
-  if (cosmetics.linkUrl && /^https?:\/\//i.test(cosmetics.linkUrl) && cosmetics.linkUrl.length <= 1_024) {
+  if (includeLink && cosmetics.linkUrl && /^https?:\/\//i.test(cosmetics.linkUrl) && cosmetics.linkUrl.length <= 1_024) {
     fields.push(`u=${encodeURIComponent(cosmetics.linkUrl)}`);
   }
-  return fields.length > 0
-    ? `${HUD_COSMETICS_TRANSPORT_PREFIX}${fields.join(';')}`
-    : '';
+  return fields;
 }
 
 /**

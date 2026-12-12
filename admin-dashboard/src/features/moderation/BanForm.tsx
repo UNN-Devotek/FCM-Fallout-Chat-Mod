@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../services/api';
 import { fo76NameOf, userDisplayName, type DisplayNameFields } from '../../utils/userDisplayName';
 
-const CATEGORIES = ['Harassment', 'HateSpeech', 'Spam', 'Cheating', 'NSFW', 'Threats', 'Doxxing', 'Other'] as const;
+export const CATEGORIES = ['Harassment', 'HateSpeech', 'Spam', 'Cheating', 'NSFW', 'Threats', 'Doxxing', 'Other'] as const;
 type Category = typeof CATEGORIES[number];
 
 interface UserLookupResult extends DisplayNameFields {

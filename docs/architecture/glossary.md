@@ -43,9 +43,19 @@ When a user selects a **main** channel tab (e.g. General), the overlay displays 
 
 ---
 
-## party
+## guild
 
-A small private chat room created in-game by a user. Parties are stored in the `parties` table and their messages in `party_messages`. They are **not** Discord-bridged. Parties can be public (`isPrivate=false`) or private. The public website's overlay shows only public parties in read-only mode.
+A persistent player group with a Guild Master, Officers and Members, its own private chat and an
+optional 2-5 character tag shown next to members' names in chat. A user belongs to at most one
+guild. Stored in `guilds`, `guild_members`, `guild_invites`, `guild_applications` and
+`guild_messages`; guild chat is **not** Discord-bridged. The public website shows only the guild
+directory, never rosters or chat. See [docs/product/guilds.md](../product/guilds.md).
+
+## party (retired)
+
+The ephemeral chat rooms that guilds replaced. The `party*` tables remain empty until a later
+release drops them; `party:*` socket frames get a "Parties have been replaced by guilds." error,
+and overlays older than 1.4.5 get a one-time "please update" line in General on connect.
 
 ---
 
@@ -57,7 +67,7 @@ A runtime Boolean in `ChatOverlay.tsx` that is truthy when the component is runn
 
 ## isPublicMode
 
-`true` when `!user && !getOverlayShell()` — i.e. the component is rendered on the public website without an authenticated session and not inside Electron. In this mode the overlay is **read-only**: the input is hidden, no WebSocket is opened, data comes from unauthenticated REST endpoints (`GET /api/messages/public`, `GET /api/parties/public`), and no moderation or account actions are available. Server enforcement is primary; the client checks are a backstop.
+`true` when `!user && !getOverlayShell()` — i.e. the component is rendered on the public website without an authenticated session and not inside Electron. In this mode the overlay is **read-only**: the input is hidden, no WebSocket is opened, data comes from unauthenticated REST endpoints (`GET /api/messages/public`, `GET /api/guilds/public`), and no moderation or account actions are available. Server enforcement is primary; the client checks are a backstop.
 
 ---
 

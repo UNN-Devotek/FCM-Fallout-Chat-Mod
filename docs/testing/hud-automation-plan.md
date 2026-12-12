@@ -1,5 +1,52 @@
 # Automated HUD-mod test harness plan
 
+## Bridge in-world continuation - source 0.2.21 (2026-12-07)
+
+Bridge source 0.2.21 continues roster evidence while the player stays in a world
+and publishes an unwritten observation before holding it. The rules and their
+evidence are in the
+[bridge guide](../overlay/zfe/background-server-bridge.md#in-world-evidence-continuation-0221).
+
+Pure coverage runs in the required `gamemod-anchors` job. `TestFcmBridgeState.hx`
+samples every two seconds, as the live bridge does, and covers a first sighting,
+two quiet minutes after a publication, a loading screen, a sampling gap, an emptied
+roster, a published solo world and a reader restart. It also covers the read
+rules: a list or menu that was not read, failed, or stopped being ready in a
+sample is not continued and expires at the deadline of its last clean sample;
+a nearby list cannot keep a world alive; and an unselected roster list keeps its
+own age. `TestFcmBridgeExport.hx` covers two quiet minutes on both providers,
+including the twelve-second observation rate and the write count, a long load,
+an observation that coalescing left unwritten, and a failed save. Removing each rule in
+turn makes one of these tests fail. `local-bridge-files.test.js` records the desktop
+reader contract the export fix relies on.
+
+The `stays active through a quiet world` case in `packaged-bridge.spec.ts` loads the
+real packaged SWF on both providers and waits 34 seconds of real production timer
+ticks after one publication. It requires no leave, an advancing observation sequence
+and an age inside the window, waits for the next continuation (age under six
+seconds), then requires a valid holding document at a loading screen. On
+xScal it also resumes with an unchanged cache and requires the leave that follows.
+The `stops continuing when the menu can no longer be read` case publishes a roster
+and then makes the menu getter return a main-menu object that was never published,
+while the roster keeps reading cleanly. The bridge trusts the published menu for
+thirty seconds and then has no menu reading; the case requires the packaged SWF
+to go inactive, on both providers. The isolated host now fails every
+packaged-bridge case if a holding document introduces an observation sequence,
+which is the condition the desktop reader reports as `invalid_export`.
+
+Local results on 2026-12-07 for the final source: bridge state 94 checks and
+export 302 checks pass, `test_package.py` passes, the Flash bridge build reports
+no diagnostics, and the complete Ruffle suite passes 118/118 in 15.3 minutes.
+The unread-menu case fails, as it must, when the menu rule is removed from the
+packaged SWF. Hosted CI and native acceptance are not claimed here.
+
+Ruffle cannot prove the assumption the continuation depends on: that a change of
+world always shows a loading screen or main menu to a bridge that is sampling every
+two seconds, including when the game rebuilds the HUD movie. It also cannot show how
+often the game republishes its roster lists. Both need the native acceptance listed
+in the bridge guide: repeated fast travel, a true hop on ZFE and xScal, and a quiet
+private world left idle for several minutes.
+
 ## Simulator startup synchronization - 2026-11-03
 
 The native xScal session and background fast-travel smoke cases wait for the
@@ -310,12 +357,74 @@ reconnect and stay queued. Finally, an accepted send whose echo arrived must nev
 backdating the send. Whether a real xScal/ZFE reconnect restores a dead native socket remains
 in-game acceptance.
 
+The provider-paired `guild-tag` scenario feeds relay events through `parseAndRenderEvents` on
+xScal and ZFE. A record with `gt=ABC;gc=%2300C8FF;t=VIP` must render `[ABC] ` before `[VIP] `
+and the name, with the chip in `0x00C8FF` and the supporter tag in the theme text colour, and no
+StyleSheet or filters on the row. A record without `gt=` must match the legacy
+`FcmFeedText.compose` output byte for byte. A `g=ABC` feedback carrier and an invalid `gt=`
+value must not render a chip. An ACK carrying a guild must make the next optimistic self-row show
+it, and an ACK without one must clear it. Pure `TestFcmConfig`/`TestFcmFeedText` cover the carrier
+validation and the text ranges. Real GFx font metrics for the chip and the colour as drawn in
+game remain in-game acceptance.
+
 The provider-paired `feed-reuse` scenario (2.10.154) checks the poll interval (xScal
 `xscalPollMs` 1000 ms, ZFE `pollMs`) and that unchanged feed rows are kept as the same display
 objects at their laid-out positions. An optimistic own send must keep every earlier row, its
 authoritative echo must rebuild only that row, and a ring-buffer trim (`maxMessages` reached) must
 drop the head row and build only the new row. Ruffle cannot measure the game's frame times; the
 widget's once-a-minute `perf` log line and an in-game MangoHud capture cover that.
+
+The provider-paired `pm` scenario (2.10.155) drives private messages through the production
+submit and event paths against `MockXscal.pmMode`, which mirrors the relay: `/w` and `/re` answer
+on `g=` and deliver `pm=out` events, `Nobody76` is an unknown name, and PM events are gated on the
+`clientVersion` the widget reports at connect. It checks a received PM in the PM tab and shown on
+General and Trading, the unread label (live received PMs only, never history, cleared by viewing
+the tab), deduplication of a replayed PM id, a PM body that looks like a link notice staying a PM
+row, `/w` and slash-stripped `re` to the last partner with `[PM] To Name` rows that also show on
+General and Events, unknown-name feedback with no row, no echo or public send of any command,
+plain PM-tab text and `/p <text>` sent as `/re` to the latest partner (2.10.158) with the PM tab
+still selected, a supporter's PM row carrying star, name colour, tag and guild tag with the tags
+rendered, no "PM sent" notice after a successful send (2.10.159), and Page Up/Down wrap plus bare `p`/`g` selection with the new last tab.
+`pm-legacy` raises the simulated relay gate above this build: no PM event arrives, the unread label
+stays `PM`, the link gate is untouched and `/w` still gets private feedback. A real pre-2.10.155
+SWF cannot run in the harness; the relay-side gate (no PM events below 2.10.155) is covered by the
+backend `relayHandler.test.js` HUD private message tests. GFx rendering of the whisper colour and
+real native input of `/w` remain in-game acceptance.
+
+The provider-paired `guild` scenario (2.10.156) drives guild chat and the main tab row against
+`MockXscal.guildMode`, which mirrors the relay: `/c` answers with a bare `FCMHUD/1` (no notice,
+since 2.10.159) and delivers a `gm=out` row carrying the player's supporter cosmetics, and the membership marker and guild rows are gated on the reported
+`clientVersion`. It checks the FALLOUT 76 | GUILD | PM main row with the outline shape and a
+channel row without GUILD or PM; GUILD staying out of next/previous until a marker arrives; the
+`gs=0` path (bare `c` opens GUILD on DIRECTORY with `NOT IN A GUILD   DIRECTORY`, the directory is
+requested privately, and neither plain text nor `/c` is sent); the member marker's sub-tab row; history and live guild rows with the live
+one counted unread, mirrored into General and deduplicated on replay; `/c` from General with no
+echo, no public send and the player's own row not counted; viewing GUILD clearing unread and
+showing only guild rows; plain GUILD text sent as `/c`; channel-only commands refused on GUILD;
+and the order FALLOUT 76 channels, GUILD's CHAT / ROSTER / SETTINGS / DIRECTORY, PM for Page
+Up/Down in both directions. `guild-legacy` raises the simulated gate: no marker or row arrives,
+GUILD stays reachable with the `GUILD CHAT` header, plain text still sends `/c` with private
+feedback, and `/guild roster` stays local with a notice (never a public send). The relay-side
+gate, block filtering, cross-instance delivery, rate limit and snapshot budget are covered by the
+backend `relayHandler.test.js` HUD guild chat tests and `hudGuildMessages.test.js`. GFx rendering
+of the main-tab outline remains in-game acceptance.
+
+The provider-paired `guild-system` scenario (2.10.156) drives the guild system against
+`MockXscal`'s simulated `/guild` handler, which answers privately on `g=`, pushes
+`FCMGUILDVIEW/1;` views (the roster in two parts) and a marker with `gp`. It checks the member
+sub-tabs with the `ROSTER (2)` badge; `/guild roster` opening ROSTER with a private request, the
+two-part view reassembled, no chat record created and the feed replaced; Up/Down scrolling the
+view and surviving a re-render; `/guild approve` feedback above the view with the badge dropping
+to 1 and no guild chat row; Page Down to SETTINGS and an MOTD change; DIRECTORY with
+`YOUR GUILD` and a search request; `/guild leave` needing `confirm`, then the `gs=0;gp=1` marker
+switching to `NOT IN A GUILD   DIRECTORY (1)` with invites and JOIN; `/guild roster` refused
+locally without a guild; `/guild join` restoring the member tabs; local `/guild help`; `c`
+returning to chat; and a malformed view event ignored while later rows still arrive, with no
+public send or echo throughout. The guild rules themselves (permissions, confirm prompts, name
+resolution, settings mapping, view contents and chunking) are covered by the backend
+`hudGuildCommands.test.js`, and relay delivery (private views, cross-instance views and marker
+refresh, `rate_limited`) by `relayHandler.test.js`. GFx rendering of view colours remains in-game
+acceptance.
 
 Native acceptance remains required on ZFE and xScal: select General, send `/t message`,
 `/i message`, and `/e message`, then confirm each destination receives one message
@@ -784,7 +893,8 @@ HUDModLoader artifacts, tails only log bytes written after capture starts, sanit
 time, and records that it does not own the game process. It never launches, kills, or modifies the
 game and does not copy the DLL. Its PowerShell sanitizer and incremental log reader run in CI.
 
-Linux/Steam Proton uses the schema-compatible `native-capture/capture_hud_session.py`. It validates
+Linux/Steam Proton uses the schema-compatible `native-capture/capture_hud_session.py`. Its unit tests
+(`native-capture/test_capture_linux.py`, including log redaction) run in the CI game-mod job. It validates
 the selected `Fallout76.exe` against the supplied installation through `/proc`, fingerprints the
 same artifacts, records X11/Wayland session metadata, and tails the same fresh logs. It contains no
 window-control or virtual-input integration and sends no process signals; `inputAutomation=false`

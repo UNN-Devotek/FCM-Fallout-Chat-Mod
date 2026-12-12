@@ -10,7 +10,7 @@
  *
  * With the flag off:
  *   - no cosmetics are attached to chat messages (chat renders exactly as before)
- *   - resolveCosmetics returns defaults without touching Redis or Postgres
+ *   - resolveCosmetics returns supporter defaults without reading supporter rows (guild tags still resolve)
  *   - applyCosmetics refuses writes
  *   - the cosmetics/supporter REST routes 404
  *
@@ -23,6 +23,8 @@ const prismaMock = {
   userCosmetic: { findUnique: jest.fn(), upsert: jest.fn() },
   supporterEntitlement: { findUnique: jest.fn() },
   auditLog: { create: jest.fn().mockResolvedValue({}) },
+  // Guild tags share the resolver and are always on; this user is in no guild.
+  guildMember: { findUnique: jest.fn().mockResolvedValue(null) },
 };
 const redisMock = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
 
@@ -54,11 +56,15 @@ describe('SUPPORTER_TIER_ENABLED — default', () => {
 });
 
 describe('kill switch OFF — the feature is inert', () => {
+  // Guild tags share the cosmetics resolver and are always on, so the
+  // resolver still runs; the switch guarantees no supporter data is read or shown.
   beforeEach(() => {
     jest.clearAllMocks();
     env.SUPPORTER_TIER_ENABLED = false;
   });
-  afterAll(() => { env.SUPPORTER_TIER_ENABLED = ORIGINAL_FLAG; });
+  afterAll(() => {
+    env.SUPPORTER_TIER_ENABLED = ORIGINAL_FLAG;
+  });
 
   it('cosmeticsEnabled() reports false', () => {
     expect(svc.cosmeticsEnabled()).toBe(false);
@@ -70,14 +76,14 @@ describe('kill switch OFF — the feature is inert', () => {
     expect(result.badges).toEqual([]);
   });
 
-  it('resolveCosmetics touches NEITHER Redis nor Postgres — zero cost while off', () => {
+  it('resolveCosmetics never reads supporter rows while off', () => {
     return svc.resolveCosmetics('user-1').then(() => {
-      expect(redisMock.get).not.toHaveBeenCalled();
       expect(prismaMock.userCosmetic.findUnique).not.toHaveBeenCalled();
+      expect(prismaMock.supporterEntitlement.findUnique).not.toHaveBeenCalled();
     });
   });
 
-  it('attachCosmetics leaves a chat payload byte-identical', async () => {
+  it('attachCosmetics leaves a non-guild user\'s chat payload byte-identical', async () => {
     const payload = { id: 'm1', content: 'hi', username: 'Wanderer', userId: 'user-1', channelId: 'c1' };
     const before = JSON.stringify(payload);
     const after = await svc.attachCosmetics(payload);

@@ -55,6 +55,7 @@ jest.mock('../src/config/prisma', () => require('./setup/prisma-stub'));
 // ── Service mocks ─────────────────────────────────────────────────────────────
 
 // verifyDownload makes real HTTP HEAD requests — stub fetch globally
+const nativeFetch = global.fetch;
 global.fetch = jest.fn();
 
 // Discord announcement must succeed for publish to proceed
@@ -86,6 +87,8 @@ const VALID_PORTABLE_URL = `https://falloutchatmod.com/downloads/electron/${enco
 const VALID_HUD_MOD_VERSION = '2.10.8';
 const VALID_HUD_MOD_URL = `https://falloutchatmod.com/downloads/electron/${encodeURIComponent('ZFE FCM HUD Mod-2.10.8 (PROD).zip')}`;
 const RELEASE_TOKEN = 'test-release-token-abc';
+const OVERLAY_ROLE_ID = '111111111111111111';
+const HUD_ROLE_ID = '222222222222222222';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -93,9 +96,15 @@ const RELEASE_TOKEN = 'test-release-token-abc';
  * Build a minimal express app that mounts only the releases routes
  * with the right env vars for the publish auth check.
  */
-function buildApp() {
+function buildApp(roleOverrides = {}) {
   process.env.ADMIN_RELEASE_TOKEN = RELEASE_TOKEN;
   process.env.ADMIN_API_KEY = 'test-admin-key';
+  if (!('OVERLAY_UPDATE_NOTIFICATION_ROLE_ID' in roleOverrides)) process.env.OVERLAY_UPDATE_NOTIFICATION_ROLE_ID = OVERLAY_ROLE_ID;
+  else if (roleOverrides.OVERLAY_UPDATE_NOTIFICATION_ROLE_ID === undefined) delete process.env.OVERLAY_UPDATE_NOTIFICATION_ROLE_ID;
+  else process.env.OVERLAY_UPDATE_NOTIFICATION_ROLE_ID = roleOverrides.OVERLAY_UPDATE_NOTIFICATION_ROLE_ID;
+  if (!('HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID' in roleOverrides)) process.env.HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID = HUD_ROLE_ID;
+  else if (roleOverrides.HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID === undefined) delete process.env.HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID;
+  else process.env.HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID = roleOverrides.HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID;
   const releasesRouter = require('../src/routes/releases');
   const { errorHandler } = require('../src/middleware/errorHandler');
   const app = express();
@@ -175,7 +184,13 @@ beforeEach(() => {
   });
 
   // Prisma release upsert returns a valid release record
-  prismaMock.release.upsert.mockResolvedValue({
+  prismaMock.release.upsert.mockResolvedValue(releaseRow());
+
+  app = buildApp();
+});
+
+function releaseRow() {
+  return {
     version: VALID_VERSION,
     downloadUrl: VALID_DOWNLOAD_URL,
     portableDownloadUrl: VALID_PORTABLE_URL,
@@ -184,10 +199,15 @@ beforeEach(() => {
     hudModUrl: VALID_HUD_MOD_URL,
     publishedAt: new Date('2026-06-01T00:00:00Z'),
     downloadCount: 0,
-  });
+  };
+}
 
-  app = buildApp();
-});
+/** Reload the app with different notification-role settings (the config module reads them at load). */
+function rebuildApp(roleOverrides) {
+  jest.resetModules();
+  require('../src/config/prisma').default.release.upsert.mockResolvedValue(releaseRow());
+  app = buildApp(roleOverrides);
+}
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
@@ -225,6 +245,38 @@ describe('POST /admin/releases — publish gate', () => {
         releaseNotes: 'notes',
       });
     expect(res.status).toBe(400);
+  });
+
+  it.each([
+    ['a port', 'https://falloutchatmod.com:8443/downloads/electron/setup.zip'],
+    ['credentials', 'https://user:pw@falloutchatmod.com/downloads/electron/setup.zip'],
+    ['a query', 'https://falloutchatmod.com/downloads/electron/setup.zip?next=elsewhere'],
+  ])('returns 400 and probes nothing when downloadUrl carries %s', async (_label, downloadUrl) => {
+    const res = await request(app)
+      .post('/admin/releases')
+      .set('Authorization', `Bearer ${RELEASE_TOKEN}`)
+      .send({ version: VALID_VERSION, downloadUrl, releaseNotes: 'notes' });
+    expect(res.status).toBe(400);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(prismaMock.release.upsert).not.toHaveBeenCalled();
+  });
+
+  it('probes a URL rebuilt from the configured host, and records the URL as submitted', async () => {
+    const submitted = 'https://falloutchatmod.com/downloads/electron/Fallout%20Chat%20Mod%20Setup%201.3.99%20%28Windows%29.zip';
+    const res = await request(app)
+      .post('/admin/releases')
+      .set('Authorization', `Bearer ${RELEASE_TOKEN}`)
+      .send({ version: VALID_VERSION, downloadUrl: submitted, releaseNotes: 'notes', releaseTarget: 'overlay' });
+
+    expect(res.status).toBe(200);
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://falloutchatmod.com/downloads/electron/Fallout%20Chat%20Mod%20Setup%201.3.99%20(Windows).zip',
+      { method: 'HEAD', redirect: 'error' },
+    );
+    expect(global.fetch).not.toHaveBeenCalledWith(submitted, expect.anything());
+    expect(prismaMock.release.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.objectContaining({ downloadUrl: submitted }),
+    }));
   });
 
   it('returns 400 when only one HUD package field is provided', async () => {
@@ -423,6 +475,74 @@ describe('POST /admin/releases — announce flag (quiet publish)', () => {
       undefined,
       { target: 'overlay', suppressNotifications: true },
     );
+  });
+});
+
+describe('POST /admin/releases — notification role configuration', () => {
+  const publish = (target, extra = {}) => request(app)
+    .post('/admin/releases')
+    .set('Authorization', `Bearer ${RELEASE_TOKEN}`)
+    .send({ version: VALID_VERSION, downloadUrl: VALID_DOWNLOAD_URL, releaseNotes: 'Test release', releaseTarget: target, ...extra });
+
+  it('refuses an announced publish up front when the target role is not configured', async () => {
+    rebuildApp({ OVERLAY_UPDATE_NOTIFICATION_ROLE_ID: undefined });
+    const discord = require('../src/services/discordService');
+    const res = await publish('overlay');
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('release_announcement_not_configured');
+    expect(res.body.detail).toContain('OVERLAY_UPDATE_NOTIFICATION_ROLE_ID');
+    expect(res.body.detail).not.toContain('HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID');
+    // Nothing was probed, announced or recorded.
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(discord.postReleaseAnnouncement).not.toHaveBeenCalled();
+    expect(require('../src/config/prisma').default.release.upsert).not.toHaveBeenCalled();
+  });
+
+  it('names both settings for a combined release and rejects a value that is not a role ID', async () => {
+    rebuildApp({ OVERLAY_UPDATE_NOTIFICATION_ROLE_ID: 'replace-with-dev-overlay-update-role-id', HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID: undefined });
+    const res = await publish('both', { hudModVersion: VALID_HUD_MOD_VERSION, hudModUrl: VALID_HUD_MOD_URL });
+    expect(res.status).toBe(409);
+    expect(res.body.detail).toContain('OVERLAY_UPDATE_NOTIFICATION_ROLE_ID and HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID');
+  });
+
+  it('does not need the HUD role for an overlay release, or any role for a quiet publish', async () => {
+    rebuildApp({ HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID: undefined });
+    expect((await publish('overlay')).status).toBe(200);
+    rebuildApp({ OVERLAY_UPDATE_NOTIFICATION_ROLE_ID: undefined, HUD_MOD_UPDATE_NOTIFICATION_ROLE_ID: undefined });
+    const quiet = await publish('overlay', { announce: false });
+    expect(quiet.status).toBe(200);
+    expect(require('../src/services/discordService').postReleaseAnnouncement).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /admin/releases — download probes do not hold the runtime open', () => {
+  const http = require('node:http');
+  let server;
+  afterEach(async () => { if (server) await new Promise(resolve => server.close(resolve)); server = undefined; });
+
+  it('leaves no active work after real HEAD probes, so the next deploy can drain', async () => {
+    const methods = [];
+    server = http.createServer((req, res) => {
+      methods.push(req.method);
+      res.writeHead(200, { 'content-length': '10000000', 'content-type': 'application/zip' });
+      res.end();
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    // Real native transport: only the allow-listed public URL is swapped for the loopback fixture.
+    global.fetch = jest.fn((url, init) => nativeFetch(origin + new URL(url).pathname, init));
+    const { runtime } = require('../src/runtime');
+
+    const res = await request(app)
+      .post('/admin/releases')
+      .set('Authorization', `Bearer ${RELEASE_TOKEN}`)
+      .send({ version: VALID_VERSION, downloadUrl: VALID_DOWNLOAD_URL, releaseNotes: 'Test release', releaseTarget: 'both',
+        hudModVersion: VALID_HUD_MOD_VERSION, hudModUrl: VALID_HUD_MOD_URL });
+
+    expect(res.status).toBe(200);
+    expect(methods).toEqual(['HEAD', 'HEAD', 'HEAD', 'HEAD', 'HEAD', 'HEAD']);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(runtime.snapshot().active).toEqual([]);
   });
 });
 

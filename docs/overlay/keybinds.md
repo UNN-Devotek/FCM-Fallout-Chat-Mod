@@ -11,15 +11,15 @@ The Electron overlay uses **global shortcuts** (Electron `globalShortcut`) regis
 | `Insert` | `focus` | **Focus-to-chat**: shows the overlay if hidden **or in tray** (clears `userHidden`), re-asserts always-on-top, expands if collapsed, focuses the chat input. On Windows, uses `app.focus({ steal: true })` to bypass the foreground-lock so the user can type immediately without Alt-Tabbing. |
 | `Delete` | `toggle` | **Hide/show**: hides to tray and sets `userHidden = true`. If the overlay was accepting keyboard input, requests return to the running game before hiding. Press again to restore for reading without taking game focus; outside gameplay, restores as an active standalone window. `Insert` remains the focus-to-chat action. |
 | `End` | `clickThrough` | Toggle click-through: interactive mode ↔ pass-through (mouse events fall to the game behind). |
-| `PageDown` | `nextChannel` | Advance to the next sub-channel tab (renderer-driven via `overlay:command`). |
-| `PageUp` | `prevChannel` | Go to the previous sub-channel tab (renderer-driven). |
+| `PageDown` | `nextChannel` | Advance through one cycle, the same order as the HUD: the visible Fallout 76 sub-channels, then the Guild views (chat, roster, settings, directory; only the directory without a guild), then PM, wrapping around (renderer-driven via `overlay:command`; `channelNavigation.ts`). |
+| `PageUp` | `prevChannel` | Go backward through the same cycle (renderer-driven). |
 | `Home` | `settings` | Open the Settings panel (renderer-driven). |
-| `\` | `recentParty` | Jump to the party that last posted in the General combined feed (renderer-driven). |
+| _(unbound)_ | `guildChat` | Open the **Guild** tab: your guild's chat when you are in one, otherwise the guild directory (renderer-driven via `overlay:command` `guild:open`). Unbound by default; bind it in Settings. |
 | `/` | `goFo76` | Jump to the Fallout 76 (General) main tab (renderer-driven). |
 
 Source: `main.js:274–323`, `src/shell.ts:114–150`.
 
-Up to 8 **party direct-access** slots (`party1`–`party8`) can also be bound; these default to empty (unregistered).
+**Guild migration (December 2026).** Parties were replaced by guilds (one guild per user), so the old `recentParty` and `party1`–`party8` binds are gone. On every settings load, `migrateGuildKeybinds()` (`overlay-core.js` for the main-process keybind map, `src/shell-core.ts` for the renderer settings) folds them into the single `guildChat` bind: an existing `guildChat` value wins, else the user's `recentParty` key, else their `party1` key; all legacy keys are then dropped. The migration is idempotent, so a user many versions behind lands in the same state as one upgrading from the previous release. `buildKeybindMap` never registers the retired keys.
 
 `Escape` is **not** a global keybind and is not user-bindable. It is handled only inside the renderer when the chat input already has DOM focus: pressing bare `Escape` exits text-entry mode, blurs the input, and uses the same return-to-game focus path as sending a message. If Fallout 76 or another app has focus, the overlay does not capture `Escape`.
 
@@ -82,7 +82,7 @@ On Windows the foreground process is read by a **single long-lived `powershell.e
 
 The poller lifecycle is logged (`[foreground] win32 poller started / first line / exit / silent … / recovered`) so a silent death is diagnosable from `main.log`. A poller that exits immediately and never emitted a line is classified as `blocked-or-clm` (`overlayCore.classifyPollerExit`) and logs an actionable hint. **Trade-off:** on a machine where the poller can never run (CLM/AppLocker), the fail-safe means **in-game** hotkeys won't fire (the overlay can't tell the game is foreground) — only overlay-focused binds and (tray-less) summon binds work. That is the accepted degradation versus keys firing in every app.
 
-**All keybinds work in-game.** Once the context is active, *every* bind is registered — including the channel-cycle (PageUp/PageDown), settings (Home), and party/preset binds. (These were previously gated behind `overlayOnly` so they only fired while the overlay itself was focused, which left them dead during gameplay — only Insert/Delete/End worked in-game.) Because the active-context gate still releases all keys when neither the game nor overlay is focused, these keys are only reserved while you're actually in FCM or the game — other apps are unaffected. The `isChar` exception still applies: `/` and `\` are released while the overlay is focused so they stay typeable in chat. Trade-off: a key bound to an FCM action (e.g. PageUp/PageDown) is **not** delivered to the game while playing; rebind in Settings if it conflicts with an in-game control.
+**All keybinds work in-game.** Once the context is active, *every* bind is registered — including the channel-cycle (PageUp/PageDown), settings (Home), and guild/preset binds. (These were previously gated behind `overlayOnly` so they only fired while the overlay itself was focused, which left them dead during gameplay — only Insert/Delete/End worked in-game.) Because the active-context gate still releases all keys when neither the game nor overlay is focused, these keys are only reserved while you're actually in FCM or the game — other apps are unaffected. The `isChar` exception still applies: `/` and `\` are released while the overlay is focused so they stay typeable in chat. Trade-off: a key bound to an FCM action (e.g. PageUp/PageDown) is **not** delivered to the game while playing; rebind in Settings if it conflicts with an in-game control.
 
 ---
 
@@ -193,8 +193,8 @@ steps in the selected provider's `INSTALL.txt` and the ZIP root `README.txt`.
 | Default | Action / config key | Behavior |
 |---------|---------------------|----------|
 | `Insert` | `openKey` (native ZFE key) | **Open / restore.** On ZFE, opens the native chat input and restores a hidden panel through `isChatKeyPressed`; use a supported alternative such as `DELETE` if Insert conflicts, and keep native/widget values aligned. `PAGE_DOWN` conflicts with the default next-channel key. On xScal, the same `openKey` value is mapped through `Input.RegisterKey`/`Input.IsKeyPressed`; see the provider note below. |
-| `Page Down` | `channelNextKey` = `NextPage` | Advance to the next channel. Physical `PageDown` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
-| `Page Up` | `channelPrevKey` = `PrevPage` | Go to the previous channel. Physical `PageUp` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
+| `Page Down` | `channelNextKey` = `NextPage` | Advance to the next stop: the Fallout 76 channels, then GUILD CHAT, ROSTER, SETTINGS and DIRECTORY (DIRECTORY alone without a guild), then PM, the same order as the overlay. Physical `PageDown` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
+| `Page Up` | `channelPrevKey` = `PrevPage` | Go to the previous stop in the same order. Physical `PageUp` aliases are accepted. Works while idle or while input is open; an open draft is preserved. |
 | `Arrow Up` / `Arrow Down` | `scrollUpKey=Up` / `scrollDownKey=Down` | After `Insert` opens the typing session, scroll the active feed one line. Arrow/Cursor/Dpad aliases match the default action. Before then they remain game controls. |
 | (optional) newest key | `scrollBottomKey` | Return the feed to the newest message. **Default is UNSET**; choose `Home`, `End`, `F12`, or a forwarded action to enable it. Before `Insert`, the key remains a game control. |
 | `/hide` + `F11` | (`/hide` slash command; F11 HUDModLoader menu) | Hide the panel. Feed keeps running in the background; restore with the open key (`Insert`). |

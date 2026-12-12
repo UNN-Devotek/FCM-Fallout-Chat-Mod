@@ -1,0 +1,4 @@
+## FcmGuildChat unit tests — guild carrier parsing, membership marker, /c command and unread count.
+## Run from the hudmodloader-chat/ directory: haxe test-guild-chat.hxml
+--main TestFcmGuildChat
+--interp

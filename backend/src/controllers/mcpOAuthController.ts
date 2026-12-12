@@ -138,7 +138,10 @@ export async function discordCallback(req: Request, res: Response) {
     const name = escapeHtml(metadata.client_name || pending.clientId);
     const scopeFields = pending.scopes.map(scope => `<li>${escapeHtml(scope)}</li>`).join('');
     recordMcpMetric('oauth', { outcome: 'success' });
-    res.set('Content-Security-Policy', csp(`'self' ${callbackFormSource(pending.redirectUri)}`));
+    // Only this page posts a form back to FCM. Under `no-referrer` a browser sends `Origin: null` on that POST,
+    // and the cookie-origin guard (requireCookieRequestOrigin) then rejects the Authorize click with 403.
+    // `same-origin` still sends nothing to other origins but lets the consent POST carry the real origin.
+    res.set({ 'Content-Security-Policy': csp(`'self' ${callbackFormSource(pending.redirectUri)}`), 'Referrer-Policy': 'same-origin' });
     res.type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>Authorize FCM MCP</title></head><body><main><h1>Authorize ${name}</h1><p>Signed in as an authorized ${role.role}.</p><ul>${scopeFields}</ul><form method="post" action="/oauth/authorize/consent"><input type="hidden" name="consent_token" value="${consent}"><input type="hidden" name="decision" value="approve"><input type="submit" value="Authorize"></form><form method="post" action="/oauth/authorize/consent"><input type="hidden" name="consent_token" value="${consent}"><input type="hidden" name="decision" value="deny"><input type="submit" value="Deny"></form></main></body></html>`);
   } catch (error) {
     const message = 'Authorization is temporarily unavailable'; logger.error({ ...logContext(req, error), route: 'oauth/discord/callback' }, 'Discord OAuth callback failed');
@@ -187,7 +190,7 @@ export async function consent(req: Request, res: Response) {
 export async function token(req: Request, res: Response) {
   headers(res);
   try {
-    const grantType = scalar(req.body.grant_type), clientId = scalar(req.body.client_id), resource = scalar(req.body.resource);
+    const grantType = scalar(req.body.grant_type), clientId = scalar(req.body.client_id), resource = resourceIndicator(req.body.resource);
     if (!clientId || !resource) throw new McpOAuthError('invalid_client', 'client_id and resource are required');
     const result = grantType === 'authorization_code'
       ? await mcpAuthorizationService.exchangeAuthorizationCode({ code: scalar(req.body.code) || '', clientId, redirectUri: scalar(req.body.redirect_uri) || '', resource, codeVerifier: scalar(req.body.code_verifier) || '' })

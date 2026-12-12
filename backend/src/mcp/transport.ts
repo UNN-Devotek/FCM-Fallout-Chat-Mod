@@ -1,4 +1,4 @@
-import express, { NextFunction, Request, Response, Router } from 'express';
+import express, { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 import { createHash } from 'crypto';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
@@ -10,6 +10,7 @@ import { createMcpServer, McpActor } from './server';
 import { getRedisClient } from '../config/redis';
 import { randomUUID } from 'crypto';
 import { auditMcpDenial, recordMcpMetric } from '../services/mcpAuditService';
+import { mcpTransportLimiter } from '../middleware/rateLimiter';
 
 // Auth and shared rate limiting run before this parser. 14 MiB accommodates a
 // 10 MiB file encoded as base64 plus the MCP JSON-RPC envelope.
@@ -26,6 +27,8 @@ interface RouterOptions {
   resourceUrl?: () => string;
   rateMax?: number;
   rateLimit?: (grantId: string, maximum: number) => Promise<boolean>;
+  /** Per-address flood guard that runs before the bearer token is checked. */
+  addressLimiter?: RequestHandler;
   serverFactory?: () => McpServer;
 }
 
@@ -43,6 +46,7 @@ export function createMcpTransportRouter(options: RouterOptions = {}): Router {
   const origins = options.allowedOrigins ?? (() => env.MCP_ALLOWED_ORIGINS);
   const resourceUrl = options.resourceUrl ?? (() => env.MCP_RESOURCE_URL);
   const rateLimit = options.rateLimit ?? checkSharedRateLimit;
+  const addressLimiter = options.addressLimiter ?? mcpTransportLimiter;
   const serverFactory = options.serverFactory ?? createMcpServer;
 
   router.use((req: AuthenticatedRequest, res, next) => {
@@ -58,14 +62,12 @@ export function createMcpTransportRouter(options: RouterOptions = {}): Router {
   router.get('/', (_req, res) => methodNotAllowed(res, 'GET is not supported for stateless MCP'));
   router.delete('/', (_req, res) => methodNotAllowed(res, 'DELETE is not supported for stateless MCP'));
 
-  router.post('/', (req: AuthenticatedRequest, res, next) => {
+  router.post('/', addressLimiter, (req: AuthenticatedRequest, res, next) => {
     const deny = (status: number, code: number, message: string, reason: string) => { auditMcpDenial({ correlationId: req.mcpCorrelationId!, reason }); return jsonRpcHttpError(res, status, code, message); };
     if (!enabled()) return deny(404, -32001, 'Remote MCP is disabled', 'disabled');
     const origin = req.get('origin');
     if (origin && !origins().includes(origin)) return deny(403, -32002, 'Origin is not allowed', 'origin');
     if (!req.is('application/json')) return deny(415, -32600, 'Content-Type must be application/json', 'content_type');
-    const version = req.get('mcp-protocol-version');
-    if (version && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) return deny(400, -32600, 'Unsupported MCP-Protocol-Version', 'protocol_version');
     next();
   }, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     const correlationId = req.mcpCorrelationId!;
@@ -75,6 +77,11 @@ export function createMcpTransportRouter(options: RouterOptions = {}): Router {
     try {
       const actor = await authorization.verifyAccessToken(match[1], resourceUrl());
       if (!await rateLimit(actor.grantId, options.rateMax ?? RATE_MAX)) { auditMcpDenial({ correlationId, reason: 'rate_limit', actorDiscordId: actor.discordId, clientId: actor.clientId, grantId: actor.grantId }); return jsonRpcHttpError(res, 429, -32003, 'Rate limit exceeded'); }
+      // Checked only once the caller is authenticated: a client that has not signed in yet must get the
+      // 401 challenge above (it is how sign-in is discovered), even if it also sent a version this server
+      // does not speak.
+      const version = req.get('mcp-protocol-version');
+      if (version && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) { auditMcpDenial({ correlationId, reason: 'protocol_version', actorDiscordId: actor.discordId, clientId: actor.clientId, grantId: actor.grantId }); return jsonRpcHttpError(res, 400, -32600, 'Unsupported MCP-Protocol-Version'); }
       req.auth = {
         token: match[1], clientId: actor.clientId, scopes: [...actor.scopes], resource: new URL(resourceUrl()),
         extra: { actor: { ...actor, scopes: [...actor.scopes], correlationId } satisfies McpActor },
