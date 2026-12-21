@@ -15,15 +15,15 @@
     "render:party": "remotion render src/index.ts PartyGif out/party.gif"
   },
   "dependencies": {
-    "@remotion/cli": "^4.0.541",
+    "@remotion/cli": "^4.0.550",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "^4.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "esbuild": "0.28.1",
